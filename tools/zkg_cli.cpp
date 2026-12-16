@@ -191,8 +191,13 @@ struct Recovered {
 
 int run() {
     std::cout << BOLD() << "\n  ZK-GUARDIAN  |  3-of-5 private account recovery simulator\n" << RESET();
+#ifndef ZKG_BITCOIN_ONLY
     note("Everything below is simulated locally: throwaway test keys, mock Bitcoin regtest,");
     note("Ethereum Sepolia and Solana devnet nodes that verify real signatures, and 5 guardian");
+#else
+    note("Everything below is simulated locally: throwaway test keys, a mock Bitcoin regtest");
+    note("node that verifies real signatures (Bitcoin-only build), and 5 guardian");
+#endif
     note("nodes on 127.0.0.1. Secrets are never printed; xxxxxxxx-xxxxxxxx values are");
     note("fingerprints of PUBLIC data.");
     pause_for_enter();
@@ -200,12 +205,17 @@ int run() {
     // ----------------------------------------------------------------- ACT 1
     act(1, "Create one multi-chain test wallet");
     chain::MockBitcoinNode btc_node("regtest");
+    chain::BitcoinAdapter btc(btc_node);
+#ifndef ZKG_BITCOIN_ONLY
     chain::MockEthereumNode eth_node(11155111);
     chain::MockSolanaNode sol_node("devnet");
-    chain::BitcoinAdapter btc(btc_node);
     chain::EthereumAdapter eth(eth_node);
     chain::SolanaAdapter sol(sol_node);
-    chain::IChainAdapter* const adapters[] = {&btc, &eth, &sol};
+    const std::vector<chain::IChainAdapter*> adapters{&btc, &eth, &sol};
+#else
+    const std::vector<chain::IChainAdapter*> adapters{&btc};
+#endif
+    const std::size_t n_chains = adapters.size();
 
     auto master = std::make_unique<SecureBytes>(SecureBytes::random(32));
     const Bytes32 secret_commitment = wallet::master_secret_commitment(master->view());
@@ -215,18 +225,24 @@ int run() {
     note("The same 24 words work in any standard wallet. Each chain derives its own key:");
     const auto addresses = chain::addresses_for(master->view(), adapters);
     btc_node.fund(addresses[0], 1'000'000);                       // 0.01 BTC
+#ifndef ZKG_BITCOIN_ONLY
     eth_node.fund(addresses[1], 1'000'000'000'000'000'000ULL);   // 1 ETH
     sol_node.fund(addresses[2], 2'000'000'000ULL);               // 2 SOL
+#endif
     std::cout << "\n  " << BOLD() << std::left << std::setw(10) << "Chain" << std::setw(10) << "Network"
               << std::setw(66) << "Address" << "Balance" << RESET() << "\n";
-    for (std::size_t i = 0; i < 3; ++i) {
+    for (std::size_t i = 0; i < n_chains; ++i) {
         std::cout << "  " << std::left << std::setw(10) << label(adapters[i]->chain()) << std::setw(10)
                   << adapters[i]->network() << std::setw(66) << addresses[i] << GREEN()
                   << amount(adapters[i]->chain(), adapters[i]->balance(addresses[i])) << RESET() << "\n";
         pace(200);
     }
     std::cout << "\n";
+#ifndef ZKG_BITCOIN_ONLY
     note("Paths: Bitcoin " + btc.path(0) + " (taproot), Ethereum " + eth.path(0) + ", Solana " + sol.path(0));
+#else
+    note("Path: Bitcoin " + btc.path(0) + " (taproot). Bitcoin-only build.");
+#endif
     pause_for_enter();
 
     // ----------------------------------------------------------------- ACT 2
@@ -287,7 +303,7 @@ int run() {
     step("Phone falls into a lake. Local seed memory... ");
     std::cout << (seed_gone ? GREEN() : RED()) << (seed_gone ? "ZEROIZED" : "STILL PRESENT") << RESET() << "\n";
     if (!seed_gone) ++g_unexpected;
-    for (std::size_t i = 0; i < 3; ++i) {
+    for (std::size_t i = 0; i < n_chains; ++i) {
         say("Still on chain: " + amount(adapters[i]->chain(), adapters[i]->balance(addresses[i])) + " on " +
             label(adapters[i]->chain()) + " " + adapters[i]->network());
     }
@@ -370,9 +386,13 @@ int run() {
     // Recipients: fresh accounts from an unrelated throwaway secret.
     const SecureBytes recipient_secret = SecureBytes::random(32);
     const auto dest = chain::addresses_for(recipient_secret.view(), adapters);
-    const chain::ChainJob jobs[] = {{&btc, 0, {dest[0], 250'000}},
-                                    {&eth, 0, {dest[1], 100'000'000'000'000'000ULL}},
-                                    {&sol, 0, {dest[2], 500'000'000ULL}}};
+#ifndef ZKG_BITCOIN_ONLY
+    const std::vector<chain::ChainJob> jobs{{&btc, 0, {dest[0], 250'000}},
+                                           {&eth, 0, {dest[1], 100'000'000'000'000'000ULL}},
+                                           {&sol, 0, {dest[2], 500'000'000ULL}}};
+#else
+    const std::vector<chain::ChainJob> jobs{{&btc, 0, {dest[0], 250'000}}};
+#endif
 
     step("Unsealing shards, Lagrange interpolation, BIP-39 seed, 3 chain keys... ");
     chain::MultiRecoveryOutcome out;
@@ -386,7 +406,7 @@ int run() {
     if (out.results.size() == 3) {
         ok("Rebuilt secret matches the enrollment commitment " + fp(secret_commitment));
         std::cout << "\n";
-        for (std::size_t i = 0; i < 3; ++i) {
+        for (std::size_t i = 0; i < n_chains; ++i) {
             const auto& r = out.results[i];
             if (!r.error.empty()) {
                 bad(label(r.chain) + ": " + r.error);
@@ -404,7 +424,7 @@ int run() {
                             : bad("Secret not zeroized");
         out.keys_zeroized ? ok("All 3 chain signing keys zeroized before broadcast (verified all-zero)")
                           : bad("Signing keys not zeroized");
-        for (std::size_t i = 0; i < 3; ++i) {
+        for (std::size_t i = 0; i < n_chains; ++i) {
             say(label(adapters[i]->chain()) + " recipient balance: " +
                 amount(adapters[i]->chain(), adapters[i]->balance(dest[i])));
         }
@@ -506,10 +526,17 @@ int run() {
     }
     // 8. Pointing the recovery at a mainnet chain.
     {
+#ifndef ZKG_BITCOIN_ONLY
         step("Sign on Ethereum mainnet (chain id 1) ..... ");
         chain::MockEthereumNode mainnet(1);
-        chain::EthereumAdapter eth_main(mainnet);
-        const chain::ChainJob main_job[] = {{&eth_main, 0, {dest[1], 1}}};
+        chain::EthereumAdapter main_adapter(mainnet);
+        const chain::ChainJob main_job[] = {{&main_adapter, 0, {dest[1], 1}}};
+#else
+        step("Sign on Bitcoin mainnet .................. ");
+        chain::MockBitcoinNode mainnet("main");
+        chain::BitcoinAdapter main_adapter(mainnet);
+        const chain::ChainJob main_job[] = {{&main_adapter, 0, {dest[0], 1}}};
+#endif
         try {
             (void)chain::recover_and_sign_multichain(rec.shards, kx_pk, kx_sk, params, main_job);
             std::cout << RED() << "NOT BLOCKED" << RESET() << "\n";
@@ -527,7 +554,11 @@ int run() {
     for (auto& g : guardians) g->stop();
     std::cout << "\n" << BOLD() << "=== SUMMARY " << std::string(60, '=') << RESET() << "\n";
     if (g_unexpected == 0) {
+#ifndef ZKG_BITCOIN_ONLY
         ok("Bitcoin, Ethereum and Solana recovered from 3 of 5 guardians with one zero-knowledge proof.");
+#else
+        ok("Bitcoin recovered from 3 of 5 guardians with one zero-knowledge proof.");
+#endif
         ok("Every attack was blocked. All guardians shut down cleanly.");
     } else {
         bad(std::to_string(g_unexpected) + " step(s) did not behave as designed (see above).");

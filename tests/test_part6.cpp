@@ -107,6 +107,7 @@ void test_bitcoin_mock_node() {
 }
 
 // --------------------------------------------------------------------------- Ethereum
+#ifndef ZKG_BITCOIN_ONLY
 void test_ethereum() {
     std::cout << "Ethereum: EIP-1559 signing\n";
     const auto seed = bip39::entropy_to_seed(cu::from_hex("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"));
@@ -270,6 +271,8 @@ void test_multichain_recovery() {
     for (auto& g : guardians) g->stop();
 }
 
+#endif  // ZKG_BITCOIN_ONLY
+
 }  // namespace
 
 int main() {
@@ -278,9 +281,11 @@ int main() {
         std::cout << "=== ZK-Guardian Part 6 tests (real signing on three chains) ===\n";
         test_bitcoin_vectors();
         test_bitcoin_mock_node();
+#ifndef ZKG_BITCOIN_ONLY
         test_ethereum();
         test_solana();
         test_multichain_recovery();
+#endif
     } catch (const std::exception& e) {
         std::cout << "Unexpected exception: " << e.what() << '\n';
         return EXIT_FAILURE;

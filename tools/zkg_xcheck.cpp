@@ -119,14 +119,16 @@ int main() {
         const auto ent = unhex(in.at("entropy"));
         const SecureBytes seed = bip39::entropy_to_seed(ent);
         chain::MockBitcoinNode bn("signet");
+        chain::BitcoinAdapter ba(bn);
+        std::cout << "cxx_btc " << ba.derive(seed.view(), 0).address << "\n";
+#ifndef ZKG_BITCOIN_ONLY
         chain::MockEthereumNode en;
         chain::MockSolanaNode sn;
-        chain::BitcoinAdapter ba(bn);
         chain::EthereumAdapter ea(en);
         chain::SolanaAdapter sa(sn);
-        std::cout << "cxx_btc " << ba.derive(seed.view(), 0).address << "\n";
         std::cout << "cxx_eth " << ea.derive(seed.view(), 0).address << "\n";
         std::cout << "cxx_sol " << sa.derive(seed.view(), 0).address << "\n";
+#endif
         std::cout << "cxx_secret_commitment " << tohex(wallet::master_secret_commitment(ent)) << "\n";
     } catch (const std::exception& e) {
         std::cerr << "error: " << e.what() << "\n";

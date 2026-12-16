@@ -100,12 +100,14 @@ void test_derivation() {
     std::cout << "HD derivation and addresses (Bitcoin / Ethereum / Solana)\n";
     chain::MockBitcoinNode regtest("regtest");
     chain::MockBitcoinNode signet("signet");
-    chain::MockEthereumNode sepolia;
-    chain::MockSolanaNode devnet;
     chain::BitcoinAdapter btc_rt(regtest);
     chain::BitcoinAdapter btc_sn(signet);
+#ifndef ZKG_BITCOIN_ONLY
+    chain::MockEthereumNode sepolia;
+    chain::MockSolanaNode devnet;
     chain::EthereumAdapter eth(sepolia);
     chain::SolanaAdapter sol(devnet);
+#endif
 
     int btc_ok = 0, sig_ok = 0, eth_ok = 0, sol_ok = 0;
     for (const auto& v : kKeyVecs) {
@@ -113,14 +115,21 @@ void test_derivation() {
         for (std::uint32_t i = 0; i < 2; ++i) {
             btc_ok += btc_rt.derive(seed.view(), i).address == v.btc_regtest[i];
             sig_ok += btc_sn.derive(seed.view(), i).address == v.btc_signet[i];
+#ifndef ZKG_BITCOIN_ONLY
             eth_ok += eth.derive(seed.view(), i).address == v.eth[i];
             sol_ok += sol.derive(seed.view(), i).address == v.sol[i];
+#endif
         }
     }
     check(btc_ok == 6, "Bitcoin regtest BIP-86 taproot addresses match bip_utils (6/6)");
     check(sig_ok == 6, "Bitcoin signet BIP-86 taproot addresses match bip_utils (6/6)");
+#ifndef ZKG_BITCOIN_ONLY
     check(eth_ok == 6, "Ethereum BIP-44 EIP-55 addresses match bip_utils (6/6)");
     check(sol_ok == 6, "Solana SLIP-10 addresses match bip_utils (6/6)");
+#else
+    (void)eth_ok;
+    (void)sol_ok;
+#endif
 
     check(hd::parse_path("m/86'/1'/0'/0/5") ==
               std::vector<std::uint32_t>{86 | hd::kHardened, 1 | hd::kHardened, hd::kHardened, 0, 5},
@@ -134,12 +143,14 @@ void test_derivation() {
     chain::MockBitcoinNode main_btc("main");
     chain::BitcoinAdapter btc_main(main_btc);
     check(throws([&] { (void)btc_main.derive(seed.view(), 0); }), "Bitcoin mainnet refused");
+#ifndef ZKG_BITCOIN_ONLY
     chain::MockEthereumNode main_eth(1);
     chain::EthereumAdapter eth_main(main_eth);
     check(throws([&] { (void)eth_main.derive(seed.view(), 0); }), "Ethereum mainnet (chain id 1) refused");
     chain::MockSolanaNode main_sol("mainnet-beta");
     chain::SolanaAdapter sol_main(main_sol);
     check(throws([&] { (void)sol_main.derive(seed.view(), 0); }), "Solana mainnet-beta refused");
+#endif
 }
 
 }  // namespace
