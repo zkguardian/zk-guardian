@@ -1,0 +1,23 @@
+{
+ "name": "ZK-Guardian",
+ "short_name": "ZK-Guardian",
+ "description": "Server-less crypto wallet recovery demo: 3-of-5 guardians and a zero-knowledge proof. Test keys only.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0a0f1a",
+ "theme_color": "#0a0f1a",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
