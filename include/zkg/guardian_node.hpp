@@ -66,6 +66,11 @@ struct GuardianConfig {
     // One uniform `Denied` for every failure before a proof is checked, so a
     // probe cannot learn whether an account or commitment is enrolled here.
     bool uniform_errors = true;
+
+    // Public recovery-passphrase parameters for the enrolled account, served on
+    // PARAMS_REQ. Unknown accounts (or none set) get stable fake values derived
+    // from a per-guardian random key, so the answer reveals nothing.
+    std::optional<proto::ParamsResponse> identity_params;
 };
 
 class GuardianNode {
@@ -91,6 +96,7 @@ public:
     proto::ShardRecoveryResponse handle_recovery(const proto::ShardRecoveryRequest& req);
     proto::ShardRecoveryResponse handle_claim(const proto::ClaimRequest& req);
     proto::CancelResponse handle_cancel(const proto::CancelRequest& req);
+    proto::ParamsResponse handle_params(const proto::ParamsRequest& req) const;
     [[nodiscard]] std::size_t pending_releases() const;
     // False when the challenge rate limit is hit (the connection is then dropped).
     bool allow_challenge(std::int64_t now);
@@ -111,6 +117,7 @@ private:
     mutable std::mutex pending_mu_;
     std::map<proto::PendingId, Pending> pending_;
     std::mutex store_mu_;
+    std::array<std::uint8_t, 32> fake_params_key_{};
     std::mutex rate_mu_;
     std::vector<std::int64_t> recent_challenges_;
 
@@ -143,6 +150,9 @@ proto::ShardRecoveryResponse claim_shard(std::uint16_t port, const proto::ClaimR
                                          int timeout_ms = 3000);
 
 proto::CancelResponse cancel_release(std::uint16_t port, const proto::CancelRequest& req,
+                                     int timeout_ms = 3000);
+
+proto::ParamsResponse request_params(std::uint16_t port, const proto::ParamsRequest& req,
                                      int timeout_ms = 3000);
 
 // Sends arbitrary bytes and returns the reply frame, or std::nullopt if the

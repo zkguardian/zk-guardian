@@ -20,6 +20,11 @@
 //   CLAIM_REQ           : pending_id[16]          (answered with SHARD_RECOVERY_RESP)
 //   CANCEL_REQ          : pending_id[16] | ed25519_signature[64]
 //   CANCEL_RESP         : u8 cancelled (0 or 1)
+//   PARAMS_REQ          : str account_id
+//   PARAMS_RESP         : u8 version (1) | kdf_salt[16] | u32 ops_limit
+//                         | u32 mem_limit_kib | user_salt[32]
+//                         (public recovery-passphrase parameters; a guardian
+//                         answers unknown accounts with stable fake values)
 //
 // Time-lock (optional, per guardian): a valid proof starts a delay instead of
 // releasing at once. The owner's other devices can cancel during the delay with
@@ -65,6 +70,8 @@ enum class MsgType : std::uint8_t {
     ClaimReq = 0x05,
     CancelReq = 0x06,
     CancelResp = 0x07,
+    ParamsReq = 0x08,
+    ParamsResp = 0x09,
 };
 
 enum class ErrorCode : std::uint8_t {
@@ -144,6 +151,17 @@ struct CancelResponse {
     bool cancelled = false;
 };
 
+struct ParamsRequest {
+    std::string account_id;
+};
+
+struct ParamsResponse {
+    std::array<std::uint8_t, 16> kdf_salt{};
+    std::uint32_t ops_limit = 0;
+    std::uint32_t mem_limit_kib = 0;
+    std::array<std::uint8_t, 32> user_salt{};
+};
+
 // Bytes the owner's veto key signs to cancel one pending request.
 std::vector<std::uint8_t> veto_message(const PendingId& id);
 
@@ -154,6 +172,8 @@ std::vector<std::uint8_t> encode(const ShardRecoveryResponse& m);
 std::vector<std::uint8_t> encode(const ClaimRequest& m);
 std::vector<std::uint8_t> encode(const CancelRequest& m);
 std::vector<std::uint8_t> encode(const CancelResponse& m);
+std::vector<std::uint8_t> encode(const ParamsRequest& m);
+std::vector<std::uint8_t> encode(const ParamsResponse& m);
 
 ChallengeRequest decode_challenge_request(std::span<const std::uint8_t> payload);
 ChallengeResponse decode_challenge_response(std::span<const std::uint8_t> payload);
@@ -162,5 +182,7 @@ ShardRecoveryResponse decode_shard_recovery_response(std::span<const std::uint8_
 ClaimRequest decode_claim_request(std::span<const std::uint8_t> payload);
 CancelRequest decode_cancel_request(std::span<const std::uint8_t> payload);
 CancelResponse decode_cancel_response(std::span<const std::uint8_t> payload);
+ParamsRequest decode_params_request(std::span<const std::uint8_t> payload);
+ParamsResponse decode_params_response(std::span<const std::uint8_t> payload);
 
 }  // namespace zkg::proto

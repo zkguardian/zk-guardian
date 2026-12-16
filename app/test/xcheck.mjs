@@ -35,6 +35,9 @@ const sealed = Z.seal(shares[1], key, { account, guardian: 'guardian-2', index: 
 check('2 shares give the wrong secret', Z.hex(Z.shamirInterpolate([shares[0], shares[3]])) !== Z.hex(entropy));
 check('any 3 shares rebuild the secret', [[0,1,2],[0,2,4],[1,3,4],[2,3,4]].every(ix => Z.hex(Z.shamirCombine(ix.map(i => shares[i]), 3)) === Z.hex(entropy)));
 
+const PP = Z.newIdentityParams();
+const PASS_TYPED = '  Velvet ORBIT trumpet  canal mixture wonder ';
+const passAtt = Z.deriveAttestation(PASS_TYPED, PP);
 const lines = {
   domain: Z.hex(Z.utf8(domain)), C: Z.hex(pr.C), N: Z.hex(pr.N), nonce: Z.hex(nonce), ts: String(ts), ctx: Z.hex(ctx), proof: Z.hex(pr.proof),
   att: Z.hex(att), salt: Z.hex(salt),
@@ -42,6 +45,7 @@ const lines = {
   seal_nonce: Z.hex(sealed.nonce), seal_ct: Z.hex(sealed.ct), seal_key: Z.hex(key),
   share_a: Z.hex(shares[0]), share_b: Z.hex(shares[2]), share_c: Z.hex(shares[4]),
   entropy: Z.hex(entropy),
+  pass: Z.hex(Z.utf8(PASS_TYPED)), kdf_salt: Z.hex(PP.kdfSalt), kdf_ops: String(PP.ops), kdf_mem_kib: String(PP.memKiB),
 };
 const out = execFileSync('/home/claude/zk-guardian/build/zkg_xcheck', { input: Object.entries(lines).map(([k, v]) => `${k} ${v}`).join('\n') }).toString();
 const r = Object.fromEntries(out.trim().split('\n').map(l => l.split(' ')));
@@ -53,6 +57,7 @@ check('C++ rebuilds the secret from JS shares', r.cxx_combined === Z.hex(entropy
 check('same identity commitment C', r.cxx_C === Z.hex(pr.C));
 check('same nullifier N', r.cxx_N === Z.hex(pr.N));
 check('JS verifies the C++ zero-knowledge proof', Z.checkProof({ C: Z.unhex(r.cxx_C), N: Z.unhex(r.cxx_N), nonce, ts, ctx, proof: Z.unhex(r.cxx_proof) }, domain) === 'ok');
+check('same passphrase identity secret (Argon2id, normalized input)', r.cxx_pass_att === Z.hex(passAtt));
 check('same master-secret commitment', r.cxx_secret_commitment === Z.hex(Z.secretCommitment(entropy)));
 const seed = K.seedOf(entropy);
 const a = K.CHAINS.map(c => c.derive(seed));

@@ -19,6 +19,11 @@ constexpr std::size_t kWordCount = 24;
 
 }  // namespace
 
+std::string_view word_at(int index) {
+    if (index < 0 || index >= static_cast<int>(kWords.size())) throw Bip39Error("word index out of range");
+    return kWords[static_cast<std::size_t>(index)];
+}
+
 int word_index(std::string_view word) {
     // The list is sorted, so binary search.
     const auto it = std::lower_bound(kWords.begin(), kWords.end(), word,

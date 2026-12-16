@@ -1,3 +1,4 @@
+import { wordlist } from '@scure/bip39/wordlists/english';
 // engine.js - the app's flows on top of core.js + chains.js. No UI here, so the
 // same code runs in the browser and in the Node test suite.
 import * as Z from './core.js';
@@ -27,10 +28,19 @@ export function describeWallet(entropy) {
   };
 }
 
-// Identity: in production the attestation secret comes from an identity
-// provider, so the owner can re-create it after losing every device.
-// SIMULATED here: we generate it and keep it for the owner.
-export function newIdentity() { return { att: Z.S.randombytes_buf(32), salt: Z.S.randombytes_buf(32) }; }
+// Identity: a 6-word recovery passphrase, hardened with Argon2id (64 MiB).
+// It is all a brand-new device needs, with the public parameters the guardians serve.
+export function generatePassphrase(words = 6) {
+  return Array.from({ length: words }, () => wordlist[Z.S.randombytes_uniform(2048)]).join(' ');
+}
+export function identityFromPassphrase(phrase, params) {
+  return { att: Z.deriveAttestation(phrase, params), salt: params.userSalt };
+}
+export function newIdentity() {
+  const phrase = generatePassphrase();
+  const params = Z.newIdentityParams();
+  return { phrase, params, ...identityFromPassphrase(phrase, params) };
+}
 
 // 2. Split + seal + enroll with 5 guardians.
 export function enroll({ wallet, identity, guardians, account, epoch, delaySec, vetoPk }) {
@@ -39,7 +49,7 @@ export function enroll({ wallet, identity, guardians, account, epoch, delaySec, 
   const out = guardians.map((g, i) => {
     const storageKey = Z.S.randombytes_buf(32);
     const sealed = Z.seal(shares[i], storageKey, { account, guardian: g.id, index: i + 1, epoch });
-    g.enroll({ account, epoch, C, sealed, storageKey, vetoPk, delaySec });
+    g.enroll({ account, epoch, C, sealed, storageKey, vetoPk, delaySec, params: identity.params });
     return { guardian: g, sealed };
   });
   shares.forEach((s) => Z.S.memzero(s));
@@ -111,6 +121,22 @@ export const ATTACKS = [
       const L = labSetup();
       const r = askGuardian({ g: L.guardians[0], identity: newIdentity(), account: L.account, epoch: L.epoch, requesterKp: kx(), clock: L.clock });
       return res(!!r.resp.error, `Blocked: ${r.resp.error}`, 'Guardians only answer proofs for the owner commitment enrolled at setup.', [`Impostor commitment ${Z.fp(r.proof.C)} ≠ enrolled ${Z.fp(L.C)}`]);
+    },
+  },
+  {
+    id: 'guess', name: 'Guess the recovery passphrase',
+    blurb: 'The attacker knows the account name, gets the public settings from a guardian, and tries passphrases.',
+    run() {
+      const L = labSetup();
+      const params = L.guardians[0].handleParams(L.account);
+      const tries = Array.from({ length: 5 }, () => generatePassphrase());
+      const results = tries.map((p) => askGuardian({ g: L.guardians[0], identity: identityFromPassphrase(p, params), account: L.account, epoch: L.epoch, requesterKp: kx(), clock: L.clock }).resp);
+      const years = Math.pow(2, 66) / 1000 / 31557600;
+      return res(results.every((r) => r.error === 'Denied'), 'Blocked: Denied (all 5 guesses)',
+        'The passphrase is 6 random words (66 bits) and every guess costs a 64 MiB Argon2id run. A guardian could guess offline against the commitment, which is why the app generates the passphrase instead of letting people pick a weak one.',
+        [`Public settings: Argon2id ${params.memKiB / 1024} MiB × ${params.ops} passes, salt ${Z.hex(params.kdfSalt).slice(0, 12)}…`,
+          ...tries.map((p, i) => `Guess ${i + 1}: "${p}" → ${results[i].error}`),
+          `At 1,000 guesses a second: about ${(years / 1e9).toFixed(1)} billion years to try them all`]);
     },
   },
   {

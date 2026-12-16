@@ -42,4 +42,7 @@ SecureBytes entropy_to_seed(std::span<const std::uint8_t> entropy32, std::string
 // Index of a word in the English list, or -1.
 int word_index(std::string_view word);
 
+// The English word at index 0..2047. Throws Bip39Error out of range.
+std::string_view word_at(int index);
+
 }  // namespace zkg::bip39

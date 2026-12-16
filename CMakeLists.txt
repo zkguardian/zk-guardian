@@ -148,7 +148,7 @@ endif()
 # Chain-agnostic layer: BIP-39 secret, HD derivation, Bitcoin/Ethereum/Solana
 # ---------------------------------------------------------------------------
 option(ZKG_BITCOIN_ONLY "Build Bitcoin support only (no Ethereum or Solana code)" OFF)
-set(ZKG_CHAIN_SOURCES src/crypto_util.cpp src/bip39.cpp src/hd.cpp src/chain_bitcoin.cpp src/chain_recovery.cpp)
+set(ZKG_CHAIN_SOURCES src/crypto_util.cpp src/bip39.cpp src/hd.cpp src/passphrase.cpp src/chain_bitcoin.cpp src/chain_recovery.cpp)
 if(NOT ZKG_BITCOIN_ONLY)
   list(APPEND ZKG_CHAIN_SOURCES src/chain_ethereum.cpp src/chain_solana.cpp)
 endif()
@@ -191,6 +191,10 @@ add_test(NAME part6 COMMAND test_part6)
 add_executable(test_part7 tests/test_part7.cpp)
 target_link_libraries(test_part7 PRIVATE zkg_network zkg_warnings)
 add_test(NAME part7 COMMAND test_part7)
+
+add_executable(test_part8 tests/test_part8.cpp)
+target_link_libraries(test_part8 PRIVATE zkg_chains zkg_warnings)
+add_test(NAME part8 COMMAND test_part8)
 
 # Live Bitcoin Core regtest test: skipped (exit 0) unless ZKG_RPC_PORT is set.
 add_executable(test_regtest_live tests/test_regtest_live.cpp)

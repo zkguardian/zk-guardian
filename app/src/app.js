@@ -85,6 +85,8 @@ const VIEWS = {
       <div class="acts"><button id="reveal">Show test words</button></div>
       <div class="accts">${acctRows(st.wallet)}</div>
       <div class="note">These are throwaway test words made in your browser. In a real app they never leave your device and you would never show them on screen.</div>
+      <div class="result" style="margin-top:12px"><b>Your recovery passphrase:</b> <span class="mono">${esc(st.identity.phrase)}</span>
+        <small class="dim" style="display:block;margin-top:6px">6 random words. Memorize or write it down: it's the only thing you need to prove it's you after losing every device. It's not the 24 words, and it can't open the wallet on its own.</small></div>
       <div class="acts"><button class="go" data-go="guardians">Next: pick guardians</button></div>`
     : `<div class="acts"><button class="go" id="create">Create a test wallet</button></div>`}</div>`,
 
@@ -97,7 +99,7 @@ const VIEWS = {
       ${st.enr ? `<small class="mono">shard ${i + 1} sealed · ${short(Z.hex(st.enr.enrolled[i].sealed.ct), 8)}</small>` : ''}</div></div>`).join('')}</div>
     <label class="toggle"><input type="checkbox" id="delay" ${st.delay ? 'checked' : ''} ${st.enr ? 'disabled' : ''}> 72-hour recovery delay with alerts to my other devices (recommended)</label>
     ${st.enr ? `<div class="result"><span class="ok">Enrolled.</span> Each guardian stores only: its sealed shard, your identity commitment <span class="mono">${Z.fp(st.enr.C)}</span>, and your alert-cancel key.</div>
-      <div class="note">Identity step is simulated: in production your identity secret comes from an identity provider, so you can re-create it after losing every device. That provider does not exist yet.</div>
+      <div class="note">Guardians also store the public passphrase settings (salt, Argon2id cost), so a brand-new phone needs only your account name and your passphrase.</div>
       <div class="acts"><button class="go" data-go="lose">Next: lose your phone</button></div>`
     : `<div class="acts"><button class="go" id="enroll">Split, seal and enroll</button></div>`}</div>`;
   },
@@ -120,6 +122,9 @@ const VIEWS = {
     const have = r ? Object.values(r.res).filter((x) => x.share).length : 0;
     return `<div class="panel"><h2>Recover from 3 guardians</h2>
     <p>Your new phone asks each guardian for a challenge, answers with a zero-knowledge proof that you are the enrolled owner, and receives a shard encrypted to this phone only.</p>
+    <label class="dim" for="phrase">Type your recovery passphrase</label>
+    <div class="acts" style="margin-top:6px"><input id="phrase" class="mono" autocomplete="off" spellcheck="false" style="flex:1;min-width:220px" value="${esc(st.typed || '')}" placeholder="six words" ${st.rec ? 'disabled' : ''}>
+    ${st.rec ? '' : '<button id="fillphrase">Fill in mine (demo)</button>'}</div>
     <div class="gl">${st.guardians.map((g, i) => {
       const x = r?.res[i];
       const label = !x ? '' : x.share ? '<span class="ok">shard received</span>' : x.pending ? '<span class="warn">time-locked</span>' : `<span class="bad">${esc(x.error)}</span>`;
@@ -147,8 +152,8 @@ const VIEWS = {
   real: () => `<div class="panel"><h2>What's real, what's simulated</h2>
     <p>The point of this page is proof, so here is exactly what it does and doesn't show.</p>
     <div class="real">
-      <div><h3 class="ok">Real</h3><ul><li>Shamir 3-of-5 splitting over GF(2^8)</li><li>XChaCha20-Poly1305 sealed shards</li><li>Chaum-Pedersen zero-knowledge proof on ristretto255, bound to a one-time challenge and your session key</li><li>Replay, freshness and key-swap checks</li><li>BIP-39 words, Bitcoin taproot, Ethereum and Solana keys and signatures</li><li>72-hour delay with a cancel key</li></ul></div>
-      <div><h3 class="warn">Simulated</h3><ul><li>The identity provider that lets you re-create your identity secret after losing everything</li><li>Guardians run inside this page, not on 5 separate phones</li><li>Signs messages; does not broadcast transactions (the C++ build does, on a Bitcoin test network)</li><li>Nothing is saved: reload and it's gone</li></ul></div>
+      <div><h3 class="ok">Real</h3><ul><li>Shamir 3-of-5 splitting over GF(2^8)</li><li>XChaCha20-Poly1305 sealed shards</li><li>Chaum-Pedersen zero-knowledge proof on ristretto255, bound to a one-time challenge and your session key</li><li>Replay, freshness and key-swap checks</li><li>BIP-39 words, Bitcoin taproot, Ethereum and Solana keys and signatures</li><li>72-hour delay with a cancel key</li><li>Recovery passphrase: 6 random words hardened with Argon2id (64 MiB); a new phone needs only the account name and the passphrase</li></ul></div>
+      <div><h3 class="warn">Simulated</h3><ul><li>Guardians run inside this page, not on 5 separate phones</li><li>Signs messages; does not broadcast transactions (the C++ build does, on a Bitcoin test network)</li><li>Nothing is saved: reload and it's gone</li></ul></div>
       <div><h3 class="bad">Known limits</h3><ul><li>3 colluding guardians can rebuild the wallet</li><li>Replacing a guardian doesn't cancel their old shard; move funds to a new wallet to be sure</li><li>No inheritance path yet</li><li>No independent security audit yet</li></ul></div>
     </div>
     <div class="result">This browser build is cross-checked against the C++ reference: the C++ verifier accepts proofs made here and this page accepts proofs made in C++; shards sealed here open there; both derive identical addresses on all three chains (19 of 19 checks).</div></div>`,
@@ -181,8 +186,9 @@ const A = {
   },
   lose() {
     Z.S.memzero(st.wallet.entropy);
+    Z.S.memzero(st.identity.att);
     st.wallet = null; st.lost = true; st.done.add('lose');
-    log('Phone lost', 'wallet secret wiped from this device', 'kept: public addresses (for comparison), laptop cancel key');
+    log('Phone lost', 'wallet secret wiped from this device', 'identity secret wiped too; kept: public addresses (for comparison), laptop cancel key, and the passphrase in your head');
     setStatus('Phone gone. The wallet only exists as 5 shards now.');
   },
   toggle(i) {
@@ -193,10 +199,21 @@ const A = {
     log(`${g.name} ${g.online ? 'reachable again' : 'unreachable'}`);
   },
   ask(i) {
-    if (!st.rec) { st.rec = { kp: Z.S.crypto_kx_keypair(), res: {} }; log('New phone', `device key ${Z.fp(st.rec.kp.publicKey)} (shown in the alert on your laptop)`); }
     const g = st.guardians[i];
+    if (!st.rec) {
+      const typed = ($('phrase')?.value ?? st.typed ?? '').trim();
+      if (!typed) { setStatus('Type your recovery passphrase first.'); return; }
+      const params = g.handleParams(st.enr.account);
+      if (params.error) { setStatus(`${g.name} is unreachable. Ask another guardian.`); return; }
+      let id;
+      try { id = E.identityFromPassphrase(typed, params); } catch (e) { setStatus(e.message); return; }
+      st.typed = typed;
+      st.rec = { kp: Z.S.crypto_kx_keypair(), res: {}, identity: id };
+      log('New phone', `public settings from ${g.name}: Argon2id ${params.memKiB / 1024} MiB × ${params.ops}`, 'identity re-derived from the typed passphrase',
+        `device key ${Z.fp(st.rec.kp.publicKey)} (shown in the alert on your laptop)`);
+    }
     st.ringState[i] = 'asking';
-    const out = E.askGuardian({ g, identity: st.identity, account: st.enr.account, epoch: st.enr.epoch, requesterKp: st.rec.kp, clock: st.clock });
+    const out = E.askGuardian({ g, identity: st.rec.identity, account: st.enr.account, epoch: st.enr.epoch, requesterKp: st.rec.kp, clock: st.clock });
     const r = out.resp;
     const pr = out.proof.proof;
     if (r.ok) {
@@ -253,6 +270,8 @@ const A = {
 
 // ------------------------------------------------------------ events
 function act(fn) { if (st.busy) return; try { fn(); } catch (e) { log('Error', e.message); setStatus('Something went wrong: ' + e.message); } render(); }
+document.addEventListener('input', (ev) => { if (ev.target.id === 'phrase') st.typed = ev.target.value; });
+
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b || b.disabled) return;
   const d = b.dataset;
@@ -260,6 +279,7 @@ document.addEventListener('click', (ev) => {
   if (d.go) return go(d.go);
   if (d.off) return act(() => A.toggle(+d.off));
   if (d.ask) return act(() => A.ask(+d.ask));
+  if (b.id === 'fillphrase') { st.typed = st.identity.phrase; render(); return; }
   if (d.atk) return act(() => A.attack(d.atk));
   switch (b.id) {
     case 'create': return act(A.create);
@@ -290,6 +310,7 @@ async function autoplay() {
     await stepTo('lose', () => A.toggle(0), 600);
     await stepTo('lose', () => A.toggle(3), 900);
     await stepTo('recover', null, 500);
+    await stepTo('recover', () => { st.typed = st.identity.phrase; }, 1100);
     for (const i of [1, 2, 4]) await stepTo('recover', () => A.ask(i), 900);
     await stepTo('recover', () => log('Owner: "That\'s me"', 'no cancel sent'), 900);
     await stepTo('recover', A.fastforward, 1200);

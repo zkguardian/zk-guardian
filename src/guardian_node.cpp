@@ -73,6 +73,7 @@ GuardianNode::GuardianNode(GuardianConfig config)
         throw std::invalid_argument("sealed shard metadata does not match guardian config");
     }
     if (!cfg_.clock) cfg_.clock = system_unix_now;
+    randombytes_buf(fake_params_key_.data(), fake_params_key_.size());
     if (cfg_.release_delay_sec < 0) throw std::invalid_argument("release delay must not be negative");
     if (cfg_.release_delay_sec > 0 && cfg_.verifier != VerifierKind::Dleq) {
         throw std::invalid_argument("the time-lock needs the DLEQ verifier");
@@ -183,6 +184,12 @@ void GuardianNode::serve_connection(std::uintptr_t raw_socket) {
                     resp.error = proto::ErrorCode::BadRequest;
                 }
                 write_frame(s, proto::MsgType::ShardRecoveryResp, proto::encode(resp));
+                break;
+            }
+            case proto::MsgType::ParamsReq: {
+                const auto msg = proto::decode_params_request(req.payload);
+                if (!allow_challenge(cfg_.clock())) return;  // shares the challenge rate limit
+                write_frame(s, proto::MsgType::ParamsResp, proto::encode(handle_params(msg)));
                 break;
             }
             case proto::MsgType::ClaimReq: {
@@ -426,6 +433,22 @@ proto::ShardRecoveryResponse GuardianNode::handle_claim(const proto::ClaimReques
     return release_to(p.requester_kx_public_key);
 }
 
+proto::ParamsResponse GuardianNode::handle_params(const proto::ParamsRequest& req) const {
+    if (cfg_.identity_params && req.account_id == cfg_.account_id) return *cfg_.identity_params;
+    // Stable fake answer: keyed BLAKE2b of the account id. Same shape and
+    // defaults as a real enrollment, so a probe cannot tell the difference.
+    std::array<std::uint8_t, 48> h{};
+    crypto_generichash(h.data(), h.size(), reinterpret_cast<const std::uint8_t*>(req.account_id.data()),
+                       req.account_id.size(), fake_params_key_.data(), fake_params_key_.size());
+    proto::ParamsResponse r;
+    std::copy_n(h.begin(), 16, r.kdf_salt.begin());
+    std::copy_n(h.begin() + 16, 32, r.user_salt.begin());
+    r.ops_limit = 3;
+    r.mem_limit_kib = 64U * 1024U;
+    sodium_memzero(h.data(), h.size());
+    return r;
+}
+
 proto::CancelResponse GuardianNode::handle_cancel(const proto::CancelRequest& req) {
     proto::CancelResponse resp;
     if (!cfg_.veto_public_key) return resp;
@@ -466,6 +489,12 @@ proto::CancelResponse cancel_release(std::uint16_t port, const proto::CancelRequ
     const auto reply = round_trip(port, proto::MsgType::CancelReq, proto::encode(req),
                                   proto::MsgType::CancelResp, timeout_ms);
     return proto::decode_cancel_response(reply.payload);
+}
+
+proto::ParamsResponse request_params(std::uint16_t port, const proto::ParamsRequest& req, int timeout_ms) {
+    const auto reply = round_trip(port, proto::MsgType::ParamsReq, proto::encode(req), proto::MsgType::ParamsResp,
+                                  timeout_ms);
+    return proto::decode_params_response(reply.payload);
 }
 
 std::optional<proto::Frame> exchange_raw(std::uint16_t port, const std::vector<std::uint8_t>& bytes,

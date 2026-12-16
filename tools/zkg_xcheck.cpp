@@ -11,6 +11,7 @@
 //
 // Only test values pass through here.
 #include "zkg/bip39.hpp"
+#include "zkg/passphrase.hpp"
 #include "zkg/chains.hpp"
 #include "zkg/regtest_wallet.hpp"
 #include "zkg/shamir.hpp"
@@ -129,6 +130,18 @@ int main() {
         std::cout << "cxx_eth " << ea.derive(seed.view(), 0).address << "\n";
         std::cout << "cxx_sol " << sa.derive(seed.view(), 0).address << "\n";
 #endif
+        // 6. Recovery passphrase: Argon2id with the same parameters.
+        if (in.count("pass") != 0) {
+            passphrase::IdentityParams pp;
+            const auto ks = unhex(in.at("kdf_salt"));
+            std::copy_n(ks.begin(), pp.kdf_salt.size(), pp.kdf_salt.begin());
+            pp.ops_limit = static_cast<std::uint32_t>(std::stoul(in.at("kdf_ops")));
+            pp.mem_limit_kib = static_cast<std::uint32_t>(std::stoul(in.at("kdf_mem_kib")));
+            const auto ph = unhex(in.at("pass"));
+            const SecureBytes a = passphrase::derive_attestation(
+                std::string_view(reinterpret_cast<const char*>(ph.data()), ph.size()), pp);
+            std::cout << "cxx_pass_att " << tohex(a.view()) << "\n";
+        }
         std::cout << "cxx_secret_commitment " << tohex(wallet::master_secret_commitment(ent)) << "\n";
     } catch (const std::exception& e) {
         std::cerr << "error: " << e.what() << "\n";

@@ -55,4 +55,24 @@ for (const a of E.ATTACKS) {
   check('open time-locked requests per owner are capped at 3', spam.slice(0, 3).every((r) => r.pending) && spam[3].error === 'TooManyPending');
 }
 
+
+// Recovery passphrase: a brand-new device knows only the account and the passphrase.
+{
+  const L = E.labSetup({ delaySec: 0 });
+  check('lab identity carries a 6-word passphrase', L.identity.phrase.split(' ').length === 6);
+  const params = L.guardians[0].handleParams(L.account);
+  const again = E.identityFromPassphrase('  ' + L.identity.phrase.toUpperCase() + ' ', params);
+  check('passphrase (any case/spacing) + served params re-derive the identity', Z.S.memcmp(again.att, L.identity.att));
+  const kp = Z.S.crypto_kx_keypair();
+  const got = L.guardians.slice(0, 3).map((g) => E.askGuardian({ g, identity: again, account: L.account, epoch: L.epoch, requesterKp: kp, clock: L.clock }).resp);
+  check('re-derived identity gets all 3 shards', got.every((r) => r.sealed));
+  const wrong = E.identityFromPassphrase(E.generatePassphrase(), params);
+  const w = E.askGuardian({ g: L.guardians[3], identity: wrong, account: L.account, epoch: L.epoch, requesterKp: kp, clock: L.clock }).resp;
+  check('wrong passphrase gets the uniform Denied', w.error === 'Denied');
+  const f1 = L.guardians[1].handleParams('acct-unknown'), f2 = L.guardians[1].handleParams('acct-unknown');
+  check('unknown accounts get stable fake params that look real', Z.hex(f1.kdfSalt) === Z.hex(f2.kdfSalt) && f1.memKiB === params.memKiB && Z.hex(f1.kdfSalt) !== Z.hex(params.kdfSalt));
+  let threw = false; try { Z.deriveAttestation('x y z', { ...params, ops: 1 }); } catch { threw = true; }
+  check('cheap KDF parameters from a guardian are refused', threw);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
