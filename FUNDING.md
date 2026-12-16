@@ -14,8 +14,8 @@ anyone to read, run and audit.
 | Funder | Asked for | Status | Date |
 | --- | --- | --- | --- |
 | OTF Security Lab | A free independent security audit | Requested | 2026-12-16 |
-| HRF Bitcoin Development Fund | $60,000 | Applying | 2026-12 |
-| Spiral | $100,000 over 12 months | Applying | 2026-12 |
+| HRF Bitcoin Development Fund | $60,000 | Applied | 2026-12-16 |
+| Spiral | $100,000 over 12 months | Applied (pitch video to follow) | 2026-12-16 |
 | OpenSats | $60,000 | Next application window (January 2027) | |
 
 ## Received
