@@ -196,13 +196,13 @@ export class Guardian {
     if (req.guardian !== this.id || req.account !== this.account || !eq(req.proof.C, this.C)) return { error: 'Denied', detail: 'not the enrolled owner (uniform answer)' };
     const issued = this.challenges.get(hex(req.proof.nonce));
     this.challenges.delete(hex(req.proof.nonce)); // single use, even if the proof fails
-    if (issued === undefined || now - issued > FRESHNESS) return { error: 'UnknownChallenge', detail: 'challenge unknown, used or expired' };
+    if (issued === undefined || now - issued > (this.freshness ?? FRESHNESS)) return { error: 'UnknownChallenge', detail: 'challenge unknown, used or expired' };
     const proof = { ...req.proof, ctx: req.requesterPk }; // bind THIS request's key
     const v = checkProof(proof, recoveryDomain(this.account, this.epoch));
     if (v === 'malformed') return { error: 'MalformedProof' };
     if (v !== 'ok') return { error: 'InvalidProof', detail: 'DLEQ proof does not verify' };
     const ts = proof.ts;
-    if (Math.abs(now - ts) > FRESHNESS) return { error: 'StaleTimestamp' };
+    if (Math.abs(now - ts) > (this.freshness ?? FRESHNESS)) return { error: 'StaleTimestamp' };
     // The nullifier is spent only when a shard is actually released. A request that is
     // cancelled, or never collected, does not use it up, so vetoing a thief never locks
     // the real owner out of this epoch.

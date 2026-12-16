@@ -2,6 +2,7 @@
 // via engine.js; this file only drives the flow and draws it.
 import * as Z from './core.js';
 import * as E from './engine.js';
+import * as P from './pilot.js';
 import MARK from './mark.b64';
 
 const $ = (id) => document.getElementById(id);
@@ -69,7 +70,11 @@ function nav() {
   $('steps').innerHTML = STEPS.map(([k, n]) => `<button data-s="${k}" class="${k === st.step ? 'on' : ''} ${st.done.has(k) ? 'done' : ''}">${n}</button>`).join('');
 }
 function go(step) { st.step = step; render(); }
-function render() { nav(); drawRing(); $('view').innerHTML = VIEWS[st.step](); }
+function render() {
+  document.body.classList.toggle('pilot', st.mode === 'pilot');
+  if (st.mode === 'pilot') { $('view').innerHTML = pilotView(); return; }
+  nav(); drawRing(); $('view').innerHTML = VIEWS[st.step]();
+}
 
 const acctRows = (w, ref) => w.accounts.map((a, i) => {
   const same = ref && ref[i] === a.address;
@@ -270,6 +275,153 @@ const A = {
 
 // ------------------------------------------------------------ events
 function act(fn) { if (st.busy) return; try { fn(); } catch (e) { log('Error', e.message); setStatus('Something went wrong: ' + e.message); } render(); }
+
+// ------------------------------------------------------------ real phones (pilot)
+// Each device keeps its own role's data in this browser (localStorage). Codes move
+// between phones by copy-paste through any messenger. No server.
+const LS = { guardian: 'zkg.pilot.guardian.v1', owner: 'zkg.pilot.owner.v1', phone: 'zkg.pilot.phone.v1' };
+const load = (k) => { try { const v = localStorage.getItem(LS[k]); return v ? P.unpack(v) : null; } catch { return null; } };
+const save = (k, v) => { try { v ? localStorage.setItem(LS[k], P.pack(v)) : localStorage.removeItem(LS[k]); return true; } catch { return false; } };
+const pst = { role: null, out: {}, err: '', setup: null };
+const nowSec = () => Math.floor(Date.now() / 1000);
+const when = (t) => new Date(t * 1000).toLocaleString();
+const codeBox = (label, code, id) => `<div class="codebox"><b>${esc(label)}</b><textarea class="code" readonly id="${id}">${esc(code)}</textarea>
+  <div class="acts"><button data-copy="${id}">Copy</button><small class="dim">Send it by text, WhatsApp, Signal or email. It contains nothing secret.</small></div></div>`;
+const pasteBox = (id, label, btn, act) => `<div class="codebox"><b>${esc(label)}</b><textarea class="code" id="${id}" placeholder="Paste the ZKG1-… code here"></textarea>
+  <div class="acts"><button class="go" data-p="${act}">${esc(btn)}</button></div></div>`;
+const errLine = () => (pst.err ? `<div class="err">${esc(pst.err)}</div>` : '');
+
+function pilotView() {
+  const head = `<div class="panel"><h2>Use real phones (pilot)</h2>
+    <p>Run ZK-Guardian across real, separate phones, with no server. Every phone opens this same page and picks its role. Phones swap short codes by copy and paste.</p>
+    <div class="note">Pilot on test networks only. Test wallet, not audited, not financial advice. Each phone stores its part in this browser; clearing browser data deletes it.</div>
+    <div class="roles">
+      <button data-p="role-owner" ${pst.role === 'owner' ? 'class="go"' : ''}>I'm setting up<small>Create a wallet and invite 5 guardians</small></button>
+      <button data-p="role-guardian" ${pst.role === 'guardian' ? 'class="go"' : ''}>I'm a guardian<small>Hold one sealed piece for someone</small></button>
+      <button data-p="role-phone" ${pst.role === 'phone' ? 'class="go"' : ''}>I'm recovering<small>Lost everything? Get your wallet back</small></button>
+    </div>
+    <div class="acts"><button data-p="exit">Back to the demo</button></div></div>`;
+  const body = pst.role === 'owner' ? ownerView() : pst.role === 'guardian' ? guardianView() : pst.role === 'phone' ? phoneView() : '';
+  return head + body;
+}
+
+function ownerView() {
+  const rec = load('owner');
+  if (pst.setup) {
+    const s = pst.setup;
+    return `<div class="panel"><h2>Done: send each guardian their invite</h2>
+      <p><b>Your recovery passphrase.</b> Write it down now. It's the only thing you need if you lose every device, and it won't be shown again:</p>
+      <div class="pp">${esc(s.identity.phrase)}</div>
+      <div class="accts">${acctRows(s.wallet)}</div>
+      ${s.invites.map((x, i) => codeBox(`Invite for ${x.guardian}`, x.code, 'inv' + i)).join('')}
+      <div class="note">Each invite opens only on that guardian's phone. Your wallet secret has been wiped from this page; this phone keeps only the public addresses and your cancel key.</div>
+      <div class="acts"><button class="go" data-p="owner-finish">I've written the passphrase down and sent all 5</button></div></div>`;
+  }
+  return `<div class="panel"><h2>Set up a wallet with 5 guardians</h2>
+    <ol><li>Ask 5 people to open this page on their own phone, tap <b>I'm a guardian</b>, and send you their join code.</li>
+    <li>Paste the 5 join codes below and create the wallet.</li><li>Send each guardian their invite code.</li></ol>
+    <div class="acts"><input id="olabel" placeholder="Your first name (guardians see it)" value="${esc(rec?.ownerLabel || '')}">
+    <label><input type="checkbox" id="odelay" checked> 72-hour safety delay</label></div>
+    ${[0, 1, 2, 3, 4].map((i) => `<textarea class="code" id="join${i}" placeholder="Join code from guardian ${i + 1}" style="margin-top:8px"></textarea>`).join('')}
+    <div class="acts"><button class="go" data-p="owner-create">Create the test wallet and invites</button></div>${errLine()}</div>
+    ${rec ? `<div class="panel"><h2>Stop a recovery you didn't start</h2>
+      <p>If a guardian tells you someone is recovering your wallet (${esc(rec.account)}) and it isn't you, ask them for the request number and make a cancel code.</p>
+      <div class="acts"><input id="cid" placeholder="Request number from the guardian"><button data-p="owner-cancel">Make cancel code</button></div>
+      ${pst.out.cancel ? codeBox('Cancel code: send it to that guardian', pst.out.cancel, 'cc') : ''}</div>` : ''}`;
+}
+
+function guardianView() {
+  const dev = load('guardian');
+  if (!dev) {
+    return `<div class="panel"><h2>Become a guardian</h2><p>You'll hold one sealed piece of someone's wallet. Alone it's useless; it only helps them, and only after they prove it's them.</p>
+      <div class="acts"><input id="gname" placeholder="Your name (the owner sees it)"><button class="go" data-p="g-create">Create my guardian key</button></div>${errLine()}</div>`;
+  }
+  const pend = P.pendingOf(dev);
+  const t = nowSec();
+  return `<div class="panel"><h2>Guardian: ${esc(dev.name)}</h2>
+    ${codeBox('Your join code: send it to the person setting up', P.joinCode(dev), 'jc')}
+    ${pasteBox('inv', 'Got an invite? Paste it here', 'Accept invite', 'g-accept')}${errLine()}
+    ${dev.enrollments.length ? `<h3>Pieces you hold</h3>` + dev.enrollments.map((e, i) => `<div class="codebox"><b>${esc(e.ownerLabel)}'s wallet</b>
+      <small class="dim">${esc(e.account)} · ${e.delaySec ? '72-hour delay' : 'no delay'}</small>
+      <div class="acts"><button data-p="g-chal" data-i="${i}">${esc(e.ownerLabel)} lost everything: make a challenge code</button></div>
+      ${pst.out['chal' + i] ? codeBox('Challenge code: send it to their new phone. Valid 15 minutes.', pst.out['chal' + i], 'ch' + i) : ''}</div>`).join('')
+      + pasteBox('proof', 'Their answer (proof) code', 'Check the answer', 'g-proof') : '<p class="dim">No pieces yet. Send your join code to the person setting up, then paste their invite above.</p>'}
+    ${pst.out.share ? codeBox('Answer correct. Send this piece code to their new phone (it only opens there)', pst.out.share, 'sh') : ''}
+    ${pend.length ? `<h3>Waiting out the safety delay</h3>` + pend.map((p) => `<div class="alert"><b>${esc(p.owner)}'s wallet: recovery requested</b> by device key <span class="mono">${esc(p.deviceFp)}</span>.
+      Request number <span class="mono">${esc(p.id)}</span>. Can release ${t >= p.releaseAt ? '<span class="ok">now</span>' : 'at ' + esc(when(p.releaseAt))}.
+      <small class="dim" style="display:block;margin-top:6px">Call ${esc(p.owner)} on a number you already know. If it isn't them, they can send you a cancel code.</small>
+      <div class="acts"><button data-p="g-release" data-i="${p.idx}" data-id="${esc(p.id)}" ${t >= p.releaseAt ? '' : 'disabled'}>Release the piece</button></div></div>`).join('')
+      + pasteBox('cancel', "Owner's cancel code", 'Cancel that recovery', 'g-cancel') : ''}
+    <div class="note">Your piece is stored in this browser on this phone. Clearing browser data deletes it.</div>
+    <div class="acts"><button data-p="g-reset">Remove everything from this phone</button></div></div>`;
+}
+
+function phoneView() {
+  const ph = load('phone');
+  if (!ph) {
+    return `<div class="panel"><h2>Recover your wallet</h2><p>You need your 6-word recovery passphrase and 3 of your 5 guardians. Ask each guardian to open this page, tap <b>I'm a guardian</b>, and send you a challenge code.</p>
+      <div class="acts"><button class="go" data-p="p-start">Start recovery on this phone</button></div></div>`;
+  }
+  const have = Object.keys(ph.shares).length;
+  const w = pst.rebuilt;
+  return `<div class="panel"><h2>Recovering${ph.account ? ': ' + esc(ph.account) : ''}</h2>
+    <p class="dim">This phone's device key: <span class="mono">${esc(Z.fp(ph.kpPk))}</span>. Guardians see this key, so they can tell your request from anyone else's.</p>
+    <div class="codebox"><b>1. Paste a guardian’s challenge code</b><textarea class="code" id="chal" placeholder="Paste the ZKG1-… code here"></textarea>
+      <div class="acts"><input id="pph" class="mono" type="password" autocomplete="off" placeholder="Your 6-word recovery passphrase" style="flex:1;min-width:220px"></div>
+      <div class="acts"><button class="go" data-p="p-chal">Make my answer</button></div>${errLine()}</div>
+    ${pst.out.proof ? codeBox('2. Send this answer back to that guardian within 15 minutes', pst.out.proof, 'pr') : ''}
+    ${pasteBox('share', '3. Paste the piece code the guardian sends back', 'Add this piece', 'p-share')}
+    <p><b>${have} of 3 pieces</b>${have >= 3 ? '' : ' collected.'}</p>
+    ${have >= 3 && !w ? `<div class="acts"><button class="go" data-p="p-rebuild">Rebuild the wallet</button></div>` : ''}
+    ${w ? `<div class="result"><span class="ok">Recovered.</span> The rebuilt secret matches the wallet's fingerprint. Test signatures: ${w.sigs}.</div><div class="accts">${acctRows(w.wallet)}</div>` : ''}
+    <div class="acts"><button data-p="p-reset">Wipe this recovery from this phone</button></div></div>`;
+}
+
+const val = (id) => ($(id)?.value || '').trim();
+const PILOT = {
+  'role-owner': () => { pst.role = 'owner'; },
+  'role-guardian': () => { pst.role = 'guardian'; },
+  'role-phone': () => { pst.role = 'phone'; },
+  exit: () => { st.mode = 'demo'; },
+  'owner-create': () => {
+    const joinCodes = [0, 1, 2, 3, 4].map((i) => val('join' + i));
+    if (joinCodes.some((c) => !c)) throw new Error('Paste all 5 join codes first.');
+    pst.setup = P.ownerSetup({ joinCodes, ownerLabel: val('olabel') || 'Owner', delaySec: $('odelay')?.checked ? E.DELAY_SEC : 0 });
+    Z.S.memzero(pst.setup.wallet.entropy);
+    save('owner', pst.setup.record);
+  },
+  'owner-finish': () => { pst.setup = null; },
+  'owner-cancel': () => { const rec = load('owner'); if (!rec) throw new Error('No wallet set up on this phone.'); const id = val('cid'); if (!/^[0-9a-f]{16}$/.test(id)) throw new Error('The request number is 16 characters (0-9, a-f).'); pst.out.cancel = P.ownerCancelCode(rec, id); },
+  'g-create': () => save('guardian', P.newGuardianDevice(val('gname') || 'Guardian')),
+  'g-accept': () => { const dev = load('guardian'); const e = P.acceptInvite(dev, val('inv')); save('guardian', dev); setStatus(`You now hold a sealed piece of ${e.ownerLabel}'s wallet.`); },
+  'g-chal': (b) => { const dev = load('guardian'); pst.out['chal' + b.dataset.i] = P.guardianChallenge(dev, +b.dataset.i, nowSec()); save('guardian', dev); },
+  'g-proof': () => {
+    const dev = load('guardian'); const r = P.guardianHandleProof(dev, val('proof'), nowSec()); save('guardian', dev);
+    if (r.kind === 'error') throw new Error(`Not released: ${r.error}${r.detail ? ' (' + r.detail + ')' : ''}`);
+    if (r.kind === 'share') pst.out.share = r.code; else setStatus('Answer correct. The safety delay has started.');
+  },
+  'g-release': (b) => { const dev = load('guardian'); const r = P.guardianRelease(dev, +b.dataset.i, b.dataset.id, nowSec()); save('guardian', dev); if (r.kind === 'error') throw new Error(`Not released: ${r.error}`); pst.out.share = r.code; },
+  'g-cancel': () => { const dev = load('guardian'); const ok = P.guardianCancel(dev, val('cancel')); save('guardian', dev); if (!ok) throw new Error('That cancel code is not valid for any waiting recovery.'); setStatus('Recovery cancelled.'); },
+  'g-reset': () => { if (confirmReset()) save('guardian', null); },
+  'p-start': () => save('phone', P.newPhone()),
+  'p-chal': () => { const ph = load('phone'); const pw = val('pph'); if (!pw) throw new Error('Type your recovery passphrase.'); pst.out.proof = P.phoneProof(ph, val('chal'), pw, nowSec()); save('phone', ph); },
+  'p-share': () => { const ph = load('phone'); const n = P.phoneAcceptShare(ph, val('share')); save('phone', ph); setStatus(`${n} of 3 pieces collected.`); },
+  'p-rebuild': () => { const ph = load('phone'); const wallet = P.phoneRebuild(ph); const sigs = E.proveControl(wallet, 'zk-guardian pilot'); pst.rebuilt = { wallet, sigs: sigs.every((x) => x.ok) ? 'all verified' : 'FAILED' }; },
+  'p-reset': () => { if (confirmReset()) { save('phone', null); pst.rebuilt = null; pst.out = {}; } },
+};
+const confirmReset = () => { pst.armed = !pst.armed; if (pst.armed) { setStatus('Tap the same button again to confirm.'); return false; } return true; };
+
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest('button'); if (!b || b.disabled) return;
+  if (b.id === 'pilotbtn') { st.mode = 'pilot'; render(); window.scrollTo(0, 0); return; }
+  if (b.dataset.copy) { const t = $(b.dataset.copy); try { await navigator.clipboard.writeText(t.value); b.textContent = 'Copied'; } catch { t.select(); document.execCommand('copy'); b.textContent = 'Copied'; } return; }
+  const fn = PILOT[b.dataset.p]; if (!fn) return;
+  pst.err = '';
+  if (!b.dataset.p.endsWith('reset')) pst.armed = false;
+  try { fn(b); } catch (e) { pst.err = e.message; }
+  render();
+});
+
 document.addEventListener('input', (ev) => { if (ev.target.id === 'phrase') st.typed = ev.target.value; });
 
 document.addEventListener('click', (ev) => {
@@ -325,4 +477,4 @@ async function autoplay() {
 
 // ------------------------------------------------------------ boot
 $('mark').src = 'data:image/svg+xml;base64,' + MARK;
-Z.ready().then(() => { fresh(); render(); }).catch((e) => { $('view').textContent = 'Could not start the crypto library: ' + e.message; });
+Z.ready().then(() => { fresh(); if (location.hash === '#pilot') st.mode = 'pilot'; render(); }).catch((e) => { $('view').textContent = 'Could not start the crypto library: ' + e.message; });

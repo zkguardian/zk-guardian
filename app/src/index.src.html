@@ -82,7 +82,7 @@ nav.steps button.done::after{content:" ✓";color:var(--mint)}
 <section class="hero">
   <h1>Get a crypto wallet back from 3 of your 5 guardians</h1>
   <p>Create a test wallet, split it across five people, lose it, then prove it's you and rebuild it. Every step below runs the real protocol: the same proofs, encryption and key derivation as the C++ reference, cross-checked byte for byte.</p>
-  <div class="row"><button class="go" id="auto">Run the whole demo</button><button id="reset">Start over</button></div>
+  <div class="row"><button class="go" id="auto">Run the whole demo</button><button id="reset">Start over</button><button id="pilotbtn">Use real phones (pilot)</button></div>
 </section>
     <nav class="steps" id="steps"></nav>
     <div id="view"></div>
@@ -90,6 +90,17 @@ nav.steps button.done::after{content:" ✓";color:var(--mint)}
 
 <style>
 .stage{position:sticky;top:12px;display:grid;gap:12px}
+body.pilot .stage,body.pilot nav.steps,body.pilot #auto,body.pilot #reset{display:none}
+body.pilot main{grid-template-columns:minmax(0,1fr)}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:12px 0}
+.roles button{min-height:72px;text-align:left;padding:12px 14px}
+.roles button small{display:block;color:var(--soft);font-weight:400;margin-top:4px}
+.roles button.go small{color:#06263a}
+textarea.code{width:100%;min-height:76px;font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;background:#0a1322;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical;word-break:break-all}
+.codebox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:#0c1626}
+.codebox b{display:block;margin-bottom:6px}
+.pp{font:600 20px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#0d2236;border:1px solid var(--cyan);border-radius:12px;padding:12px 14px;margin:10px 0;word-spacing:6px}
+.err{color:#f87171;margin-top:8px}
 @media(max-width:900px){.stage{position:static}}
 .ringbox{background:radial-gradient(circle at 50% 45%,#12233d,#0a0f1a 70%);border:1px solid var(--line);border-radius:18px;padding:8px}
 #ring{width:100%;height:auto;display:block}

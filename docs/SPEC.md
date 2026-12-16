@@ -159,6 +159,27 @@ On **CancelReq**: if the signature verifies under the enrolled veto key over the
 3. Combine using the subset search in section 4, and check the result against `Csec`.
 4. Derive keys (section 7), sign, broadcast, and wipe `E` and every share.
 
+## 6.5 Real-phone pilot (browser app, no server)
+
+The browser app can run each role on a separate phone. The phones pass text codes (`ZKG1-<TYPE>-<base64url>`) through any messenger. The guardian logic is the same as in 6.3. Only transport and storage differ:
+
+| Code | From → to | Contents |
+|---|---|---|
+| JOIN | guardian → owner | Guardian's name and a Curve25519 box public key created on the guardian's phone |
+| INVITE | owner → guardian | The guardian's enrollment (sealed share, storage key, `C`, passphrase parameters, veto public key, delay, `Csec`), encrypted with `crypto_box_seal` to that guardian's key |
+| CHAL | guardian → new phone | Account, epoch, guardian id, single-use nonce, timestamp, passphrase parameters, `Csec` |
+| PROOF | new phone → guardian | Requester X25519 key, `C`, `N`, nonce, `τ`, DLEQ proof |
+| SHARE | guardian → new phone | Share sealed to the new phone's session key (5) |
+| CANCEL | owner → guardian | Pending id, signed with the owner's veto key |
+
+Differences from 6.3:
+
+- The challenge lifetime and the timestamp window are 15 minutes instead of 120 s, to allow for copy and paste.
+- The new phone does not need to know the account id, because the guardian's CHAL code carries it. It needs only the passphrase.
+- Each guardian's state (enrollment, open challenges, spent nullifiers, pending releases) lives in that phone's browser storage, **unencrypted at rest**. Anyone who unlocks the phone can copy it, but one share is useless alone. Clearing browser data deletes it.
+- Codes carry only public data or data encrypted to the receiving device. A messenger that sees every code learns nothing that helps it get a share.
+- There is no automatic alert channel. The guardian sees the requesting device's key and calls the owner. The owner's phone makes the CANCEL code.
+
 ## 7. Key derivation and chains
 
 The 32-byte `E` is BIP-39 entropy. The seed is the standard BIP-39 PBKDF2 with an empty passphrase.
@@ -184,6 +205,7 @@ Every adapter refuses mainnet. Build with `-DZKG_BITCOIN_ONLY=ON` to compile Bit
 | **3 colluding guardians** | **No** | They can unseal and combine without a proof. This holds for every 3-of-5 scheme. Mitigations: independent guardians, a higher threshold, hardware-bound storage keys |
 | **The dealer and recovery device never see the secret** | **No** | `E` exists whole on the owner device at setup and on the recovery device during recovery. Threshold signing (FROST, MuSig2) avoids this, but then the wallet is no longer a standard BIP-39 phrase usable in any wallet. That trade-off is deliberate and open for discussion |
 | **Post-quantum security** | **No** | DLEQ soundness and the X25519 session keys rely on discrete log, which Shor's algorithm breaks. Shamir sharing is information-theoretic, and XChaCha20-Poly1305 with 256-bit keys keeps a comfortable margin. Replacing the identity proof and key exchange (for example, with hash-based or lattice primitives) is future work |
+| Real separate devices | Pilot | Browser pilot (6.5): guardians on their own phones, codes by copy and paste, no server. Guardian storage is not encrypted at rest |
 | Guardian authentication | No | A guardian's replies are not signed. A fake guardian can deny service or return a bad share, which the subset search routes around, but it cannot learn anything |
 | Persistence of open challenges and time-locks | No | Spent nullifiers persist; challenges and pending releases are in memory only |
 | Recovery after every device is lost | Yes | Needs only the account id and the recovery passphrase (3.1). The passphrase is the weak point: forgetting it loses this path, and a guardian can guess it offline (66 bits, 64 MiB Argon2id per guess) |
