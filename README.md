@@ -13,7 +13,6 @@ without any proof; that limit applies to every 3-of-5 scheme (see the threat mod
 > against a real Bitcoin Core regtest node (see "Live Bitcoin Core test").
 
 - Threat model: [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md)
-- Demo video: `zk-guardian-demo.mp4` (shared alongside this zip)
 - Browser demo with an attack lab: [`app/`](app/README.md), the same protocol ported to JavaScript and cross-checked against this C++ code
 - **Protocol specification: [docs/SPEC.md](docs/SPEC.md)** (byte-exact, with security properties, non-goals and open questions for reviewers)
 - Security policy: [SECURITY.md](SECURITY.md)
