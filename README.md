@@ -17,6 +17,7 @@ without any proof; that limit applies to every 3-of-5 scheme (see the threat mod
 - Browser demo with an attack lab: [`app/`](app/README.md), the same protocol ported to JavaScript and cross-checked against this C++ code
 - **Protocol specification: [docs/SPEC.md](docs/SPEC.md)** (byte-exact, with security properties, non-goals and open questions for reviewers)
 - Security policy: [SECURITY.md](SECURITY.md)
+- Funding and spending: [FUNDING.md](FUNDING.md) (every grant applied for, received and spent)
 - License: [Apache-2.0](LICENSE)
 - Live browser demo: https://zkguardian.github.io/zk-guardian/ (installable; works offline)
 - **Real-phone pilot:** https://zkguardian.github.io/zk-guardian/#pilot. The owner, 5 guardians and a recovering phone each use their own device and swap short codes by copy and paste, with no server (spec section 6.5)
