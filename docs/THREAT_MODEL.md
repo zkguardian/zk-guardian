@@ -1,0 +1,123 @@
+# ZK-Guardian threat model
+
+Dec 12, 2026 · updated Dec 16, 2026 · @noah
+
+ZK-Guardian protects one 32-byte master secret by splitting it 3-of-5 across independent guardians. A guardian releases its share only after a fresh zero-knowledge proof from the enrolled owner. This model covers prototype v0.5: what each adversary can and cannot do, and which assumptions those limits rest on.
+
+## Scope
+
+The system has four parts:
+
+- **Owner device.** It generates the master secret, splits it with Shamir's Secret Sharing over GF(2^8) (threshold t = 3, n = 5), and enrolls an identity commitment with each guardian.
+- **Guardians.** Five independent peers, each holding one share sealed with XChaCha20-Poly1305 under its own storage key and bound to (account, guardian, share index, epoch). Each runs its own challenge store and nullifier registry.
+- **Recovery device.** A new device with an ephemeral X25519 session key. It requests challenges, sends a Chaum-Pedersen (DLEQ) proof on ristretto255, and receives each share re-sealed to its session key.
+- **Chain adapter.** It derives signing keys from the recovered secret and signs and broadcasts on a test network. The secret itself is chain-agnostic.
+
+In scope: the cryptographic protocol, the guardian service, and the recovery client. Out of scope: the design of the uniqueness attester, wallet software outside the adapter, and the operating-system security of each machine. Their failure modes are still listed where they matter.
+
+## Assets and security goals
+
+| Asset | Where it lives | Goal |
+| --- | --- | --- |
+| Master secret (32 bytes) | Owner device; briefly on the recovery device | Never reconstructible by fewer than t parties; zeroized right after use |
+| Shares (33 bytes each) | One per guardian, sealed at rest | Confidential and tamper-evident; useless outside their (account, guardian, index, epoch) binding |
+| Guardian storage keys | Each guardian | Confidential; compromise exposes only that guardian's share |
+| Attestation secret and salt | Owner's devices, or re-derivable from the attester | Never sent; only C = x·G and per-domain nullifiers leave the device |
+| Nullifier registries | Each guardian | Integrity: a spent nullifier stays spent, including across restarts |
+| Session keys | Recovery device and guardian, per request | Released shares readable only by the device that proved |
+
+The system aims for four properties:
+
+1. **Confidentiality.** Fewer than t guardians, with any amount of network access, learn nothing about the secret.
+2. **Owner-only release.** A guardian releases its share only to the enrolled owner, in a fresh session, to that session's key.
+3. **One release per epoch.** Each guardian releases its share at most once per (owner, account, epoch). In the browser demo, a time-locked request that is cancelled or never collected does not count, so vetoing a thief never locks the owner out. After a recovery, the owner rotates to a new epoch.
+4. **Privacy.** Guardians learn nothing about the owner beyond the enrolled commitment. Commitments for different accounts are unlinkable because each uses a fresh salt.
+
+## Trust assumptions
+
+Every guarantee in this document holds only while these assumptions hold.
+
+- **A1. Fewer than t guardians collude or are compromised.** This is the base assumption of threshold sharing. No proof system can replace it (see the next section).
+- **A2. Guardians are independent.** They have no shared operator, cloud account, software supply chain, or legal jurisdiction that would let one party reach t of them. Independence is a social and operational property. The code cannot enforce it.
+- **A3. The uniqueness attester is honest and sound.** It gives each human at most one attestation secret, and only to that human. In v0.5 the attester is simulated. Guardians trust whichever commitment C was enrolled for the account, so enrollment is the root of trust.
+- **A4. Enrollment was authentic.** Each guardian received the real owner's C over an authenticated channel. An attacker who swaps C at enrollment owns the account from day one.
+- **A5. The recovery device is not compromised at the moment of recovery.** It holds the reconstructed secret in memory for milliseconds. Malware present at that moment can copy the secret.
+- **A6. Standard cryptographic hardness.** This covers discrete log on ristretto255, XChaCha20-Poly1305 and BLAKE2b security, and the random-oracle model for the Fiat-Shamir transform.
+- **A7. Guardian clocks are within about 60 seconds of true time.** Freshness uses a ±120-second window.
+
+## Adversary controlling k guardians (t = 3, n = 5)
+
+Secrecy holds while k ≤ 2, and recovery stays possible while k ≤ 2. At k ≥ 3 the secret is lost to the adversary, with no owner involvement and no proof required.
+
+| k | Learns about the secret | Can steal funds | Can block recovery | Other powers |
+| --- | --- | --- | --- | --- |
+| 0 | Nothing | No | No (only through denial-of-service floods) | Can flood challenge requests and evict pending challenges |
+| 1 | Nothing: one Shamir share is statistically independent of the secret | No | No: 4 honest guardians remain | Sees enrolled C and the nullifier at recovery time; can log when a recovery happens; can return a bad share |
+| 2 | Nothing: any t − 1 shares reveal zero information | No | No: exactly 3 honest guardians remain | Can return 2 bad shares. The seed commitment detects this but cannot say who sent them (see gaps) |
+| 3 | **The whole secret.** They decrypt their own stored shares and interpolate offline | **Yes** | Yes: only 2 honest guardians remain | No zero-knowledge proof, challenge, or nullifier is involved. The protocol never runs |
+| 4–5 | The whole secret | Yes | Yes | Full control |
+
+**Why the zero-knowledge layer cannot help at k ≥ 3.** The proof gates what an honest guardian releases. A colluding guardian simply ignores the gate and decrypts its own share with its own storage key. The real mitigations:
+
+- **Social:** guardians that are truly independent (A2). Never several devices or accounts belonging to one person or one company.
+- **Threshold:** a higher t (for example 4-of-7) raises the collusion bar but lowers tolerance for lost guardians.
+- **Proactive secret sharing:** periodically re-randomize shares under a new epoch, so an attacker must compromise t guardians within one epoch, not over the account's lifetime.
+- **Hardware:** bind each storage key to an HSM, TPM, or secure enclave that releases the share only after verifying the proof itself. Collusion then means breaking hardware, not just deciding to collude.
+
+**Forced-recovery window.** An adversary holding fewer than t guardians gains nothing by triggering a recovery: honest guardians still demand a valid proof from the owner. With t guardians, triggering a recovery is pointless, because they already have the secret.
+
+## Other adversaries
+
+| Adversary | Blocked by | Residual risk |
+| --- | --- | --- |
+| Passive network observer | Shares re-sealed per session to an ephemeral X25519 key | Traffic analysis shows that a recovery is happening and with which guardians |
+| Active man-in-the-middle swapping the session key | Session key bound into the proof transcript; a swap fails verification | Without guardian authentication (v0.5 has none), an attacker can impersonate a guardian and deny service |
+| Replay of a captured request | One-time challenge nonces, a ±120 s freshness window, and per-guardian nullifiers | None found in tests |
+| Impostor (different human) | Enrolled commitment check, plus DLEQ soundness: proving for someone else's C requires their x | Breaks if the attester issues the impostor the victim's attestation secret (A3) |
+| Forger who knows the public C and N | Discrete log on ristretto255 | None under A6 |
+| Coercion (owner forced to prove) | 72-hour time-lock with a veto signed by the owner's device key (C++ guardians and browser demo) | A coerced owner can also be forced to skip the veto. The delay only helps if someone free can cancel |
+| Malware on the recovery device | Secret held for milliseconds in locked, zeroized memory | Malware present during those milliseconds can copy the secret (A5) |
+| Malicious chain node or RPC endpoint | Test-network-only guard; seed zeroized before broadcast | Can censor or lie about balances. Cannot steal: it never sees keys |
+| Denial-of-service flooder | 64 KiB frame cap, I/O timeouts, bounded challenge store | Evicting old challenges can starve legitimate users; needs rate limits or proof-of-work |
+
+## What the zero-knowledge layer provides
+
+The proof lets an honest guardian distinguish the enrolled owner from everyone else, privately. It does not create uniqueness, and it does nothing against colluding guardians.
+
+**Provides (v0.5, Chaum-Pedersen DLEQ on ristretto255):**
+
+- Proof of knowledge of x such that C = x·G (the enrolled commitment) and N = x·H\_domain (the nullifier), without revealing x.
+- Binding to the challenge nonce, timestamp, nullifier domain (account + epoch), and the requester's session key.
+- One-time use per guardian and epoch, through the nullifier registry.
+- Unlinkability across accounts, when each account is enrolled with a fresh salt.
+
+**Does not provide:**
+
+- **Uniqueness of humans.** That comes entirely from the attester (A3). A planned set-membership circuit ("I hold one of the attester's registered secrets, without revealing which") adds anonymity toward the attester. It still relies on the attester being honest.
+- **Anonymity toward guardians.** Each guardian already knows the account and its enrolled C. The proof hides the attestation secret, not the account being recovered.
+- **Protection against k ≥ 3 guardians,** as covered in the k-guardian section above.
+- **Protection against coercion.** A coerced owner produces a valid proof.
+
+## Known gaps and mitigations
+
+The wire protocol is fuzzed with libFuzzer (3.5 million inputs, no crashes). Gaps fixed on Dec 16 are marked below.
+
+The three gaps that most change the threat picture are guardian authentication, persistent nullifiers, and attributable shares. Each one weakens a guarantee stated above.
+
+| Gap | Weakens | Mitigation | Status |
+| --- | --- | --- | --- |
+| No guardian authentication on the transport | Availability against a man-in-the-middle | Noise IK or TLS 1.3 with guardian keys pinned at enrollment | Open |
+| Nullifier registry kept in memory only | One release per epoch (a restart reset replay protection) | Spent nullifiers appended and fsynced before a shard leaves, reloaded on start | Fixed (Dec 16); open challenges and pending time-locks are still memory-only |
+| Bad shares detected but not attributed | Attribution when 1–2 guardians are malicious | Feldman/Pedersen verifiable secret sharing | Partly fixed: recovery now tries every t-subset, so a bad share no longer blocks it; attribution still open |
+| No proactive re-sharing | Long-term collusion resistance | Epoch-based share refresh; rotate after every recovery | Open |
+| Storage keys held in process memory | k-guardian collusion and theft | HSM, TPM, or enclave that verifies the proof before unsealing | Open |
+| No rate limiting | Denial of service | Per-source limits and proof-of-work on challenge requests | Partly fixed: global challenge rate limit; per-source limits and proof-of-work open |
+| Distinct error codes | Privacy: they reveal whether an account is enrolled | One uniform error to unauthenticated callers | Fixed: one `Denied` before any proof is checked |
+| No time-lock or veto | Coercion and stolen attestations | Delayed release with owner notification and veto | Fixed: C++ guardians and browser demo (72 h, Ed25519 device-key veto, nullifier spent only on release); notification delivery is up to the app |
+| Released shard lost in transit (C++) | Recovery: that guardian has spent its nullifier for the epoch | Re-deliver to the same session key, or recover from the other guardians and rotate | Open |
+| Replacing a guardian does not revoke its old share | Collusion resistance: an ex-guardian's old share still combines with other old-epoch shares of the same secret | When removing a guardian, move funds to a new secret | Open |
+| No inheritance path | Recovery after the owner's death | Designated heirs with a long time-lock and veto by the owner's devices | Open |
+| Cancelled time-lock spent the nullifier, locking the owner out (found Dec 16) | Recovery after vetoing a thief | Nullifier now spent only when a shard is released; open requests per owner capped at 3; invalid session keys checked before the nullifier is spent (C++) | Fixed |
+| Attester simulated; no set membership | Uniqueness (A3) | Semaphore-style membership circuit against the attester's registry | Open |
+| Test-only Ed25519 wallet keys | Real-world usability | Done in v0.5: BIP-39 secret, secp256k1 (BIP-32/86/44) and SLIP-10 ed25519 keys, Bitcoin, Ethereum and Solana adapters; verified against live Bitcoin Core regtest | Done |
+| Session key bound into the proof | (Closed) man-in-the-middle shard theft | Done in v0.4 via context\_binding | Done |

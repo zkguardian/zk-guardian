@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZK-Guardian live demo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0f1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ZK-Guardian">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="claude:search" content="Interactive demo of ZK-Guardian, a crypto wallet recovery system. You create a test wallet, split it into five encrypted shards held by guardians, lose it, and recover it by proving your identity with a zero-knowledge proof. An attack lab runs real attacks against the protocol. Dark, product-style app with a live guardian ring and a cryptography log.">
+<style>
+:root{color-scheme:dark;--bg:#0a0f1a;--panel:#111a2b;--line:#1e2a40;--ink:#e8eef8;--soft:#9fb0c8;--muted:#6b7c96;--cyan:#38bdf8;--mint:#34d399;--red:#f87171;--amber:#fbbf24}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:44px;padding:10px 16px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button.go{background:var(--cyan);color:#04121f;border-color:var(--cyan);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+input{font:inherit;font-size:16px;background:#0b1322;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;overflow-wrap:anywhere}
+.ok{color:var(--mint)}.bad{color:var(--red)}.warn{color:var(--amber)}.dim{color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px max(4vw,16px);border-bottom:1px solid var(--line)}
+header img{width:34px;height:34px}
+header b{font-size:19px;font-weight:800;letter-spacing:-.01em}
+header .tag{margin-left:auto;font-size:13px;color:var(--soft)}
+.hero{padding:6px 0 18px}
+.hero h1{font-size:clamp(30px,4.4vw,48px);font-weight:800;letter-spacing:-.02em;max-width:22ch}
+.hero p{color:var(--soft);max-width:62ch;margin:12px 0 18px}
+.hero .row{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+<header><img id="mark" alt=""><b>ZK-Guardian</b><span class="tag">Prototype · runs entirely in your browser · test networks only · not financial advice</span></header>
+
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+nav.steps{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
+nav.steps button{flex:none;min-height:40px;padding:8px 14px;border-radius:999px;font-size:14px;color:var(--soft)}
+nav.steps button.on{background:#13263f;border-color:var(--cyan);color:var(--ink)}
+nav.steps button.done::after{content:" ✓";color:var(--mint)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+.panel h2{font-size:24px;margin-bottom:6px}
+.panel>p{color:var(--soft);margin:0 0 14px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.words{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0;filter:blur(6px);transition:filter .3s}
+.words.show{filter:none}
+.words span{background:#0b1322;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:14px}
+.words i{color:var(--muted);font-style:normal;font-size:12px;margin-right:6px}
+@media(max-width:480px){.words{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.accts{display:grid;gap:8px;margin-top:10px}
+.acct{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:#0b1322;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.chip{font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.c-amber{background:#3b2a06;color:var(--amber)}.c-cyan{background:#082a3d;color:var(--cyan)}.c-mint{background:#06301f;color:var(--mint)}
+.gl{display:grid;gap:8px}
+.g{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;background:#0b1322;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.g small{display:block;color:var(--muted);font-size:13px}
+.toggle{display:flex;gap:10px;align-items:center;margin:12px 0;color:var(--soft);font-size:15px}
+.toggle input{width:22px;height:22px}
+.note{font-size:14px;color:var(--soft);border-left:3px solid var(--amber);padding:4px 0 4px 12px;margin:12px 0}
+.alert{background:#2a1a06;border:1px solid #6b4a10;border-radius:14px;padding:12px 14px;margin:12px 0}
+.result{border-radius:14px;padding:12px 14px;margin-top:12px;background:#0b1322;border:1px solid var(--line)}
+.attacks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.atk{background:#0b1322;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.atk b{font-size:16px}.atk p{margin:0;color:var(--soft);font-size:14px}
+.atk .out{font-size:14px}.atk ul{margin:4px 0 0 16px;padding:0;color:var(--soft);font-size:13px}
+.atk.blocked{border-color:#14532d}.atk.open{border-color:#7f1d1d}
+.real{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.real div{background:#0b1322;border:1px solid var(--line);border-radius:14px;padding:12px}
+.real h3{font-size:16px;margin-bottom:6px}.real ul{margin:0;padding-left:18px;color:var(--soft);font-size:14px}
+</style>
+<main>
+  <div>
+<section class="hero">
+  <h1>Get a crypto wallet back from 3 of your 5 guardians</h1>
+  <p>Create a test wallet, split it across five people, lose it, then prove it's you and rebuild it. Every step below runs the real protocol: the same proofs, encryption and key derivation as the C++ reference, cross-checked byte for byte.</p>
+  <div class="row"><button class="go" id="auto">Run the whole demo</button><button id="reset">Start over</button></div>
+</section>
+    <nav class="steps" id="steps"></nav>
+    <div id="view"></div>
+  </div>
+
+<style>
+.stage{position:sticky;top:12px;display:grid;gap:12px}
+@media(max-width:900px){.stage{position:static}}
+.ringbox{background:radial-gradient(circle at 50% 45%,#12233d,#0a0f1a 70%);border:1px solid var(--line);border-radius:18px;padding:8px}
+#ring{width:100%;height:auto;display:block}
+.status{text-align:center;color:var(--soft);font-size:15px;padding:0 10px 10px;min-height:2.6em}
+.log{background:#070b14;border:1px solid var(--line);border-radius:18px;padding:12px;max-height:340px;overflow:auto}
+.log h3{font-size:14px;color:var(--soft);font-weight:600;margin:0 0 8px}
+.log p{margin:0 0 8px;font-size:13px;line-height:1.45}
+.log p b{color:var(--ink);font-weight:600}
+.log code{color:var(--soft);display:block}
+</style>
+  <aside class="stage">
+    <div class="ringbox"><svg id="ring" viewBox="0 0 400 360" role="img" aria-label="Guardian ring"></svg><div class="status" id="status">Start by creating a wallet.</div></div>
+    <div class="log" aria-live="polite"><h3>Under the hood (real values, secrets never shown)</h3><div id="log"></div></div>
+  </aside>
+</main>
+
+<style>
+footer{border-top:1px solid var(--line);padding:18px max(4vw,16px) 28px;color:var(--muted);font-size:13px;max-width:1240px;margin:0 auto}
+</style>
+<footer>ZK-Guardian is an open-source prototype and has not had an independent security audit. This page uses throwaway test keys and never touches real funds. Nothing here is financial advice.</footer>
+
+<script>/*APP*/</script>
+<script>
+// Installable app: offline cache only when served from the project's own site.
+if ('serviceWorker' in navigator && /github\.io$|localhost$/.test(location.hostname)) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
