@@ -105,6 +105,31 @@ const TAG_CHAL = 'zk-guardian:dleq:challenge:v1';
 export const PROOF_VERSION = 0x02;
 
 export const recoveryDomain = (account, epoch) => `zk-guardian:recovery:v1:${account}:${epoch}`;
+// ---- recovery passphrase (mirrors src/passphrase.cpp) ----
+export const PASS_TAG = 'zk-guardian:passphrase:v1';
+export const KDF = { ops: 3, memKiB: 64 * 1024, minOps: 3, maxOps: 10, minMemKiB: 64 * 1024, maxMemKiB: 1024 * 1024 };
+export function normalizePassphrase(s) {
+  let out = '', space = false;
+  for (const ch of String(s)) {
+    const c = ch.codePointAt(0);
+    if (c === 32 || c === 9 || c === 10 || c === 13) { space = out.length > 0; continue; }
+    if (c < 0x21 || c > 0x7e) throw new Error('passphrase must be printable ASCII');
+    if (space) out += ' ';
+    space = false;
+    out += ch.toLowerCase();
+  }
+  if (!out) throw new Error('passphrase is empty');
+  return out;
+}
+export function newIdentityParams() { return { kdfSalt: S.randombytes_buf(16), ops: KDF.ops, memKiB: KDF.memKiB, userSalt: S.randombytes_buf(32) }; }
+export function deriveAttestation(phrase, p) {
+  if (p.ops < KDF.minOps || p.ops > KDF.maxOps || p.memKiB < KDF.minMemKiB || p.memKiB > KDF.maxMemKiB) throw new Error('identity KDF parameters out of bounds');
+  const pw = concat(utf8(PASS_TAG), Uint8Array.of(0), utf8(normalizePassphrase(phrase)));
+  const a = S.crypto_pwhash(32, pw, p.kdfSalt, p.ops, p.memKiB * 1024, S.crypto_pwhash_ALG_ARGON2ID13);
+  S.memzero(pw);
+  return a;
+}
+
 export function identityScalar(att, salt) {
   const x = S.crypto_core_ristretto255_scalar_reduce(new Transcript().field(TAG_SCALAR).field(att).field(salt).finish());
   if (isZero(x)) throw new Error('identity scalar reduced to zero');
@@ -148,21 +173,27 @@ export const FRESHNESS = 120; // seconds, kDefaultFreshnessWindowSec
 const MAX_PENDING = 3; // open time-locked requests per owner per epoch
 
 export class Guardian {
-  constructor(id, name) { this.id = id; this.name = name; this.online = true; this.challenges = new Map(); this.spent = new Set(); this.pending = new Map(); this.log = []; }
+  constructor(id, name) { this.id = id; this.name = name; this.fakeKey = S.randombytes_buf(32); this.online = true; this.challenges = new Map(); this.spent = new Set(); this.pending = new Map(); this.log = []; }
   // Enrollment: guardian stores the commitment C, its sealed shard, and the owner's
   // veto key (an Ed25519 key that lives on the owner's existing devices).
-  enroll({ account, epoch, C, sealed, storageKey, vetoPk, delaySec }) {
-    Object.assign(this, { account, epoch, C, sealed, storageKey, vetoPk, delaySec: delaySec || 0 });
+  enroll({ account, epoch, C, sealed, storageKey, vetoPk, delaySec, params }) {
+    Object.assign(this, { account, epoch, C, sealed, storageKey, vetoPk, delaySec: delaySec || 0, params });
     this.challenges.clear(); this.pending.clear();
+  }
+  // Public passphrase parameters. Unknown accounts get stable fake values, so a probe learns nothing.
+  handleParams(account) {
+    if (!this.online) return { error: 'Unreachable' };
+    if (this.params && account === this.account) return { ...this.params };
+    const h = S.crypto_generichash(48, utf8(account), this.fakeKey);
+    return { kdfSalt: h.slice(0, 16), ops: KDF.ops, memKiB: KDF.memKiB, userSalt: h.slice(16, 48) };
   }
   issueChallenge(now) { const n = S.randombytes_buf(32); this.challenges.set(hex(n), now); return n; }
   // handle_recovery(): commitment -> single-use challenge -> DLEQ (with requester key bound) ->
   // freshness -> nullifier. Then either release now, or start the time-lock.
   handleRecovery(req, now) {
     if (!this.online) return { error: 'Unreachable' };
-    if (req.guardian !== this.id) return { error: 'WrongGuardian' };
-    if (req.account !== this.account) return { error: 'UnknownAccount' };
-    if (!eq(req.proof.C, this.C)) return { error: 'CommitmentMismatch', detail: 'proof is not for the enrolled owner commitment' };
+    // One uniform answer before any proof is checked, so a probe can't tell which part was wrong.
+    if (req.guardian !== this.id || req.account !== this.account || !eq(req.proof.C, this.C)) return { error: 'Denied', detail: 'not the enrolled owner (uniform answer)' };
     const issued = this.challenges.get(hex(req.proof.nonce));
     this.challenges.delete(hex(req.proof.nonce)); // single use, even if the proof fails
     if (issued === undefined || now - issued > FRESHNESS) return { error: 'UnknownChallenge', detail: 'challenge unknown, used or expired' };

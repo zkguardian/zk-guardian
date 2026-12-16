@@ -22,7 +22,7 @@ In scope: the cryptographic protocol, the guardian service, and the recovery cli
 | Master secret (32 bytes) | Owner device; briefly on the recovery device | Never reconstructible by fewer than t parties; zeroized right after use |
 | Shares (33 bytes each) | One per guardian, sealed at rest | Confidential and tamper-evident; useless outside their (account, guardian, index, epoch) binding |
 | Guardian storage keys | Each guardian | Confidential; compromise exposes only that guardian's share |
-| Attestation secret and salt | Owner's devices, or re-derivable from the attester | Never sent; only C = x·G and per-domain nullifiers leave the device |
+| Recovery passphrase (and the identity secret derived from it) | The owner's memory; re-derived with Argon2id on any device using the public parameters the guardians serve | Never sent; only C = x·G and per-domain nullifiers leave the device. Offline guessing by a guardian is bounded by 66 bits and a 64 MiB Argon2id run per guess |
 | Nullifier registries | Each guardian | Integrity: a spent nullifier stays spent, including across restarts |
 | Session keys | Recovery device and guardian, per request | Released shares readable only by the device that proved |
 
@@ -39,7 +39,7 @@ Every guarantee in this document holds only while these assumptions hold.
 
 - **A1. Fewer than t guardians collude or are compromised.** This is the base assumption of threshold sharing. No proof system can replace it (see the next section).
 - **A2. Guardians are independent.** They have no shared operator, cloud account, software supply chain, or legal jurisdiction that would let one party reach t of them. Independence is a social and operational property. The code cannot enforce it.
-- **A3. The uniqueness attester is honest and sound.** It gives each human at most one attestation secret, and only to that human. In v0.5 the attester is simulated. Guardians trust whichever commitment C was enrolled for the account, so enrollment is the root of trust.
+- **A3. The identity secret stays secret.** Since v0.7 it comes from a generated 6-word recovery passphrase (Argon2id, 64 MiB), not from an attester. Anyone who learns the passphrase can prove as the owner; the 72-hour time-lock and veto are the defence. An attested-human identity source (one secret per real person) remains a possible alternative. Guardians trust whichever commitment C was enrolled for the account, so enrollment is the root of trust.
 - **A4. Enrollment was authentic.** Each guardian received the real owner's C over an authenticated channel. An attacker who swaps C at enrollment owns the account from day one.
 - **A5. The recovery device is not compromised at the moment of recovery.** It holds the reconstructed secret in memory for milliseconds. Malware present at that moment can copy the secret.
 - **A6. Standard cryptographic hardness.** This covers discrete log on ristretto255, XChaCha20-Poly1305 and BLAKE2b security, and the random-oracle model for the Fiat-Shamir transform.
@@ -118,6 +118,6 @@ The three gaps that most change the threat picture are guardian authentication, 
 | Replacing a guardian does not revoke its old share | Collusion resistance: an ex-guardian's old share still combines with other old-epoch shares of the same secret | When removing a guardian, move funds to a new secret | Open |
 | No inheritance path | Recovery after the owner's death | Designated heirs with a long time-lock and veto by the owner's devices | Open |
 | Cancelled time-lock spent the nullifier, locking the owner out (found Dec 16) | Recovery after vetoing a thief | Nullifier now spent only when a shard is released; open requests per owner capped at 3; invalid session keys checked before the nullifier is spent (C++) | Fixed |
-| Attester simulated; no set membership | Uniqueness (A3) | Semaphore-style membership circuit against the attester's registry | Open |
+| Identity is a passphrase, not an attested human | Uniqueness; a forgotten passphrase loses the all-devices-lost path | Attested-human identity source with a set-membership proof, as an alternative to the passphrase | Open (passphrase identity done Dec 16, 2026) |
 | Test-only Ed25519 wallet keys | Real-world usability | Done in v0.5: BIP-39 secret, secp256k1 (BIP-32/86/44) and SLIP-10 ed25519 keys, Bitcoin, Ethereum and Solana adapters; verified against live Bitcoin Core regtest | Done |
 | Session key bound into the proof | (Closed) man-in-the-middle shard theft | Done in v0.4 via context\_binding | Done |

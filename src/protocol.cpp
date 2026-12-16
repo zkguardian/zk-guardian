@@ -51,6 +51,12 @@ public:
         pos_ += 2;
         return v;
     }
+    std::uint32_t u32() {
+        need(4);
+        std::uint32_t v = 0;
+        for (int i = 0; i < 4; ++i) v = (v << 8) | data_[pos_++];
+        return v;
+    }
     std::uint64_t u64() {
         need(8);
         std::uint64_t v = 0;
@@ -92,7 +98,7 @@ private:
     std::size_t pos_ = 0;
 };
 
-bool valid_type(std::uint8_t t) { return t >= 0x01 && t <= 0x07; }
+bool valid_type(std::uint8_t t) { return t >= 0x01 && t <= 0x09; }
 
 }  // namespace
 
@@ -234,6 +240,22 @@ std::vector<std::uint8_t> encode(const CancelResponse& m) {
     return w.take();
 }
 
+std::vector<std::uint8_t> encode(const ParamsRequest& m) {
+    Writer w;
+    w.str(m.account_id);
+    return w.take();
+}
+
+std::vector<std::uint8_t> encode(const ParamsResponse& m) {
+    Writer w;
+    w.u8(1);
+    w.bytes(m.kdf_salt);
+    w.u32(m.ops_limit);
+    w.u32(m.mem_limit_kib);
+    w.bytes(m.user_salt);
+    return w.take();
+}
+
 std::vector<std::uint8_t> veto_message(const PendingId& id) {
     static constexpr std::string_view kTag = "zk-guardian:veto:v1:";
     std::vector<std::uint8_t> msg(kTag.begin(), kTag.end());
@@ -314,6 +336,26 @@ CancelRequest decode_cancel_request(std::span<const std::uint8_t> payload) {
     CancelRequest m;
     r.fixed(m.pending_id);
     r.fixed(m.signature);
+    r.finish();
+    return m;
+}
+
+ParamsRequest decode_params_request(std::span<const std::uint8_t> payload) {
+    Reader r(payload);
+    ParamsRequest m;
+    m.account_id = r.str();
+    r.finish();
+    return m;
+}
+
+ParamsResponse decode_params_response(std::span<const std::uint8_t> payload) {
+    Reader r(payload);
+    if (r.u8() != 1) throw ProtocolError("unknown params version");
+    ParamsResponse m;
+    r.fixed(m.kdf_salt);
+    m.ops_limit = r.u32();
+    m.mem_limit_kib = r.u32();
+    r.fixed(m.user_salt);
     r.finish();
     return m;
 }

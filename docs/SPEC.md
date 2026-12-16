@@ -1,6 +1,6 @@
 # ZK-Guardian protocol specification
 
-Version 0.6 · December 2026 · status: prototype, not audited, test networks only
+Version 0.7 · December 2026 · status: prototype, not audited, test networks only
 
 ZK-Guardian lets the owner of a BIP-39 wallet split the 32-byte entropy 3-of-5 across guardians, and later get it back from any 3 of them by proving, in zero knowledge, that they are the enrolled owner. This document specifies exactly what is computed, sent and checked, so the design can be reviewed without reading the code. Where this text and the code disagree, the code in `src/` is what runs, and the disagreement is a bug in this document.
 
@@ -29,7 +29,7 @@ All randomness comes from libsodium (`randombytes_buf` and `crypto_core_ristrett
 |---|---|---|
 | Owner device (dealer) | The 32-byte entropy, during setup only | Generating and splitting the secret, then wiping it |
 | Guardian *i* | One sealed share, its storage key, the owner's identity commitment `C`, the owner's veto public key | Following the protocol. Any 2 guardians together learn nothing. Any 3 together can rebuild the secret without a proof (section 8) |
-| Identity source | The 32-byte attestation secret `a` | Being available to the real owner after every device is lost. **Simulated in this prototype** |
+| Recovery passphrase | In the owner's memory only | Being remembered. It is 6 random BIP-39 words (66 bits), turned into the 32-byte identity secret `a` with Argon2id (section 3.1) |
 | Recovery device | An ephemeral X25519 key pair | Rebuilding the secret, signing, then wiping |
 
 There is no server. Guardians are independent processes that answer requests over TCP. In the browser demo they are objects in one page.
@@ -40,13 +40,23 @@ There is no server. Guardians are independent processes that answer requests ove
 2. **Secret commitment.** `Csec = H256(T("zk-guardian:master-secret:v1", E))`. It is published to the recovery client and lets the client check that it rebuilt the right secret.
 3. **Split.** `E` is split into `n = 5` shares with threshold `t = 3` (section 4).
 4. **Seal.** For each guardian, the owner device draws a 32-byte storage key and seals that guardian's share under it (section 5). The guardian stores the sealed share and the key.
-5. **Identity.** From the attestation secret `a` and a 32-byte random salt `σ`:
+5. **Identity.** From the identity secret `a` (section 3.1) and the 32-byte user salt `σ`:
    - `x = reduce(H512(T("zk-guardian:dleq:identity-scalar:v1", a, σ)))`, rejected if `x = 0`
    - `C = x·G`
 
    Every guardian stores `C`. The salt keeps commitments for different accounts unlinkable.
 6. **Veto key.** The owner's other devices hold an Ed25519 key pair. Its public key is given to each guardian that runs a time-lock.
 7. **Wipe.** The owner device wipes `E`, the shares, the storage keys and `x`. Secrets live in locked memory (`sodium_mlock`) and are zeroed on release.
+
+### 3.1 Recovery passphrase
+
+- **Passphrase:** 6 words drawn uniformly from the BIP-39 English list (66 bits) and shown to the owner once. A person-chosen passphrase is accepted only if it passes a strength gate: at least 6 BIP-39 words, or at least 24 characters and 4 words.
+- **Normalization:** trim, lowercase ASCII letters, and collapse runs of whitespace to one space. Anything outside printable ASCII is rejected, which avoids Unicode-normalization ambiguity.
+- **Parameters:** `kdf_salt` (16 random bytes), `ops_limit` (3), `mem_limit` (64 MiB) and `σ` (32 random bytes). They are public and stored by every guardian.
+- **Derivation:** `a = Argon2id(password = "zk-guardian:passphrase:v1" || 0x00 || normalize(P), salt = kdf_salt, ops_limit, mem_limit, 32 bytes)`.
+- **Bounds:** a device refuses `ops_limit` outside 3–10 and `mem_limit` outside 64 MiB–1 GiB, so a guardian cannot talk it into a cheap or an absurd derivation.
+- **New device:** it needs only the account id and the passphrase. It asks guardians for the parameters (ParamsReq, 6.2), derives `a`, and proves as in 6.1.
+- **Offline guessing:** anyone holding `C` and the parameters, for example a guardian or someone who stole a guardian's data, can test guesses offline. Each guess costs one 64 MiB Argon2id run, and 66 bits means about 7×10^19 candidates. That is why the passphrase is generated rather than chosen.
 
 ## 4. Secret sharing
 
@@ -105,10 +115,14 @@ Each message is a frame: `u32 length || u8 type || payload`. The length covers t
 | 0x05 | ClaimReq | `pending_id[16]` (answered with ShardRecoveryResp) |
 | 0x06 | CancelReq | `pending_id[16] \|\| ed25519_sig[64]` |
 | 0x07 | CancelResp | `u8 cancelled` (0 or 1) |
+| 0x08 | ParamsReq | `str account_id` |
+| 0x09 | ParamsResp | `u8 version (1) \|\| kdf_salt[16] \|\| u32 ops_limit \|\| u32 mem_limit_kib \|\| user_salt[32]` |
 
 Error codes: 0 Ok · 1 BadRequest · 2 WrongGuardian · 3 UnknownAccount · 4 CommitmentMismatch · 5 UnknownChallenge · 6 MalformedProof · 7 InvalidProof · 8 NonceMismatch · 9 StaleTimestamp · 10 NullifierReplayed · 11 InternalError · 12 Pending · 13 TimeLocked · 14 Cancelled · 15 TooManyPending · 16 Denied · 17 RateLimited. Codes 2–4 are only sent when uniform errors are switched off for debugging. By default all three become 16, Denied.
 
 ### 6.3 Guardian rules, in order
+
+On **ParamsReq**: if the challenge rate limit allows it, reply with the enrolled account's parameters. For any other account, reply with stable fake parameters, `BLAKE2b-384(key = per-guardian random key, account_id)`, split into `kdf_salt` and `σ` with the default costs, so the answer does not reveal whether an account is enrolled.
 
 On **ChallengeReq**:
 
@@ -172,15 +186,16 @@ Every adapter refuses mainnet. Build with `-DZKG_BITCOIN_ONLY=ON` to compile Bit
 | **Post-quantum security** | **No** | DLEQ soundness and the X25519 session keys rely on discrete log, which Shor's algorithm breaks. Shamir sharing is information-theoretic, and XChaCha20-Poly1305 with 256-bit keys keeps a comfortable margin. Replacing the identity proof and key exchange (for example, with hash-based or lattice primitives) is future work |
 | Guardian authentication | No | A guardian's replies are not signed. A fake guardian can deny service or return a bad share, which the subset search routes around, but it cannot learn anything |
 | Persistence of open challenges and time-locks | No | Spent nullifiers persist; challenges and pending releases are in memory only |
-| Identity after every device is lost | Simulated | The attestation secret `a` comes from a simulated provider. A recovery passphrase hardened with Argon2id is the next step |
+| Recovery after every device is lost | Yes | Needs only the account id and the recovery passphrase (3.1). The passphrase is the weak point: forgetting it loses this path, and a guardian can guess it offline (66 bits, 64 MiB Argon2id per guess) |
+| Uniqueness (one recovery identity per real person) | No | A passphrase proves knowledge, not personhood. An attested-human identity source remains possible in place of 3.1 |
 
 ## 9. Test vectors and cross-checks
 
 - `tests/data/key_vectors.inc`: BIP-39 entropy, with Bitcoin, Ethereum and Solana addresses that match the independent `bip_utils` library.
 - `tests/data/bip341_vectors.inc`: the official BIP-341 vectors.
-- `tools/zkg_xcheck`: a separate JavaScript port (`app/`) runs it to cross-check the identity commitment, nullifier, proof, Shamir combination, sealing and addresses against this C++ code (19 checks).
+- `tools/zkg_xcheck`: a separate JavaScript port (`app/`) runs it to cross-check the identity commitment, nullifier, proof, Shamir combination, sealing and addresses against this C++ code, including the passphrase derivation (20 checks).
 - `fuzz/fuzz_protocol.cpp`: libFuzzer over every decoder in 6.2. 3.5 million inputs produced no crashes, and every decoded message re-encodes to the same bytes.
-- Test suites: 238 checks across 7 suites. They pass with zero warnings and under AddressSanitizer, UBSan and ThreadSanitizer. In the Bitcoin-only build, all 10 test targets pass.
+- Test suites: 251 checks across 8 suites, plus 7 live Bitcoin Core regtest checks. They pass with zero warnings and under AddressSanitizer, UBSan and ThreadSanitizer. In the Bitcoin-only build, all 10 test targets pass.
 
 ## 10. Questions for reviewers
 

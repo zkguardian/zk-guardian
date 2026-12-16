@@ -87,7 +87,7 @@ ctest --test-dir build --output-on-failure
 6. **Rebuild and sign everywhere:** the 24 words are rebuilt and checked against their commitment. Then each chain signs with its key, and every secret is wiped **before** broadcast.
 7. **Attack gauntlet:** replay, reused nullifier, impostor, man-in-the-middle, forged proof, stale proof, 2-shard collusion, and mainnet. All 8 are blocked. The one attack no threshold scheme can block, 3 guardians colluding, is shown in the browser demo's attack lab.
 
-The CLI never prints the phrase, seed, private keys, attestation secret, or
+The CLI never prints the phrase, seed, private keys, recovery passphrase, or
 plaintext shards. Values like `67e9339a-5d649a8d` are fingerprints of public data.
 
 ## Chain-agnostic design
@@ -144,7 +144,7 @@ ctest --test-dir build-btc
 
 The Ethereum and Solana sources are left out of the build entirely, and the demo and tests run Bitcoin-only.
 
-## Tests (238 checks)
+## Tests (258 checks)
 
 | Suite | Checks | Covers |
 |---|---|---|
@@ -155,12 +155,13 @@ The Ethereum and Solana sources are left out of the build entirely, and the demo
 | `test_part5` | 38 | BIP-39, BIP-32/86/44, SLIP-10, Keccak-256, Base58, Bech32m (vs bip_utils, python-mnemonic) |
 | `test_part6` | 32 | BIP-341 official vectors; Ethereum and Solana byte-exact vs eth-account and solders; multi-chain recovery |
 | `test_part7` | 25 | 72-hour time-lock and veto (no owner lockout), durable replay records, challenge rate limit, uniform errors, recovery around a bad share |
+| `test_part8` | 20 | Recovery passphrase: normalization, generator, Argon2id bounds, guardian-served parameters (fake for unknown accounts), end-to-end recovery from only the account id and passphrase |
 | `test_regtest_live` | 7 | Real Bitcoin Core regtest spend by a recovered wallet |
 
 `ctest` also runs `zkg_cli --auto`, which fails if any demo step or attack misbehaves.
 All suites pass with zero warnings and under ASan/UBSan and TSan (re-checked Dec 16, 2026).
 The wire protocol is fuzzed with libFuzzer (`fuzz/fuzz_protocol.cpp`): 3.5 million inputs, 0 crashes, every decoder round-trips.
-The browser demo has its own 48 checks: 19 cross-checks against this C++ build and 29 protocol and attack-lab checks.
+The browser demo has its own 56 checks: 20 cross-checks against this C++ build (including the passphrase derivation) and 36 protocol and attack-lab checks.
 
 ## Directory tree
 

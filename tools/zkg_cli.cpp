@@ -14,6 +14,7 @@
 #include "zkg/bip39.hpp"
 #include "zkg/chains.hpp"
 #include "zkg/guardian_node.hpp"
+#include "zkg/passphrase.hpp"
 #include "zkg/protocol.hpp"
 #include "zkg/regtest_wallet.hpp"
 #include "zkg/secure_bytes.hpp"
@@ -246,11 +247,15 @@ int run() {
     pause_for_enter();
 
     // ----------------------------------------------------------------- ACT 2
-    act(2, "Enroll the account owner as a unique human");
-    note("A real system would get this from a trusted attester (e.g. a uniqueness");
-    note("check). Here it is a simulated 32-byte attestation secret on the device.");
-    const SecureBytes attestation = SecureBytes::random(32);
-    const SecureBytes salt = SecureBytes::random(32);
+    act(2, "Enroll the owner with a recovery passphrase");
+    note("The owner memorizes a 6-word recovery passphrase (66 bits). It is the only");
+    note("thing needed to prove who they are after losing every device.");
+    const std::string recovery_phrase = passphrase::generate();
+    const passphrase::IdentityParams id_params = passphrase::new_params();
+    step("Hardening the passphrase with Argon2id (64 MiB)... ");
+    const SecureBytes attestation = passphrase::derive_attestation(recovery_phrase, id_params);
+    std::cout << GREEN() << "done" << RESET() << " (passphrase shown once to the owner, hidden here)\n";
+    const SecureBytes salt(std::span<const std::uint8_t>(id_params.user_salt));
     const Bytes32 enrolled = zk::dleq::identity_commitment(fixed32(attestation), fixed32(salt));
     step("Deriving identity commitment C = x*G on ristretto255... ");
     std::cout << GREEN() << "done" << RESET() << "\n";
@@ -272,6 +277,8 @@ int run() {
         cfg.guardian_id = "guardian-" + std::to_string(i + 1);
         cfg.account_id = kAccount;
         cfg.enrolled_commitment = enrolled;
+        cfg.identity_params = proto::ParamsResponse{id_params.kdf_salt, id_params.ops_limit, id_params.mem_limit_kib,
+                                                    id_params.user_salt};
         cfg.storage_key = vault::generate_key();
         cfg.sealed_shard = vault::seal(shares[i].view(), cfg.storage_key.view(),
                                        {kAccount, cfg.guardian_id, static_cast<std::uint8_t>(i + 1), kEpoch});
@@ -326,6 +333,22 @@ int run() {
         }
     }
 
+    {
+        step("New device: fetch public parameters, re-type the passphrase... ");
+        const auto wire = node::client::request_params(guardians[static_cast<std::size_t>(picks[0] - 1)]->port(), {kAccount});
+        passphrase::IdentityParams fetched;
+        fetched.kdf_salt = wire.kdf_salt;
+        fetched.ops_limit = wire.ops_limit;
+        fetched.mem_limit_kib = wire.mem_limit_kib;
+        fetched.user_salt = wire.user_salt;
+        const SecureBytes rederived = passphrase::derive_attestation(recovery_phrase, fetched);
+        if (rederived.ct_equals(attestation.view())) {
+            std::cout << GREEN() << "identity re-derived" << RESET() << "\n";
+        } else {
+            std::cout << RED() << "MISMATCH" << RESET() << "\n";
+            ++g_unexpected;
+        }
+    }
     Bytes32 kx_pk{};
     SecureBytes kx_sk(crypto_kx_SECRETKEYBYTES);
     crypto_kx_keypair(kx_pk.data(), kx_sk.data());
