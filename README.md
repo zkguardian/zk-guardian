@@ -19,6 +19,8 @@ without any proof; that limit applies to every 3-of-5 scheme (see the threat mod
 - Security policy: [SECURITY.md](SECURITY.md)
 - License: [Apache-2.0](LICENSE)
 - Live browser demo: https://zkguardian.github.io/zk-guardian/ (installable; works offline)
+- **Real-phone pilot:** https://zkguardian.github.io/zk-guardian/#pilot. The owner, 5 guardians and a recovering phone each use their own device and swap short codes by copy and paste, with no server (spec section 6.5)
+- Design review thread: https://delvingbitcoin.org/t/zk-guardian-server-less-seed-recovery-with-guardians-and-a-dleq-proof-design-review-request/3750
 
 ---
 
@@ -161,7 +163,7 @@ The Ethereum and Solana sources are left out of the build entirely, and the demo
 `ctest` also runs `zkg_cli --auto`, which fails if any demo step or attack misbehaves.
 All suites pass with zero warnings and under ASan/UBSan and TSan (re-checked Dec 16, 2026).
 The wire protocol is fuzzed with libFuzzer (`fuzz/fuzz_protocol.cpp`): 3.5 million inputs, 0 crashes, every decoder round-trips.
-The browser demo has its own 56 checks: 20 cross-checks against this C++ build (including the passphrase derivation) and 36 protocol and attack-lab checks.
+The browser demo has its own 87 checks: 20 cross-checks against this C++ build (including the passphrase derivation), 36 protocol and attack-lab checks, and 31 real-phone pilot checks, where every device is saved and reloaded between steps. A browser test also runs the pilot across 7 separate browser profiles.
 
 ## Directory tree
 
