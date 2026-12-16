@@ -177,6 +177,7 @@ private:
     std::uint64_t fee_;
 };
 
+#ifndef ZKG_BITCOIN_ONLY
 // ============================================================================
 // Ethereum (EIP-1559 type-2 transactions)
 // ============================================================================
@@ -310,6 +311,8 @@ public:
 private:
     ISolanaNode& node_;
 };
+
+#endif  // ZKG_BITCOIN_ONLY
 
 // ============================================================================
 // Chain-agnostic recovery

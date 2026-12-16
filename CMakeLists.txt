@@ -147,15 +147,17 @@ endif()
 # ---------------------------------------------------------------------------
 # Chain-agnostic layer: BIP-39 secret, HD derivation, Bitcoin/Ethereum/Solana
 # ---------------------------------------------------------------------------
-add_library(zkg_chains
-  src/crypto_util.cpp
-  src/bip39.cpp
-  src/hd.cpp
-  src/chain_bitcoin.cpp
-  src/chain_ethereum.cpp
-  src/chain_solana.cpp
-  src/chain_recovery.cpp)
+option(ZKG_BITCOIN_ONLY "Build Bitcoin support only (no Ethereum or Solana code)" OFF)
+set(ZKG_CHAIN_SOURCES src/crypto_util.cpp src/bip39.cpp src/hd.cpp src/chain_bitcoin.cpp src/chain_recovery.cpp)
+if(NOT ZKG_BITCOIN_ONLY)
+  list(APPEND ZKG_CHAIN_SOURCES src/chain_ethereum.cpp src/chain_solana.cpp)
+endif()
+add_library(zkg_chains ${ZKG_CHAIN_SOURCES})
 target_link_libraries(zkg_chains PUBLIC zkg_network zkg::secp256k1 PRIVATE zkg_warnings)
+if(ZKG_BITCOIN_ONLY)
+  target_compile_definitions(zkg_chains PUBLIC ZKG_BITCOIN_ONLY=1)
+  message(STATUS "ZK-Guardian: Bitcoin-only build")
+endif()
 
 # ---------------------------------------------------------------------------
 # Tests

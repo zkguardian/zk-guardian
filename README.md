@@ -15,6 +15,8 @@ without any proof; that limit applies to every 3-of-5 scheme (see the threat mod
 - Threat model: [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md)
 - Demo video: `zk-guardian-demo.mp4` (shared alongside this zip)
 - Browser demo with an attack lab: [`app/`](app/README.md), the same protocol ported to JavaScript and cross-checked against this C++ code
+- **Protocol specification: [docs/SPEC.md](docs/SPEC.md)** (byte-exact, with security properties, non-goals and open questions for reviewers)
+- Security policy: [SECURITY.md](SECURITY.md)
 - License: [Apache-2.0](LICENSE)
 - Live browser demo: https://zkguardian.github.io/zk-guardian/ (installable; works offline)
 
@@ -129,6 +131,18 @@ set ZKG_RPC_COOKIE=%APPDATA%\Bitcoin\regtest\.cookie
 build\Release\test_regtest_live.exe
 ```
 The client only connects to 127.0.0.0/8 and refuses any chain except regtest/signet.
+
+## Bitcoin-only build
+
+To build without any Ethereum or Solana code:
+
+```
+cmake -B build-btc -DZKG_BITCOIN_ONLY=ON
+cmake --build build-btc
+ctest --test-dir build-btc
+```
+
+The Ethereum and Solana sources are left out of the build entirely, and the demo and tests run Bitcoin-only.
 
 ## Tests (238 checks)
 

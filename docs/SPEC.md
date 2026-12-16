@@ -1,0 +1,194 @@
+# ZK-Guardian protocol specification
+
+Version 0.6 · December 2026 · status: prototype, not audited, test networks only
+
+ZK-Guardian lets the owner of a BIP-39 wallet split the 32-byte entropy 3-of-5 across guardians, and later get it back from any 3 of them by proving, in zero knowledge, that they are the enrolled owner. This document specifies exactly what is computed, sent and checked, so the design can be reviewed without reading the code. Where this text and the code disagree, the code in `src/` is what runs, and the disagreement is a bug in this document.
+
+Sections 2 to 7 describe the protocol. Section 8 lists what it does not protect against. Section 10 lists the questions we would most like reviewers to answer.
+
+## 1. Notation
+
+| Symbol | Meaning |
+|---|---|
+| `G` | ristretto255 base point (RFC 9496) |
+| `x·P` | scalar multiplication on ristretto255 |
+| `reduce(b)` | `crypto_core_ristretto255_scalar_reduce` of 64 bytes, giving a scalar mod ℓ |
+| `from_hash(b)` | `crypto_core_ristretto255_from_hash` of 64 bytes (RFC 9496 one-way map) |
+| `H512(...)` | BLAKE2b with 64-byte output, no key |
+| `H256(...)` | BLAKE2b with 32-byte output, no key |
+| `T(f1, f2, ...)` | transcript: for each field, its length as an 8-byte big-endian integer, then its bytes; the whole stream is hashed |
+| `u8`, `u16`, `u32`, `u64`, `i64` | big-endian integers |
+| `str` | `u8` length (0 to 255) followed by UTF-8 bytes |
+| `blob16` | `u16` length followed by bytes |
+
+All randomness comes from libsodium (`randombytes_buf` and `crypto_core_ristretto255_scalar_random`). All comparisons of secret or authenticated values are constant time.
+
+## 2. Roles and trust assumptions
+
+| Role | Holds | Trusted for |
+|---|---|---|
+| Owner device (dealer) | The 32-byte entropy, during setup only | Generating and splitting the secret, then wiping it |
+| Guardian *i* | One sealed share, its storage key, the owner's identity commitment `C`, the owner's veto public key | Following the protocol. Any 2 guardians together learn nothing. Any 3 together can rebuild the secret without a proof (section 8) |
+| Identity source | The 32-byte attestation secret `a` | Being available to the real owner after every device is lost. **Simulated in this prototype** |
+| Recovery device | An ephemeral X25519 key pair | Rebuilding the secret, signing, then wiping |
+
+There is no server. Guardians are independent processes that answer requests over TCP. In the browser demo they are objects in one page.
+
+## 3. Enrollment
+
+1. **Secret.** The owner device draws 32 random bytes `E`. This is the BIP-39 entropy for a 24-word phrase, and every chain key is derived from it (section 7).
+2. **Secret commitment.** `Csec = H256(T("zk-guardian:master-secret:v1", E))`. It is published to the recovery client and lets the client check that it rebuilt the right secret.
+3. **Split.** `E` is split into `n = 5` shares with threshold `t = 3` (section 4).
+4. **Seal.** For each guardian, the owner device draws a 32-byte storage key and seals that guardian's share under it (section 5). The guardian stores the sealed share and the key.
+5. **Identity.** From the attestation secret `a` and a 32-byte random salt `σ`:
+   - `x = reduce(H512(T("zk-guardian:dleq:identity-scalar:v1", a, σ)))`, rejected if `x = 0`
+   - `C = x·G`
+
+   Every guardian stores `C`. The salt keeps commitments for different accounts unlinkable.
+6. **Veto key.** The owner's other devices hold an Ed25519 key pair. Its public key is given to each guardian that runs a time-lock.
+7. **Wipe.** The owner device wipes `E`, the shares, the storage keys and `x`. Secrets live in locked memory (`sodium_mlock`) and are zeroed on release.
+
+## 4. Secret sharing
+
+- **Field:** GF(2^8) with the AES reduction polynomial `x^8 + x^4 + x^3 + x + 1` (0x11B). Multiplication is constant time.
+- **Share format:** 33 bytes, `index (1..n) || y[32]`, where `y[j]` is byte-polynomial `j` evaluated at `index`.
+- **Split:** each secret byte gets its own degree `t−1` polynomial. The constant term is the secret byte and the other coefficients are random.
+- **Combine:** Lagrange interpolation at 0 over `t` shares. Duplicate and zero indices are rejected.
+- **Recovery around bad shares:** the client tries every `t`-subset of the shares it received, and accepts the first result whose `Csec` matches. A wrong share can delay recovery but cannot produce a wrong secret, as long as `t` correct shares are present. It does not identify which guardian was wrong (section 8).
+
+**Relation to existing standards.** SLIP-39 also shares over GF(256), but adds an RS1024 checksum per share, a digest share that detects a wrong result, groups, and a passphrase-encrypted master secret. codex32 (BIP-93) shares over GF(32), adds a BCH checksum that can be verified by hand, and encodes shares as bech32 strings. ZK-Guardian shares never leave a guardian unsealed and are never written down, so we chose the simplest format. Its result check is `Csec`, not a per-share checksum. Adopting SLIP-39 or codex32 share encoding is an open question (section 10).
+
+## 5. Sealing shares
+
+- **Cipher:** XChaCha20-Poly1305-IETF, with a 32-byte key and a 24-byte random nonce.
+- **Associated data:** `str32("zk-guardian:shard:v1") || str32(account_id) || str32(guardian_id) || u8 share_index || u64 epoch`. Here `str32` is a `u32` length followed by the bytes.
+- **Effect:** a sealed share cannot be read without its key. It cannot be moved to another account, guardian, index or epoch, because the associated data would no longer match.
+- **At rest:** the guardian holds both the sealed share and its key, so sealing at rest only helps if the key lives somewhere harder to reach, such as a hardware module. That is a roadmap item.
+- **In transit:** on release, the guardian unseals the share and seals it again under a fresh X25519 session key shared with the recovery device. It uses `crypto_kx`, with the guardian as server and the recovery device as client, and the same associated data. Only the device that made the request can open it.
+
+## 6. Recovery protocol
+
+### 6.1 Zero-knowledge proof (Chaum-Pedersen DLEQ)
+
+**Domain:** `d = "zk-guardian:recovery:v1:" || account_id || ":" || decimal(epoch)`.
+
+**Domain generator:** `Hd = from_hash(H512(T("zk-guardian:dleq:domain-generator:v1", d)))`.
+
+**Nullifier:** `N = x·Hd`. It is fixed for a given (owner, account, epoch), and unlinkable across domains under the DDH assumption.
+
+**Prover**, given `x`, a challenge nonce `ν` (32 bytes), a timestamp `τ` (`i64` Unix seconds) and a context binding `κ` (the recovery device's 32-byte X25519 public key):
+
+1. Draw a random scalar `k`, then compute `A = k·G` and `B = k·Hd`.
+2. Compute `c = reduce(H512(T("zk-guardian:dleq:challenge:v1", d, Hd, C, N, A, B, ν, i64(τ), κ)))`.
+3. Compute `s = k + c·x mod ℓ`.
+4. The proof is 65 bytes: `0x02 || c || s`.
+
+**Verifier**, given `d`, `C`, `N`, `ν`, `τ`, `κ` and the proof:
+
+1. Reject unless the proof is exactly 65 bytes and starts with `0x02`.
+2. Reject unless `C` and `N` are canonical encodings and not the identity element.
+3. Compute `A' = s·G − c·C` and `B' = s·Hd − c·N`. Reject if either step fails.
+4. Accept if and only if `c` equals the challenge recomputed with `A'` and `B'`.
+
+**What this proves:** the prover knows `x` with `log_G(C) = log_Hd(N)`. That is, `N` is the correct nullifier for the enrolled owner in this domain, and nothing about `x` is revealed. This rests on the discrete-log assumption in the random-oracle model, using Fiat-Shamir. Because `ν`, `τ` and `κ` are inside the challenge hash, a proof cannot be reused for another challenge, another time or another device.
+
+### 6.2 Wire format
+
+Each message is a frame: `u32 length || u8 type || payload`. The length covers the type byte and the payload, and must be at most 64 KiB. Connections time out after 3 s of inactivity. Any malformed frame closes the connection.
+
+| Type | Message | Payload |
+|---|---|---|
+| 0x01 | ChallengeReq | `str account_id` |
+| 0x02 | ChallengeResp | `nonce[32] \|\| i64 timestamp` |
+| 0x03 | ShardRecoveryReq | `str account_id \|\| str guardian_id \|\| requester_kx_pk[32] \|\| C[32] \|\| N[32] \|\| nonce[32] \|\| i64 τ \|\| blob16 proof` |
+| 0x04 | ShardRecoveryResp | `u8 error`, then: if Ok, `guardian_kx_pk[32] \|\| str account_id \|\| str guardian_id \|\| u8 index \|\| u64 epoch \|\| nonce[24] \|\| blob16 ciphertext`; if Pending or TimeLocked, `pending_id[16] \|\| i64 release_at` |
+| 0x05 | ClaimReq | `pending_id[16]` (answered with ShardRecoveryResp) |
+| 0x06 | CancelReq | `pending_id[16] \|\| ed25519_sig[64]` |
+| 0x07 | CancelResp | `u8 cancelled` (0 or 1) |
+
+Error codes: 0 Ok · 1 BadRequest · 2 WrongGuardian · 3 UnknownAccount · 4 CommitmentMismatch · 5 UnknownChallenge · 6 MalformedProof · 7 InvalidProof · 8 NonceMismatch · 9 StaleTimestamp · 10 NullifierReplayed · 11 InternalError · 12 Pending · 13 TimeLocked · 14 Cancelled · 15 TooManyPending · 16 Denied · 17 RateLimited. Codes 2–4 are only sent when uniform errors are switched off for debugging. By default all three become 16, Denied.
+
+### 6.3 Guardian rules, in order
+
+On **ChallengeReq**:
+
+- If more than 120 challenges were issued in the last 60 s, drop the connection without replying.
+- Otherwise issue a fresh 32-byte random nonce. It is valid for 120 s and can be used once. At most 1024 nonces are open at a time, and the oldest are evicted first.
+
+On **ShardRecoveryReq**:
+
+1. `guardian_id`, `account_id` and `C` must match what this guardian enrolled. If not, reply **Denied**.
+2. The nonce must be an open challenge that has not expired. It is consumed now, whatever happens next. If not, reply UnknownChallenge.
+3. The requester's X25519 key must produce a session key. If not, reply BadRequest. Nothing has been spent yet.
+4. Set `κ` to the requester key **from this request** and verify the proof for this guardian's `(account, epoch)` domain (6.1). A man in the middle who swaps the key breaks the proof.
+5. `τ` must be within ±120 s of the guardian's clock.
+6. `N` must not be in the spent set. If it is, reply NullifierReplayed.
+7. With a time-lock configured:
+   - If this `N` already has 3 open requests, reply TooManyPending.
+   - Otherwise store `{N, requester key, release_at = now + delay}` under a random 16-byte id and reply **Pending** with the id and `release_at`.
+8. Without a time-lock: add `N` to the spent set, then release the share (5).
+
+On **ClaimReq**:
+
+- Unknown id: reply Cancelled.
+- Before `release_at`: reply TimeLocked.
+- Otherwise remove the pending entry. If `N` was spent in the meantime, reply NullifierReplayed. If not, spend `N` and release the share to the requester key that was stored with the request.
+
+On **CancelReq**: if the signature verifies under the enrolled veto key over the message `"zk-guardian:veto:v1:" || pending_id`, remove the pending entry.
+
+**Spending the nullifier.** `N` is spent only when a share actually leaves the guardian. A request that is cancelled or never collected does not use up the epoch, so cancelling a thief's request never locks the owner out. When `spent_store_path` is set, the 32-byte `N` is appended to that file and `fsync`ed before the share is released, and the file is reloaded on start.
+
+### 6.4 Recovery client
+
+1. For each guardian: request a challenge, prove, then send ShardRecoveryReq with a fresh X25519 key pair. With a time-lock, wait, then send ClaimReq.
+2. Open each response with the `crypto_kx` client session key. Discard any whose associated data names another account or guardian.
+3. Combine using the subset search in section 4, and check the result against `Csec`.
+4. Derive keys (section 7), sign, broadcast, and wipe `E` and every share.
+
+## 7. Key derivation and chains
+
+The 32-byte `E` is BIP-39 entropy. The seed is the standard BIP-39 PBKDF2 with an empty passphrase.
+
+| Chain | Path | Signature | Networks allowed |
+|---|---|---|---|
+| Bitcoin | BIP-86 `m/86'/1'/0'/0/i` (coin type 1) | BIP-340 Schnorr, taproot key path | regtest, signet |
+| Ethereum (full build only) | BIP-44 `m/44'/60'/0'/0/i` | secp256k1 ECDSA, EIP-1559 | Sepolia, Holesky, Hoodi, local dev |
+| Solana (full build only) | SLIP-10 `m/44'/501'/i'/0'` | Ed25519 | devnet, testnet, localnet |
+
+Every adapter refuses mainnet. Build with `-DZKG_BITCOIN_ONLY=ON` to compile Bitcoin support only: the Ethereum and Solana sources are not compiled, and the library contains no code for them.
+
+## 8. Security properties and non-goals
+
+| Property | Holds? | Notes |
+|---|---|---|
+| 2 guardians learn nothing about `E` | Yes | Information-theoretic (Shamir) |
+| Only the holder of `x` gets an honest guardian to release | Yes | DLEQ soundness (discrete log, random oracle) |
+| Proofs cannot be replayed, delayed or redirected | Yes | Single-use nonce, ±120 s timestamp, `κ` bound in the challenge |
+| Guardians cannot link the same owner across accounts | Yes | Separate salts; nullifiers differ per domain (DDH) |
+| A probe cannot learn whether an account is enrolled | Mostly | Uniform Denied; response timing is not padded |
+| A thief holding `x` can be stopped | Only with a time-lock | 72 h delay and veto, and only if a free owner device sees the alert |
+| **3 colluding guardians** | **No** | They can unseal and combine without a proof. This holds for every 3-of-5 scheme. Mitigations: independent guardians, a higher threshold, hardware-bound storage keys |
+| **The dealer and recovery device never see the secret** | **No** | `E` exists whole on the owner device at setup and on the recovery device during recovery. Threshold signing (FROST, MuSig2) avoids this, but then the wallet is no longer a standard BIP-39 phrase usable in any wallet. That trade-off is deliberate and open for discussion |
+| **Post-quantum security** | **No** | DLEQ soundness and the X25519 session keys rely on discrete log, which Shor's algorithm breaks. Shamir sharing is information-theoretic, and XChaCha20-Poly1305 with 256-bit keys keeps a comfortable margin. Replacing the identity proof and key exchange (for example, with hash-based or lattice primitives) is future work |
+| Guardian authentication | No | A guardian's replies are not signed. A fake guardian can deny service or return a bad share, which the subset search routes around, but it cannot learn anything |
+| Persistence of open challenges and time-locks | No | Spent nullifiers persist; challenges and pending releases are in memory only |
+| Identity after every device is lost | Simulated | The attestation secret `a` comes from a simulated provider. A recovery passphrase hardened with Argon2id is the next step |
+
+## 9. Test vectors and cross-checks
+
+- `tests/data/key_vectors.inc`: BIP-39 entropy, with Bitcoin, Ethereum and Solana addresses that match the independent `bip_utils` library.
+- `tests/data/bip341_vectors.inc`: the official BIP-341 vectors.
+- `tools/zkg_xcheck`: a separate JavaScript port (`app/`) runs it to cross-check the identity commitment, nullifier, proof, Shamir combination, sealing and addresses against this C++ code (19 checks).
+- `fuzz/fuzz_protocol.cpp`: libFuzzer over every decoder in 6.2. 3.5 million inputs produced no crashes, and every decoded message re-encodes to the same bytes.
+- Test suites: 238 checks across 7 suites. They pass with zero warnings and under AddressSanitizer, UBSan and ThreadSanitizer. In the Bitcoin-only build, all 10 test targets pass.
+
+## 10. Questions for reviewers
+
+1. Is the DLEQ transcript in 6.1 complete? In particular, should `account_id`, `guardian_id` or the protocol version be absorbed separately from `d`?
+2. Is `Hd = from_hash(H512(...))` an acceptable hash-to-group for this use, or should it follow RFC 9380 hash-to-curve for ristretto255?
+3. Should shares adopt the SLIP-39 or codex32 encoding, for checksums and interoperability with hardware wallets, even though they are never shown to a person?
+4. Is a nullifier that is fixed per (owner, account, epoch), and spent only on release, the right rule? Or should each guardian keep only rate limits?
+5. What is the most practical step toward post-quantum recovery: replacing the identity proof, the session key exchange, or both?
+6. For Bitcoin specifically, should recovery move away from rebuilding a single BIP-39 secret toward miniscript time-locked recovery paths (as in Liana), or toward FROST threshold signing?
+
+Please send feedback as GitHub issues or discussions at https://github.com/zkguardian/zk-guardian. For security reports, see [SECURITY.md](../SECURITY.md).
