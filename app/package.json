@@ -1,12 +1,10 @@
 {
-  "name": "zk-guardian-app",
+  "name": "zkg-app",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
   "scripts": {
-    "postinstall": "ln -sf ../../../libsodium-sumo/dist/modules-sumo-esm/libsodium-sumo.mjs node_modules/libsodium-wrappers-sumo/dist/modules-sumo-esm/libsodium-sumo.mjs",
-    "build": "node build.mjs",
-    "test": "node test/flows.mjs && node test/xcheck.mjs"
+    "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
   "author": "",
@@ -18,7 +16,9 @@
     "@scure/bip32": "^1.7.0",
     "@scure/bip39": "^1.6.0",
     "esbuild": "^0.28.2",
-    "libsodium-wrappers-sumo": "^0.7.16"
+    "jsqr": "^1.4.0",
+    "libsodium-wrappers-sumo": "^0.7.16",
+    "qrcode-generator": "^1.4.4"
   },
   "type": "module"
 }

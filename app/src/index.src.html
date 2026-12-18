@@ -99,6 +99,9 @@ body.pilot main{grid-template-columns:minmax(0,1fr)}
 textarea.code{width:100%;min-height:76px;font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;background:#0a1322;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical;word-break:break-all}
 .codebox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:#0c1626}
 .codebox b{display:block;margin-bottom:6px}
+.qr{margin-top:10px;background:#fff;border-radius:10px;padding:6px;max-width:520px}.qr svg{display:block;width:100%;height:auto}
+.scanner{position:fixed;inset:0;z-index:50;background:rgba(3,8,16,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+.scanner video{width:min(92vw,480px);border-radius:14px;border:2px solid var(--line)}.scanner p{color:var(--ink);text-align:center}
 .pp{font:600 20px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#0d2236;border:1px solid var(--cyan);border-radius:12px;padding:12px 14px;margin:10px 0;word-spacing:6px}
 .err{color:#f87171;margin-top:8px}
 @media(max-width:900px){.stage{position:static}}
