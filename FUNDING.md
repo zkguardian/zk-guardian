@@ -40,7 +40,7 @@ any conditions attached.
 What each quarter delivers, so funders can check progress:
 
 1. **Months 1-3:** expert review from the [Delving Bitcoin thread](https://delvingbitcoin.org/t/zk-guardian-server-less-seed-recovery-with-guardians-and-a-dleq-proof-design-review-request/3750) folded into spec v1.0.
-2. **Months 4-6:** guardian storage encrypted at rest, PSBT hand-off to hardware wallets, and a 20-person signet pilot with a written report.
+2. **Months 4-6:** guardian storage encrypted at rest (a first version already shipped in v0.8, December 2026), PSBT hand-off to hardware wallets, and a 20-person signet pilot with a written report.
 3. **Months 7-9:** an independent security audit, with all findings fixed and published.
 4. **Months 10-12:** v1.0 on signet and testnet, a comparison with miniscript and FROST-based recovery, and a post-quantum migration plan.
 
