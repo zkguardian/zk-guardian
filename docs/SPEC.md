@@ -1,6 +1,6 @@
 # ZK-Guardian protocol specification
 
-Version 0.8 · December 2026 · status: prototype, not audited, test networks only
+Version 0.9 · December 2026 · status: prototype, not audited, test networks only
 
 ZK-Guardian lets the owner of a BIP-39 wallet split the 32-byte entropy 3-of-5 across guardians, and later get it back from any 3 of them by proving, in zero knowledge, that they are the enrolled owner. This document specifies exactly what is computed, sent and checked, so the design can be reviewed without reading the code. Where this text and the code disagree, the code in `src/` is what runs, and the disagreement is a bug in this document.
 
@@ -176,6 +176,8 @@ Differences from 6.3:
 
 - The challenge lifetime and the timestamp window are 15 minutes instead of 120 s, to allow for copy and paste.
 - The new phone does not need to know the account id, because the guardian's CHAL code carries it. It needs only the passphrase.
+- **Signed codes (v0.9).** Each guardian phone has an Ed25519 key, sent in its JOIN code. The owner pins the five keys in order (the roster), puts the roster in every enrollment, and binds it into the account id: `account = "acct-" || fp("zk-guardian:pilot-roster:v1" || C || roster[0..4])`. CHAL and SHARE codes carry `sig = Ed25519(sk, "zk-guardian:pilot-code:v1:" || TYPE || ":" || pack(fields))`. The recovering phone checks the signature against the roster key for that guardian, recomputes C from the typed passphrase and the served parameters, and refuses the CHAL unless the account id matches; later CHALs must carry the same roster, and each SHARE must be signed by its guardian's roster key. Someone who is not a guardian cannot produce a CHAL the phone accepts, and a wrong passphrase is caught on the phone before anything is sent. Enrollments made before v0.9 have no roster and must be set up again. Each guardian's key fingerprint is shown in the app so it can be compared by voice.
+- **Disclosure.** Anyone holding a CHAL code (account id and KDF parameters) can test passphrase guesses offline; the v0.8 account id (a fingerprint of C) already allowed this. It is acceptable only because passphrases are generated (66 bits) and hardened with Argon2id: about 2^65 Argon2id runs at 64 MiB on average.
 - Each guardian's state (enrollment, open challenges, spent nullifiers, pending releases) lives in that phone's browser storage, **encrypted at rest** (v0.8): AES-256-GCM with a fresh 12-byte IV per write and the storage name as associated data, under a WebCrypto key created non-extractable and kept in IndexedDB. A copied storage file, backup or browser-data sync holds only ciphertext. It does not stop code running inside the page or someone using the unlocked phone, and one share is useless alone anyway. Data saved by v0.7 is encrypted automatically on first load. Browsers without WebCrypto or IndexedDB fall back to plain storage. Clearing browser data deletes it.
 - Codes carry only public data or data encrypted to the receiving device. A messenger that sees every code learns nothing that helps it get a share.
 - There is no automatic alert channel. The guardian sees the requesting device's key and calls the owner. The owner's phone makes the CANCEL code.

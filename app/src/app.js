@@ -342,6 +342,7 @@ function guardianView() {
   const t = nowSec();
   return `<div class="panel"><h2>Guardian: ${esc(dev.name)}</h2>
     ${codeBox('Your join code: send it to the person setting up', P.joinCode(dev), 'jc')}
+    <p class="dim">Your guardian key: <b class="mono">${esc(P.guardianKeyFp(dev).match(/.{4}/g).join(' '))}</b>. Every code you send is signed with it. If someone recovering ever asks, read it to them over a call.</p>
     ${pasteBox('inv', 'Got an invite? Paste it here', 'Accept invite', 'g-accept')}${errLine()}
     ${dev.enrollments.length ? `<h3>Pieces you hold</h3>` + dev.enrollments.map((e, i) => `<div class="codebox"><b>${esc(e.ownerLabel)}'s wallet</b>
       <small class="dim">${esc(e.account)} · ${e.delaySec ? '72-hour delay' : 'no delay'}</small>
@@ -406,7 +407,7 @@ const PILOT = {
   'g-cancel': () => { const dev = load('guardian'); const ok = P.guardianCancel(dev, val('cancel')); save('guardian', dev); if (!ok) throw new Error('That cancel code is not valid for any waiting recovery.'); setStatus('Recovery cancelled.'); },
   'g-reset': () => { if (confirmReset()) save('guardian', null); },
   'p-start': () => save('phone', P.newPhone()),
-  'p-chal': () => { const ph = load('phone'); const pw = val('pph'); if (!pw) throw new Error('Type your recovery passphrase.'); pst.out.proof = P.phoneProof(ph, val('chal'), pw, nowSec()); save('phone', ph); },
+  'p-chal': () => { const ph = load('phone'); const pw = val('pph'); if (!pw) throw new Error('Type your recovery passphrase.'); pst.out.proof = P.phoneProof(ph, val('chal'), pw, nowSec()); save('phone', ph); const c = P.decode(val('chal'), 'CHAL'); setStatus(`Challenge checked: signed by ${c.guardianName}'s guardian key and tied to your wallet.`); },
   'p-share': () => { const ph = load('phone'); const n = P.phoneAcceptShare(ph, val('share')); save('phone', ph); setStatus(`${n} of 3 pieces collected.`); },
   'p-rebuild': () => { const ph = load('phone'); const wallet = P.phoneRebuild(ph); const sigs = E.proveControl(wallet, 'zk-guardian pilot'); pst.rebuilt = { wallet, sigs: sigs.every((x) => x.ok) ? 'all verified' : 'FAILED' }; },
   'p-reset': () => { if (confirmReset()) { save('phone', null); pst.rebuilt = null; pst.out = {}; } },
