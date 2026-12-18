@@ -1,0 +1,2322 @@
+{
+ "_help": "Edit any text below and run: python render_videos.py   (or: python render_videos.py 02_eight-attacks). Color words with {cyan:...} {mint:...} {red:...} {amber:...} {muted:...}. 'dur' is seconds. 'say' is the voiceover line and the subtitle for that scene.",
+ "videos": [
+  {
+   "id": "p1_how-it-works",
+   "title": "Part 1/3: How ZK-Guardian works",
+   "cover": {
+    "title": [
+     "Lose your phone.",
+     "{mint:Not your crypto.}"
+    ],
+    "sub": "Part 1: how it works"
+   },
+   "post": {
+    "caption": "Part 1/3: how to get your crypto back after losing your phone, without trusting a company \ud83d\udd10 Part 2: I try to hack it.",
+    "hashtags": "#crypto #bitcoin #cybersecurity #buildinpublic #techtok"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 6.4,
+     "lines": [
+      "You lost your phone.",
+      "Your seed phrase",
+      "was on it.",
+      "Your crypto is {red:gone.}"
+     ],
+     "gap": 0.75,
+     "sub": "No reset button. No support line.",
+     "say": "You lost your phone. Your seed phrase was on it. Your crypto is gone.",
+     "instant": true
+    },
+    {
+     "type": "cards",
+     "dur": 15.5,
+     "kicker": "Today's options",
+     "title": [
+      "Every fix trades",
+      "one risk for {red:another}"
+     ],
+     "rows": [
+      {
+       "title": "Paper or metal backup",
+       "body": "Lost in a fire. Found by a thief."
+      },
+      {
+       "title": "Leave it on an exchange",
+       "body": "Not your keys. Frozen, hacked, or bankrupt."
+      },
+      {
+       "title": "ID-based recovery",
+       "body": "Hand your passport and seed shards to companies."
+      }
+     ],
+     "say": "Every fix today trades one risk for another."
+    },
+    {
+     "type": "logo",
+     "dur": 3.6,
+     "tagline": "Recovery without a middleman.",
+     "say": "ZK-Guardian is different."
+    },
+    {
+     "type": "guardians",
+     "dur": 8.5,
+     "mode": "split",
+     "kicker": "How it works \u00b7 1",
+     "title": [
+      "Split your {cyan:24 words}",
+      "into 5 sealed shards"
+     ],
+     "caption": "Each guardian holds one encrypted shard. Alone, a shard reveals nothing.",
+     "say": "Split your twenty-four words into five sealed shards, held by people you trust."
+    },
+    {
+     "type": "guardians",
+     "dur": 9.3,
+     "mode": "prove",
+     "kicker": "How it works \u00b7 2",
+     "title": [
+      "Lost your wallet?",
+      "Prove it's {cyan:you}."
+     ],
+     "caption": "Guardians check a zero-knowledge proof that you're the enrolled owner. (Identity step simulated in this prototype.)",
+     "say": "Lost your wallet? Prove it's you. Guardians check a zero-knowledge proof that you're the enrolled owner."
+    },
+    {
+     "type": "guardians",
+     "dur": 9.3,
+     "mode": "rebuild",
+     "kicker": "How it works \u00b7 3",
+     "title": [
+      "Any {mint:3 of 5} rebuild",
+      "your wallet"
+     ],
+     "chips": [
+      "Bitcoin",
+      "Ethereum",
+      "Solana"
+     ],
+     "caption": "One recovery. The same 24 words bring back Bitcoin, Ethereum and Solana.",
+     "say": "Any three of five rebuild your wallet: Bitcoin, Ethereum and Solana, from the same twenty-four words."
+    },
+    {
+     "type": "checklist",
+     "dur": 12.7,
+     "kicker": "Tested against",
+     "title": [
+      "Blocked {mint:every time}"
+     ],
+     "rows": [
+      "Replaying an old request",
+      "Pretending to be you",
+      "Faking the proof",
+      "Swapping keys mid-way",
+      "Stealing 2 shards",
+      "Pointing it at real money"
+     ],
+     "say": "Replays, impostors, fake proofs, stolen shards: all blocked."
+    },
+    {
+     "type": "statement",
+     "dur": 7.0,
+     "lines": [
+      "No company server.",
+      "No ID sent to",
+      "a company.",
+      "No single copy",
+      "to lose."
+     ],
+     "gap": 0.45,
+     "size": 84,
+     "say": "No company server. No ID sent to a company. No single copy to lose."
+    },
+    {
+     "type": "end",
+     "dur": 5.5,
+     "facts": [
+      "Working prototype",
+      "{mint:212 automated security checks}"
+     ],
+     "cta": "Part 2: I try to hack it",
+     "say": "Part two: I try to hack it. Follow so you don't miss it."
+    }
+   ],
+   "series": "PART 1/3",
+   "music": {
+    "style": "a",
+    "seed": 1,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "p2_i-tried-to-hack-it",
+   "series": "PART 2/3",
+   "title": "Part 2/3: I tried to hack my own system",
+   "cover": {
+    "title": [
+     "I tried to {red:hack}",
+     "my own system"
+    ],
+    "sub": "Part 2: 8 real attacks"
+   },
+   "post": {
+    "caption": "Part 2/3: I attacked my own crypto recovery system 8 ways. Real output from the real code. Part 3: what a thief actually gets.",
+    "hashtags": "#cybersecurity #hacking #crypto #coding #buildinpublic"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 3.4,
+     "instant": true,
+     "lines": [
+      "I tried to {red:hack}",
+      "my own crypto",
+      "recovery system."
+     ],
+     "size": 96,
+     "say": "I tried to hack my own crypto recovery system."
+    },
+    {
+     "type": "terminal",
+     "dur": 12.9,
+     "kicker": "Real output, not a mockup",
+     "title": [
+      "8 attacks. Real code."
+     ],
+     "title_size": 64,
+     "window": "zkg_cli  \u00b7  act 7: attack gauntlet",
+     "line_time": 0.85,
+     "font_size": 36,
+     "lines": [
+      "{muted:$} zkg_cli --auto",
+      "Replay captured request  {mint:BLOCKED}",
+      "Reuse spent proof        {mint:BLOCKED}",
+      "Impostor identity        {mint:BLOCKED}",
+      "Swap keys mid-way        {mint:BLOCKED}",
+      "Forge proof from public  {mint:BLOCKED}",
+      "10-minute-old proof      {mint:BLOCKED}",
+      "Rebuild from 2 of 5      {mint:BLOCKED}",
+      "Sign on mainnet          {mint:BLOCKED}",
+      "",
+      "{mint:8/8 blocked}  {muted:owner unaffected}"
+     ],
+     "caption": "Shortened to fit; every result is from the real run.",
+     "say": "Replay a request: blocked. Reuse a proof, fake my identity, swap keys in the middle, forge a proof, send an old one, rebuild from two shards, aim it at real money: all blocked."
+    },
+    {
+     "type": "counter",
+     "dur": 4.2,
+     "big": "{mint:8}/8",
+     "label": "attacks blocked",
+     "sub": "Runs automatically in every build",
+     "say": "Eight for eight."
+    },
+    {
+     "type": "statement",
+     "dur": 9.0,
+     "lines": [
+      "One thing it",
+      "can't stop:",
+      "{red:3 guardians}",
+      "teaming up."
+     ],
+     "gap": 0.45,
+     "size": 84,
+     "say": "One thing it can't stop: three of your guardians teaming up. That's true of any three-of-five setup, so pick guardians you trust not to team up on you.",
+     "sub": "That's true of any 3-of-5 setup. Pick guardians you trust not to team up."
+    },
+    {
+     "type": "end",
+     "dur": 5.8,
+     "facts": [
+      "{mint:212 automated security checks}",
+      "Goal: an independent audit"
+     ],
+     "cta": "Part 3: what a thief gets",
+     "say": "Part three: what a thief actually gets."
+    }
+   ],
+   "music": {
+    "style": "b",
+    "seed": 2,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "p3_what-a-thief-gets",
+   "series": "PART 3/3",
+   "title": "Part 3/3: What a thief actually gets",
+   "cover": {
+    "title": [
+     "I gave a thief",
+     "{red:2 of my 5} shards"
+    ],
+    "sub": "Part 3: here's what they got"
+   },
+   "post": {
+    "caption": "Part 3/3: I handed a thief 2 of my 5 recovery shards and ran the real code. They got nothing. The real owner gets everything back.",
+    "hashtags": "#crypto #cybersecurity #bitcoin #techtok #buildinpublic"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 4.8,
+     "instant": true,
+     "lines": [
+      "I gave a thief",
+      "{red:2 of my 5}",
+      "recovery shards."
+     ],
+     "size": 96,
+     "sub": "Here's what they got.",
+     "say": "I gave a thief two of my five recovery shards. Here's what they got."
+    },
+    {
+     "type": "terminal",
+     "dur": 14.0,
+     "kicker": "Real output, not a mockup",
+     "title": [
+      "The theft, run for real"
+     ],
+     "title_size": 64,
+     "window": "zkg_theft_demo",
+     "line_time": 0.85,
+     "font_size": 32,
+     "lines": [
+      "{muted:$} ./zkg_theft_demo",
+      "secret fingerprint  {cyan:b8555d4e3c98}",
+      "{amber:[1] steal 2 sealed shards}",
+      "  shard 1 785bc1ba1f0a7e3e\u2026 {muted:encrypted}",
+      "  shard 2 f94c3bb5809bf4ea\u2026 {muted:encrypted}",
+      "  opened without keys: {red:0/2}",
+      "{amber:[2] bribe 2 guardians: 2 real shares}",
+      "  rebuild 2 of 3: {red:REFUSED}",
+      "  forced guess {red:daaac2084e9b WRONG}",
+      "  5 guesses for shard 3: {red:5/5 wrong}",
+      "{amber:[3] owner proves it's them}",
+      "  rebuilt {mint:b8555d4e3c98 MATCH}"
+     ],
+     "caption": "Throwaway test secret. Fingerprints only, the secret is never shown.",
+     "say": "Stolen shards are encrypted, so zero open. Bribe two guardians for real shares, and the rebuild is refused. Force it anyway and you get the wrong wallet, every time."
+    },
+    {
+     "type": "counter",
+     "dur": 5.5,
+     "big": "{mint:0} bits",
+     "label": "secret learned from 2 shards",
+     "sub": "Every possible wallet stays equally likely",
+     "say": "Two shards reveal zero bits of the secret. Not a little. Zero."
+    },
+    {
+     "type": "statement",
+     "dur": 7.5,
+     "lines": [
+      "An honest guardian",
+      "gives the third shard",
+      "only to the real owner,",
+      "proven with zero knowledge."
+     ],
+     "gap": 0.55,
+     "size": 70,
+     "say": "An honest guardian gives the third shard only to the real owner, proven with zero knowledge."
+    },
+    {
+     "type": "end",
+     "dur": 4.8,
+     "facts": [
+      "{mint:Prototype, going open source}",
+      "Test networks only"
+     ],
+     "cta": "Follow the build",
+     "say": "Follow the build."
+    }
+   ],
+   "music": {
+    "style": "c",
+    "seed": 3,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "n1_what-if-a-guardian-dies",
+   "title": "What if a guardian dies?",
+   "cover": {
+    "title": [
+     "What if a guardian",
+     "{red:dies}?"
+    ],
+    "sub": "Or loses their phone. Or turns on you."
+   },
+   "post": {
+    "caption": "What if one of my guardians dies, loses their phone, or turns on me? I ran it with 2 of 5 guardians gone. Here's what happened.",
+    "hashtags": "#crypto #bitcoin #cryptotok #selfcustody #cybersecurity"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 5.1,
+     "instant": true,
+     "lines": [
+      "What if one of",
+      "my guardians",
+      "{red:dies}?"
+     ],
+     "gap": 0.5,
+     "size": 96,
+     "sub": "Or loses their phone. Or turns on me.",
+     "say": "What if one of my guardians dies? Or loses their phone? Or turns on me?"
+    },
+    {
+     "type": "guardians",
+     "dur": 7.4,
+     "mode": "rebuild",
+     "lost": true,
+     "show_labels": true,
+     "lost_labels": [
+      "Lost phone",
+      "Gone"
+     ],
+     "kicker": "Any 3 of 5",
+     "title": [
+      "2 guardians {red:gone}.",
+      "Still {mint:recovered}."
+     ],
+     "caption": "You only ever need 3. Five gives life room to happen.",
+     "say": "Two guardians gone. Doesn't matter. Any three of five rebuild your wallet."
+    },
+    {
+     "type": "terminal",
+     "dur": 11.8,
+     "kicker": "Real run, guardians 2 and 5 offline",
+     "title": [
+      "Recovering from 1, 3 and 4"
+     ],
+     "title_size": 60,
+     "window": "zkg_cli --guardians 1,3,4",
+     "line_time": 0.85,
+     "font_size": 31,
+     "lines": [
+      "{muted:$} ./zkg_cli --guardians 1,3,4",
+      "{amber:guardian-1}  proof {mint:VERIFIED}",
+      "{amber:guardian-3}  proof {mint:VERIFIED}",
+      "{amber:guardian-4}  proof {mint:VERIFIED}",
+      "{mint:[OK]} Collected 3 of 3 shards",
+      "{mint:[OK]} Rebuilt secret matches",
+      "     commitment {cyan:0d3f4240-f3ee2443}",
+      "{mint:[OK]} Bitcoin sent 0.0025 BTC",
+      "     {muted:same address as before loss}"
+     ],
+     "caption": "Local test network, throwaway keys. Guardians 2 and 5 were never contacted.",
+     "say": "Here's the real code. Guardians two and five never answer. One, three and four verify my proof, and the wallet comes back, same address as before."
+    },
+    {
+     "type": "cards",
+     "dur": 14.2,
+     "kicker": "Every bad scenario",
+     "title": [
+      "What actually",
+      "happens"
+     ],
+     "rows": [
+      {
+       "title": "1 guardian dies",
+       "body": "Any 3 of the other 4 still work.",
+       "icon": "check"
+      },
+      {
+       "title": "2 lose their phones",
+       "body": "3 left. Still recoverable.",
+       "icon": "check"
+      },
+      {
+       "title": "2 team up against you",
+       "body": "2 shards reveal 0 bits. See Part 3.",
+       "icon": "check"
+      }
+     ],
+     "say": "One dies: fine. Two lose their phones: fine. Two team up against you: they get nothing."
+    },
+    {
+     "type": "statement",
+     "dur": 5.5,
+     "lines": [
+      "Pick 5 people who",
+      "{mint:won't all vanish}",
+      "at the same time."
+     ],
+     "gap": 0.5,
+     "size": 80,
+     "say": "The only rule: pick five people who won't all vanish at the same time."
+    },
+    {
+     "type": "end",
+     "dur": 5.0,
+     "facts": [
+      "{mint:Open-source prototype}",
+      "Test networks only"
+     ],
+     "cta": "Next: why not just use paper?",
+     "say": "Next: why not just use paper? Follow so you don't miss it."
+    }
+   ],
+   "music": {
+    "style": "a",
+    "seed": 11,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "n2_why-not-paper",
+   "title": "Why not just write it on paper?",
+   "cover": {
+    "title": [
+     "\"Just write it",
+     "on {amber:paper}\""
+    ],
+    "sub": "Here's why that's not enough"
+   },
+   "post": {
+    "caption": "\"Just write your seed phrase on paper.\" Here's why one piece of paper is a single point of failure, and what to do instead.",
+    "hashtags": "#crypto #bitcoin #seedphrase #selfcustody #cryptotok"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 4.2,
+     "instant": true,
+     "lines": [
+      "\"Just write your",
+      "seed phrase on",
+      "{amber:paper}.\""
+     ],
+     "gap": 0.5,
+     "size": 96,
+     "sub": "Here's why that's not enough.",
+     "say": "Just write your seed phrase on paper. Here's why that's not enough."
+    },
+    {
+     "type": "cards",
+     "dur": 13.1,
+     "kicker": "One piece of paper",
+     "title": [
+      "Three ways",
+      "to {red:lose it all}"
+     ],
+     "rows": [
+      {
+       "title": "Fire or flood",
+       "body": "Gone. No copy, no coins."
+      },
+      {
+       "title": "Someone finds it",
+       "body": "Whoever reads it owns it."
+      },
+      {
+       "title": "You forget where",
+       "body": "Or your family never knew."
+      }
+     ],
+     "say": "Fire or flood: gone. Someone finds it: they own it. You forget where it is, or your family never knew."
+    },
+    {
+     "type": "statement",
+     "dur": 5.2,
+     "lines": [
+      "Make copies?",
+      "Now a thief has",
+      "{red:more places to look}."
+     ],
+     "gap": 0.5,
+     "size": 84,
+     "say": "Make copies? Now a thief has more places to look."
+    },
+    {
+     "type": "cards",
+     "dur": 13.1,
+     "kicker": "ZK-Guardian",
+     "title": [
+      "No single piece",
+      "is {mint:enough}"
+     ],
+     "rows": [
+      {
+       "title": "Fire takes one shard",
+       "body": "4 others can still rebuild it.",
+       "icon": "check"
+      },
+      {
+       "title": "A thief finds one",
+       "body": "Alone it's encrypted noise.",
+       "icon": "check"
+      },
+      {
+       "title": "You lose your phone",
+       "body": "Prove it's you. Get it back.",
+       "icon": "check"
+      }
+     ],
+     "say": "Split it into five sealed shards. Fire takes one: the rest rebuild it. A thief finds one: it's noise. Lose your phone: prove it's you and get it back."
+    },
+    {
+     "type": "statement",
+     "dur": 6.8,
+     "lines": [
+      "Keep the paper",
+      "if you like.",
+      "Just don't let it be",
+      "the {amber:only} copy."
+     ],
+     "gap": 0.5,
+     "size": 80,
+     "say": "Keep the paper if you like. Just don't let it be the only copy."
+    },
+    {
+     "type": "end",
+     "dur": 4.8,
+     "facts": [
+      "{mint:Open-source prototype}",
+      "Test networks only"
+     ],
+     "cta": "Next: 3 chains, 1 recovery",
+     "say": "Next: three chains, one recovery. Follow the build."
+    }
+   ],
+   "music": {
+    "style": "b",
+    "seed": 12,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "n3_one-recovery-three-chains",
+   "title": "One recovery, three blockchains",
+   "cover": {
+    "title": [
+     "{amber:Bitcoin}. {cyan:Ethereum}.",
+     "{mint:Solana}."
+    ],
+    "sub": "One recovery brings back all three"
+   },
+   "post": {
+    "caption": "Lost your phone with Bitcoin, Ethereum AND Solana on it? One recovery brings all three back, same addresses. Real code, test networks.",
+    "hashtags": "#crypto #bitcoin #ethereum #solana #cryptotok"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 4.0,
+     "instant": true,
+     "lines": [
+      "One recovery.",
+      "{amber:Bitcoin}, {cyan:Ethereum}",
+      "and {mint:Solana} back."
+     ],
+     "gap": 0.5,
+     "size": 92,
+     "sub": "Same addresses as before.",
+     "say": "One recovery. Bitcoin, Ethereum and Solana, all back."
+    },
+    {
+     "type": "chains",
+     "dur": 9.8,
+     "kicker": "Same 24 words, standard paths",
+     "title": [
+      "Every chain grows",
+      "from {cyan:one secret}"
+     ],
+     "root": "Your 24 words",
+     "rows": [
+      {
+       "name": "Bitcoin",
+       "network": "regtest",
+       "path": "m/86'/1'/0'/0/0",
+       "address": "bcrt1pyr90snjuuxrve2a7\u2026dj6gymjtsn2hah6"
+      },
+      {
+       "name": "Ethereum",
+       "network": "Sepolia",
+       "path": "m/44'/60'/0'/0/0",
+       "address": "0x9B7f5b468218f3ad32E5Ee61d3\u2026"
+      },
+      {
+       "name": "Solana",
+       "network": "devnet",
+       "path": "m/44'/501'/0'/0'",
+       "address": "CBeksJseEZvKgREYdfanciCCYh\u2026"
+      }
+     ],
+     "caption": "Standard paths, so these are the same addresses any normal wallet shows.",
+     "say": "Your twenty-four words grow a Bitcoin, Ethereum and Solana wallet, using the same standard paths every wallet uses."
+    },
+    {
+     "type": "guardians",
+     "dur": 7.7,
+     "mode": "rebuild",
+     "kicker": "Lose your phone?",
+     "title": [
+      "3 guardians",
+      "{mint:rebuild the words}"
+     ],
+     "chips": [
+      "Bitcoin",
+      "Ethereum",
+      "Solana"
+     ],
+     "caption": "Protect the words once. Every chain comes back with them.",
+     "say": "Lose your phone, and three guardians rebuild the words."
+    },
+    {
+     "type": "terminal",
+     "dur": 11.8,
+     "kicker": "Real output",
+     "title": [
+      "Then it signs",
+      "on all three"
+     ],
+     "title_size": 60,
+     "window": "zkg_cli",
+     "line_time": 0.85,
+     "font_size": 31,
+     "lines": [
+      "{mint:[OK]} Rebuilt secret matches",
+      "     commitment {cyan:0d3f4240-f3ee2443}",
+      "{mint:[OK]} {amber:Bitcoin}  sent 0.0025 BTC",
+      "     tx {muted:14fe58399b5ff8\u2026555c9edb}",
+      "{mint:[OK]} {cyan:Ethereum} sent 0.1 ETH",
+      "     tx {muted:0xa147b5ab6189\u202698ef3878}",
+      "{mint:[OK]} {mint:Solana}   sent 0.5 SOL",
+      "     tx {muted:2nX9vtYFcMEa\u2026gKGQG1Sx}",
+      "{mint:[OK]} Seed wiped from memory"
+     ],
+     "caption": "Bitcoin on a local test network; Ethereum and Solana on simulated nodes that check real signatures.",
+     "say": "Then it signs a real transaction on all three, from the same addresses as before, and wipes the seed from memory."
+    },
+    {
+     "type": "end",
+     "dur": 5.5,
+     "facts": [
+      "{mint:Bitcoin \u00b7 Ethereum \u00b7 Solana}",
+      "Prototype \u00b7 test networks only"
+     ],
+     "cta": "Follow the build",
+     "say": "Follow the build."
+    }
+   ],
+   "music": {
+    "style": "c",
+    "seed": 13,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "s1_one-in-four",
+   "title": "1 in 4 crypto holders lost their keys",
+   "cover": {
+    "title": [
+     "{red:1 in 4} holders",
+     "lost their keys"
+    ],
+    "sub": "The biggest risk isn't hackers"
+   },
+   "post": {
+    "caption": "1 in 4 crypto holders has forgotten or misplaced their keys. Half say that fear stops them investing more. The biggest risk isn't a hacker. (Source: Kraken survey, 2025)",
+    "hashtags": "#crypto #bitcoin #cryptotok #selfcustody #fintok"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 4.8,
+     "instant": true,
+     "lines": [
+      "{red:1 in 4} crypto holders",
+      "has forgotten or",
+      "misplaced their keys."
+     ],
+     "gap": 0.5,
+     "size": 84,
+     "sub": "Kraken survey, 2025",
+     "say": "One in four crypto holders has forgotten or misplaced their keys."
+    },
+    {
+     "type": "counter",
+     "dur": 5.8,
+     "big": "{red:24%}",
+     "label": "forgot or misplaced private keys",
+     "sub": "Kraken survey of 789 US holders, April 2025",
+     "say": "Twenty-four percent."
+    },
+    {
+     "type": "counter",
+     "dur": 4.7,
+     "big": "{amber:48%}",
+     "label": "fear their own mistakes more than hackers",
+     "sub": "Same survey",
+     "say": "Forty-eight percent fear their own mistakes more than hackers."
+    },
+    {
+     "type": "counter",
+     "dur": 4.7,
+     "big": "{amber:50%}",
+     "label": "say security fears stop them investing more",
+     "sub": "Same survey",
+     "say": "And half say that fear stops them investing more."
+    },
+    {
+     "type": "statement",
+     "dur": 5.1,
+     "lines": [
+      "The biggest risk",
+      "isn't a hacker.",
+      "It's {red:one mistake}."
+     ],
+     "gap": 0.55,
+     "size": 88,
+     "say": "The biggest risk isn't a hacker. It's one mistake."
+    },
+    {
+     "type": "statement",
+     "dur": 7.1,
+     "lines": [
+      "So I'm building",
+      "a recovery that",
+      "{mint:forgives mistakes}."
+     ],
+     "gap": 0.5,
+     "size": 88,
+     "sub": "Lose your phone. Prove it's you. Get it back.",
+     "say": "So I'm building a recovery that forgives mistakes. Lose your phone, prove it's you, get it back."
+    },
+    {
+     "type": "end",
+     "dur": 4.8,
+     "facts": [
+      "{mint:Open-source prototype}",
+      "Test networks only"
+     ],
+     "cta": "Follow the build",
+     "say": "Follow the build."
+    }
+   ],
+   "music": {
+    "style": "a",
+    "seed": 21,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "s2_lost-bitcoin",
+   "title": "1 in 5 bitcoin may be lost forever",
+   "cover": {
+    "title": [
+     "{red:3.7M} bitcoin",
+     "gone forever"
+    ],
+    "sub": "Not stolen. Just lost."
+   },
+   "post": {
+    "caption": "About 1 in 5 bitcoin may be gone forever. Not hacked. Just lost. Chainalysis estimated 3.7 million BTC probably can't ever be recovered.",
+    "hashtags": "#bitcoin #crypto #btc #cryptotok #selfcustody"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 4.5,
+     "instant": true,
+     "lines": [
+      "About {red:1 in 5} bitcoin",
+      "may be gone",
+      "{red:forever}."
+     ],
+     "gap": 0.5,
+     "size": 90,
+     "sub": "Not stolen. Just lost.",
+     "say": "About one in five bitcoin may be gone forever. Not stolen. Just lost."
+    },
+    {
+     "type": "counter",
+     "dur": 4.2,
+     "big": "{red:3.7M}",
+     "label": "bitcoin probably gone forever",
+     "sub": "Chainalysis estimate, 2020",
+     "say": "Chainalysis estimated three point seven million bitcoin are probably gone forever."
+    },
+    {
+     "type": "cards",
+     "dur": 13.4,
+     "kicker": "How it happens",
+     "title": [
+      "Most of it wasn't",
+      "{red:stolen}"
+     ],
+     "rows": [
+      {
+       "title": "Hard drive thrown out",
+       "body": "The only copy, in a landfill."
+      },
+      {
+       "title": "Seed phrase lost",
+       "body": "There's no reset button."
+      },
+      {
+       "title": "Owner passed away",
+       "body": "Nobody else knew how to get in."
+      }
+     ],
+     "say": "A hard drive thrown out. A seed phrase lost. An owner who passed away and nobody knew how to get in."
+    },
+    {
+     "type": "statement",
+     "dur": 5.7,
+     "lines": [
+      "Bitcoin can't be reset.",
+      "So your backup can't",
+      "have {red:one weak spot}."
+     ],
+     "gap": 0.5,
+     "size": 80,
+     "say": "Bitcoin can't be reset. So your backup can't have one weak spot."
+    },
+    {
+     "type": "guardians",
+     "dur": 6.6,
+     "mode": "rebuild",
+     "kicker": "ZK-Guardian",
+     "title": [
+      "No single copy",
+      "{mint:to lose}"
+     ],
+     "caption": "5 sealed shards with people you trust. Any 3 rebuild it.",
+     "say": "Five sealed shards with people you trust. Any three rebuild it."
+    },
+    {
+     "type": "end",
+     "dur": 4.8,
+     "facts": [
+      "{mint:Open-source prototype}",
+      "Test networks only"
+     ],
+     "cta": "Follow the build",
+     "say": "Follow the build."
+    }
+   ],
+   "music": {
+    "style": "b",
+    "seed": 22,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "s3_when-you-die",
+   "title": "What happens to your crypto when you die?",
+   "cover": {
+    "title": [
+     "Your crypto when",
+     "you {red:die}?"
+    ],
+    "sub": "52% have no plan"
+   },
+   "post": {
+    "caption": "What happens to your crypto when you die? In one survey, 52% of holders with $10k+ had no inheritance plan. Here's the problem, and what I'm building next. (Source: CoinCover)",
+    "hashtags": "#crypto #bitcoin #inheritance #estateplanning #cryptotok"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 3.6,
+     "instant": true,
+     "lines": [
+      "What happens",
+      "to your crypto",
+      "when you {red:die}?"
+     ],
+     "gap": 0.5,
+     "size": 96,
+     "say": "What happens to your crypto when you die?"
+    },
+    {
+     "type": "counter",
+     "dur": 5.8,
+     "big": "{red:52%}",
+     "label": "of holders have no crypto inheritance plan",
+     "sub": "CoinCover survey, UK holders with $10k+",
+     "say": "Fifty-two percent of holders with ten thousand dollars or more have no plan."
+    },
+    {
+     "type": "cards",
+     "dur": 13.1,
+     "kicker": "What your family gets",
+     "title": [
+      "A {red:locked box}"
+     ],
+     "rows": [
+      {
+       "title": "No seed phrase",
+       "body": "No way in. No support line."
+      },
+      {
+       "title": "Seed in a drawer",
+       "body": "Whoever finds it first owns it."
+      },
+      {
+       "title": "Hardware wallet",
+       "body": "Useless without the PIN and words."
+      }
+     ],
+     "say": "No seed phrase: no way in. Seed in a drawer: whoever finds it owns it. A hardware wallet: useless without the PIN and words."
+    },
+    {
+     "type": "statement",
+     "dur": 9.0,
+     "lines": [
+      "{mint:Planned for the build:}",
+      "a way for your family",
+      "to recover it."
+     ],
+     "gap": 0.5,
+     "size": 80,
+     "sub": "Guardians release only after a waiting period with no word from you.",
+     "say": "Planned for the build: a way for your family to recover it. Guardians release only after a waiting period with no word from you."
+    },
+    {
+     "type": "end",
+     "dur": 5.2,
+     "facts": [
+      "{mint:Prototype, going open source}",
+      "Test networks only"
+     ],
+     "cta": "Follow to see it built",
+     "say": "Follow to see it built."
+    }
+   ],
+   "music": {
+    "style": "c",
+    "seed": 23,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "s4_what-recovery-costs",
+   "title": "What crypto recovery costs today",
+   "cover": {
+    "title": [
+     "Up to {red:$2,100}",
+     "a year"
+    ],
+    "sub": "to not lose your bitcoin"
+   },
+   "post": {
+    "caption": "People pay up to $2,100 a year so they don't lose their bitcoin. Some services want your ID too. I'm building an open-source version with no company in the middle.",
+    "hashtags": "#bitcoin #crypto #selfcustody #opensource #cryptotok"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 4.2,
+     "instant": true,
+     "lines": [
+      "People pay up to",
+      "{red:$2,100 a year}",
+      "to not lose their bitcoin."
+     ],
+     "gap": 0.5,
+     "size": 80,
+     "say": "People pay up to twenty-one hundred dollars a year to not lose their bitcoin."
+    },
+    {
+     "type": "cards",
+     "dur": 13.6,
+     "kicker": "Recovery and inheritance today",
+     "title": [
+      "What it {amber:costs}"
+     ],
+     "rows": [
+      {
+       "title": "Casa",
+       "body": "$250 to $2,100 a year",
+       "icon": "dot"
+      },
+      {
+       "title": "Vault12",
+       "body": "$19.99 to $29.99 a month",
+       "icon": "dot"
+      },
+      {
+       "title": "Ledger Recover",
+       "body": "$9.99 a month, plus your ID",
+       "icon": "dot"
+      }
+     ],
+     "caption": "Published prices. Ledger Recover price at its 2023 launch.",
+     "say": "Casa: up to twenty-one hundred a year. Vault12: up to thirty a month. Ledger Recover: ten a month, plus your ID."
+    },
+    {
+     "type": "statement",
+     "dur": 7.4,
+     "lines": [
+      "Ledger's CEO said",
+      "a subpoena was the",
+      "\"{red:only concern}.\""
+     ],
+     "gap": 0.5,
+     "size": 80,
+     "sub": "About Ledger Recover, 2023. Three companies hold the shards.",
+     "say": "Ledger's CEO said a subpoena was the only concern. Three companies hold the shards."
+    },
+    {
+     "type": "cards",
+     "dur": 13.6,
+     "kicker": "ZK-Guardian",
+     "title": [
+      "No company",
+      "{mint:to subpoena}."
+     ],
+     "rows": [
+      {
+       "title": "Guardians you choose",
+       "body": "Friends, family, your own devices.",
+       "icon": "check"
+      },
+      {
+       "title": "No company holds shards",
+       "body": "They live with your people, not a vendor.",
+       "icon": "check"
+      },
+      {
+       "title": "Going open source",
+       "body": "So anyone can read and check the code.",
+       "icon": "check"
+      }
+     ],
+     "say": "ZK-Guardian: guardians you choose, no company holding your shards, and code that's going public so anyone can check it."
+    },
+    {
+     "type": "statement",
+     "dur": 4.9,
+     "lines": [
+      "Still a prototype.",
+      "Not audited yet.",
+      "Built in public."
+     ],
+     "gap": 0.5,
+     "size": 84,
+     "say": "Still a prototype, not audited yet, built in public."
+    },
+    {
+     "type": "end",
+     "dur": 4.8,
+     "facts": [
+      "{mint:Prototype, going open source}",
+      "Test networks only"
+     ],
+     "cta": "Follow the build",
+     "say": "Follow the build."
+    }
+   ],
+   "music": {
+    "style": "a",
+    "seed": 24,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "h1_landfill",
+   "series": "LOST CRYPTO #1",
+   "title": "He threw away 8,000 bitcoin",
+   "cover": {
+    "title": [
+     "He threw away",
+     "{red:8,000 bitcoin}"
+    ],
+    "sub": "By accident. True story."
+   },
+   "post": {
+    "caption": "He threw away 8,000 bitcoin by accident in 2013. Over a decade later, it's still somewhere in a landfill in Wales. The real mistake wasn't the trash bag. It was having one copy. Educational only, not financial advice.",
+    "hashtags": "#bitcoin #crypto #cryptotok #btc #selfcustody"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 3.4,
+     "instant": true,
+     "lines": [
+      "He threw away",
+      "{red:8,000 bitcoin}.",
+      "By accident."
+     ],
+     "gap": 0.5,
+     "size": 96,
+     "sub": "True story.",
+     "say": "He threw away eight thousand bitcoin. By accident."
+    },
+    {
+     "type": "statement",
+     "dur": 7.3,
+     "lines": [
+      "2013. James Howells",
+      "clears out old",
+      "computer gear.",
+      "One hard drive held",
+      "the {amber:only key}."
+     ],
+     "gap": 0.45,
+     "size": 70,
+     "say": "2013. James Howells clears out old computer gear. One hard drive held the only key."
+    },
+    {
+     "type": "counter",
+     "dur": 5.2,
+     "big": "{red:8,000}",
+     "label": "bitcoin on one hard drive, now in a landfill",
+     "sub": "Newport, Wales",
+     "say": "Eight thousand bitcoin, now buried in a landfill."
+    },
+    {
+     "type": "statement",
+     "dur": 7.4,
+     "lines": [
+      "Over a decade of",
+      "trying to dig it up.",
+      "A court threw out",
+      "his case in 2025."
+     ],
+     "gap": 0.45,
+     "size": 76,
+     "say": "Over a decade of trying to dig it up. A court threw out his case in 2025."
+    },
+    {
+     "type": "statement",
+     "dur": 5.8,
+     "lines": [
+      "The mistake wasn't",
+      "the trash bag.",
+      "It was having",
+      "{red:one copy}."
+     ],
+     "gap": 0.45,
+     "size": 84,
+     "say": "The mistake wasn't the trash bag. It was having one copy."
+    },
+    {
+     "type": "guardians",
+     "dur": 7.7,
+     "mode": "rebuild",
+     "lost": true,
+     "show_labels": true,
+     "lost_labels": [
+      "Landfill",
+      "Lost"
+     ],
+     "kicker": "With 5 guardians",
+     "title": [
+      "Lose a copy?",
+      "Still {mint:recovered}."
+     ],
+     "caption": "Any 3 of 5 rebuild the key. One trash bag can't end it.",
+     "say": "With five guardians, losing a copy doesn't matter. Any three rebuild the key."
+    },
+    {
+     "type": "end",
+     "dur": 4.8,
+     "facts": [
+      "{mint:Open-source prototype}",
+      "Test networks only"
+     ],
+     "cta": "Follow for the next story",
+     "say": "Follow for the next story."
+    }
+   ],
+   "music": {
+    "style": "tense",
+    "seed": 31,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "h2_two-guesses",
+   "series": "LOST CRYPTO #2",
+   "title": "2 guesses left to unlock 7,002 bitcoin",
+   "cover": {
+    "title": [
+     "{red:2 guesses} left",
+     "for 7,002 BTC"
+    ],
+    "sub": "True story."
+   },
+   "post": {
+    "caption": "He has 2 guesses left to unlock 7,002 bitcoin. He lost the paper with the password, and the drive wipes itself after 10 wrong tries. One piece of paper shouldn't decide a fortune. Educational only, not financial advice.",
+    "hashtags": "#bitcoin #crypto #cryptotok #btc #cybersecurity"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 3.4,
+     "instant": true,
+     "lines": [
+      "{red:2 guesses} left",
+      "to unlock",
+      "{amber:7,002 bitcoin}."
+     ],
+     "gap": 0.5,
+     "size": 96,
+     "sub": "True story.",
+     "say": "Two guesses left to unlock seven thousand bitcoin."
+    },
+    {
+     "type": "statement",
+     "dur": 6.0,
+     "lines": [
+      "2011. Stefan Thomas",
+      "is paid 7,002 BTC",
+      "for a video",
+      "explaining bitcoin."
+     ],
+     "gap": 0.45,
+     "size": 76,
+     "say": "2011. Stefan Thomas is paid seven thousand bitcoin for a video explaining bitcoin."
+    },
+    {
+     "type": "statement",
+     "dur": 6.9,
+     "lines": [
+      "The key sits on an",
+      "encrypted USB drive.",
+      "{red:10 wrong guesses}",
+      "and it locks forever."
+     ],
+     "gap": 0.45,
+     "size": 76,
+     "say": "The key sits on an encrypted USB drive. Ten wrong guesses and it locks forever."
+    },
+    {
+     "type": "statement",
+     "dur": 7.9,
+     "lines": [
+      "He lost the paper",
+      "with the password.",
+      "He's used {red:8 of 10}."
+     ],
+     "gap": 0.5,
+     "size": 84,
+     "sub": "As reported by The New York Times, 2021",
+     "say": "He lost the paper with the password. He's used eight of ten."
+    },
+    {
+     "type": "statement",
+     "dur": 4.2,
+     "lines": [
+      "One paper.",
+      "One password.",
+      "{red:One way in.}"
+     ],
+     "gap": 0.45,
+     "size": 96,
+     "say": "One paper. One password. One way in."
+    },
+    {
+     "type": "cards",
+     "dur": 9.4,
+     "kicker": "ZK-Guardian",
+     "title": [
+      "No single",
+      "{mint:point of failure}"
+     ],
+     "rows": [
+      {
+       "title": "Key split 5 ways",
+       "body": "Any 3 guardians rebuild it.",
+       "icon": "check"
+      },
+      {
+       "title": "Lose one piece",
+       "body": "The other 4 still work.",
+       "icon": "check"
+      }
+     ],
+     "say": "Split the key five ways. Lose one piece, and the other four still work."
+    },
+    {
+     "type": "end",
+     "dur": 4.8,
+     "facts": [
+      "{mint:Open-source prototype}",
+      "Test networks only"
+     ],
+     "cta": "Follow for the next story",
+     "say": "Follow for the next story."
+    }
+   ],
+   "music": {
+    "style": "tense",
+    "seed": 32,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "t1_backup-tier-list",
+   "series": "TIER LIST",
+   "title": "Ranking every way to back up your seed phrase",
+   "cover": {
+    "title": [
+     "Seed phrase backups",
+     "{amber:tier list}"
+    ],
+    "sub": "Where does yours rank?"
+   },
+   "post": {
+    "caption": "Ranking every way to back up your seed phrase, from screenshot to guardians. Where does yours land? Tell me where I'm wrong in the comments. Educational only, not financial advice.",
+    "hashtags": "#crypto #bitcoin #seedphrase #selfcustody #cryptotok"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 4.5,
+     "instant": true,
+     "lines": [
+      "Ranking every way",
+      "to back up your",
+      "{amber:seed phrase}."
+     ],
+     "gap": 0.45,
+     "size": 90,
+     "sub": "Comment if you disagree.",
+     "say": "Ranking every way to back up your seed phrase."
+    },
+    {
+     "type": "tierlist",
+     "dur": 24.6,
+     "kicker": "Seed phrase backups",
+     "title": [
+      "Where does {amber:yours} rank?"
+     ],
+     "step": 5.7,
+     "items": [
+      {
+       "tier": "F",
+       "label": "Screenshot",
+       "headline": "Screenshot in your photos",
+       "why": "Synced to the cloud. One hacked account and it's gone."
+      },
+      {
+       "tier": "F",
+       "label": "Email to yourself",
+       "headline": "Emailed to yourself",
+       "why": "Sitting in the inbox that gets phished every day."
+      },
+      {
+       "tier": "D",
+       "label": "On an exchange",
+       "headline": "Leave it on an exchange",
+       "why": "Not your keys. Frozen, hacked or bankrupt."
+      },
+      {
+       "tier": "C",
+       "label": "Paper in a drawer",
+       "headline": "Paper in a drawer",
+       "why": "Fire, flood, or anyone who opens the drawer."
+      }
+     ],
+     "say": "Screenshot: F. Emailed to yourself: F. Left on an exchange: D. Paper in a drawer: C."
+    },
+    {
+     "type": "tierlist",
+     "dur": 22.2,
+     "kicker": "Seed phrase backups",
+     "title": [
+      "Where does {amber:yours} rank?"
+     ],
+     "step": 6.8,
+     "from": 4,
+     "items": [
+      {
+       "tier": "F",
+       "label": "Screenshot"
+      },
+      {
+       "tier": "F",
+       "label": "Email to yourself"
+      },
+      {
+       "tier": "D",
+       "label": "On an exchange"
+      },
+      {
+       "tier": "C",
+       "label": "Paper in a drawer"
+      },
+      {
+       "tier": "B",
+       "label": "Metal plate",
+       "headline": "Metal plate in a safe",
+       "why": "Survives fire. But whoever finds it owns it."
+      },
+      {
+       "tier": "A",
+       "label": "Shamir shares",
+       "headline": "Shamir shares you store",
+       "why": "Strong. But you still have to hide every share yourself."
+      },
+      {
+       "tier": "S",
+       "label": "5 guardians + ZK",
+       "headline": "5 guardians, any 3",
+       "why": "No single copy to lose or steal. Prove it's you to recover."
+      }
+     ],
+     "say": "Metal plate: B. Shamir shares you store yourself: A. Five guardians, any three, prove it's you: S."
+    },
+    {
+     "type": "statement",
+     "dur": 5.7,
+     "lines": [
+      "Yes, I'm biased.",
+      "It's still a prototype.",
+      "{mint:Where would you rank it?}"
+     ],
+     "gap": 0.5,
+     "size": 76,
+     "say": "Yes, I'm biased. It's still a prototype. Where would you rank it?"
+    },
+    {
+     "type": "end",
+     "dur": 4.8,
+     "facts": [
+      "{mint:Open-source prototype}",
+      "Test networks only"
+     ],
+     "cta": "Follow the build",
+     "say": "Follow the build."
+    }
+   ],
+   "music": {
+    "style": "bright",
+    "seed": 33,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "t2_guardian-tier-list",
+   "series": "TIER LIST",
+   "title": "Who should your 5 guardians be?",
+   "cover": {
+    "title": [
+     "Who should your",
+     "{cyan:5 guardians} be?"
+    ],
+    "sub": "Tier list"
+   },
+   "post": {
+    "caption": "If you split your crypto recovery across 5 guardians, who should they be? Here's my tier list. Who would you pick? Educational only, not financial advice.",
+    "hashtags": "#crypto #bitcoin #selfcustody #cryptotok #cybersecurity"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 3.4,
+     "instant": true,
+     "lines": [
+      "Who should hold",
+      "your 5 {cyan:recovery shards}?"
+     ],
+     "gap": 0.45,
+     "size": 84,
+     "sub": "Tier list.",
+     "say": "Who should hold your five recovery shards?"
+    },
+    {
+     "type": "tierlist",
+     "dur": 29.0,
+     "kicker": "Guardian tier list",
+     "title": [
+      "Who gets a {cyan:shard}?"
+     ],
+     "step": 6.8,
+     "items": [
+      {
+       "tier": "F",
+       "label": "Your ex",
+       "why": "Enough said."
+      },
+      {
+       "tier": "F",
+       "label": "Online stranger",
+       "headline": "A stranger online",
+       "why": "Never hand a shard to someone you can't vouch for."
+      },
+      {
+       "tier": "D",
+       "label": "All in one house",
+       "headline": "All 5 in one house",
+       "why": "One fire or one break-in can hit every shard at once."
+      },
+      {
+       "tier": "C",
+       "label": "A coworker",
+       "why": "Fine until one of you changes jobs."
+      }
+     ],
+     "say": "Your ex: F. A stranger online: F. All five in one house: D. A coworker: C."
+    },
+    {
+     "type": "tierlist",
+     "dur": 24.6,
+     "kicker": "Guardian tier list",
+     "title": [
+      "Who gets a {cyan:shard}?"
+     ],
+     "step": 5.7,
+     "from": 4,
+     "items": [
+      {
+       "tier": "F",
+       "label": "Your ex"
+      },
+      {
+       "tier": "F",
+       "label": "Online stranger"
+      },
+      {
+       "tier": "D",
+       "label": "All in one house"
+      },
+      {
+       "tier": "C",
+       "label": "A coworker"
+      },
+      {
+       "tier": "B",
+       "label": "Your partner",
+       "why": "Trusted, but you share a home, so a disaster hits you both."
+      },
+      {
+       "tier": "A",
+       "label": "Your 2nd device",
+       "headline": "A second device you own",
+       "why": "Counts as a guardian. Keep it somewhere else."
+      },
+      {
+       "tier": "S",
+       "label": "Parent / sibling",
+       "headline": "A parent or sibling",
+       "why": "Trusted, separate home, in it for the long run."
+      },
+      {
+       "tier": "S",
+       "label": "Best friend",
+       "headline": "Your best friend",
+       "why": "Lives in a different city? Even better."
+      }
+     ],
+     "say": "Your partner: B. A second device you own: A. A parent or sibling, and your best friend: S."
+    },
+    {
+     "type": "statement",
+     "dur": 6.0,
+     "lines": [
+      "The rule:",
+      "5 people who'll",
+      "{mint:never all vanish}",
+      "at the same time."
+     ],
+     "gap": 0.45,
+     "size": 80,
+     "say": "The rule: five people who'll never all vanish at the same time."
+    },
+    {
+     "type": "end",
+     "dur": 4.8,
+     "facts": [
+      "{mint:Open-source prototype}",
+      "Test networks only"
+     ],
+     "cta": "Follow the build",
+     "say": "Follow the build."
+    }
+   ],
+   "music": {
+    "style": "bright",
+    "seed": 34,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "01_lose-your-phone",
+   "title": "What happens if you lose your seed phrase?",
+   "cover": {
+    "title": [
+     "Lose your phone.",
+     "{mint:Not your crypto.}"
+    ],
+    "sub": "How ZK-Guardian works in 50 seconds"
+   },
+   "post": {
+    "caption": "I built a way to recover a crypto wallet without trusting a company \ud83d\udd10 (working prototype)",
+    "hashtags": "#crypto #bitcoin #ethereum #solana #cybersecurity #buildinpublic"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 4.6,
+     "lines": [
+      "You lost your phone.",
+      "Your seed phrase",
+      "was on it.",
+      "Your crypto is {red:gone.}"
+     ],
+     "gap": 0.75,
+     "sub": "No reset button. No support line.",
+     "say": "You lost your phone. Your seed phrase was on it. Your crypto is gone."
+    },
+    {
+     "type": "cards",
+     "dur": 6.0,
+     "kicker": "Today's options",
+     "title": [
+      "Every fix trades",
+      "one risk for {red:another}"
+     ],
+     "rows": [
+      {
+       "title": "Paper or metal backup",
+       "body": "Lost in a fire. Found by a thief."
+      },
+      {
+       "title": "Leave it on an exchange",
+       "body": "Not your keys. Frozen, hacked, or bankrupt."
+      },
+      {
+       "title": "ID-based recovery",
+       "body": "Hand your passport and seed shards to companies."
+      }
+     ],
+     "say": "Every fix today trades one risk for another."
+    },
+    {
+     "type": "logo",
+     "dur": 3.6,
+     "tagline": "Recovery without a middleman.",
+     "say": "ZK-Guardian is different."
+    },
+    {
+     "type": "guardians",
+     "dur": 5.8,
+     "mode": "split",
+     "kicker": "How it works \u00b7 1",
+     "title": [
+      "Split your {cyan:24 words}",
+      "into 5 sealed shards"
+     ],
+     "caption": "Each guardian holds one encrypted shard. Alone, a shard reveals nothing.",
+     "say": "Split your twenty-four words into five sealed shards, held by people you trust."
+    },
+    {
+     "type": "guardians",
+     "dur": 6.0,
+     "mode": "prove",
+     "kicker": "How it works \u00b7 2",
+     "title": [
+      "Lost everything?",
+      "Prove it's {cyan:you}."
+     ],
+     "caption": "A zero-knowledge proof shows you're the owner without revealing anything about you.",
+     "say": "Lost everything? Prove it's you with a zero-knowledge proof, revealing nothing."
+    },
+    {
+     "type": "guardians",
+     "dur": 5.6,
+     "mode": "rebuild",
+     "kicker": "How it works \u00b7 3",
+     "title": [
+      "Any {mint:3 of 5} rebuild",
+      "your wallet"
+     ],
+     "chips": [
+      "Bitcoin",
+      "Ethereum",
+      "Solana"
+     ],
+     "caption": "One recovery. The same 24 words work for every chain.",
+     "say": "Any three of five rebuild your wallet, on every chain."
+    },
+    {
+     "type": "checklist",
+     "dur": 5.0,
+     "kicker": "Tested against",
+     "title": [
+      "Attackers get {mint:nothing}"
+     ],
+     "rows": [
+      "Replaying an old request",
+      "Pretending to be you",
+      "Faking the proof",
+      "Swapping keys mid-way",
+      "Stealing 2 shards",
+      "Pointing it at real money"
+     ],
+     "say": "Replays, impostors, fake proofs, stolen shards: all blocked."
+    },
+    {
+     "type": "statement",
+     "dur": 4.4,
+     "lines": [
+      "No server.",
+      "No ID upload.",
+      "No single point",
+      "of failure."
+     ],
+     "gap": 0.45,
+     "size": 96,
+     "say": "No server. No ID upload. No single point of failure."
+    },
+    {
+     "type": "end",
+     "dur": 5.4,
+     "facts": [
+      "Working prototype",
+      "{mint:212 automated security checks}",
+      "{mint:Real Bitcoin test-network transaction}"
+     ],
+     "cta": "Follow the build",
+     "say": "ZK-Guardian. A working prototype, built in public. Follow along."
+    }
+   ],
+   "music": {
+    "style": "a",
+    "seed": 4,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "02_eight-attacks",
+   "title": "I tried to hack my own crypto recovery system",
+   "cover": {
+    "title": [
+     "I tried to {red:hack}",
+     "my own system"
+    ],
+    "sub": "8 attacks. 8 blocked."
+   },
+   "post": {
+    "caption": "8 attacks. 8 blocked. Still getting it professionally audited before it touches real money.",
+    "hashtags": "#cybersecurity #crypto #hacking #coding #buildinpublic"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 3.4,
+     "lines": [
+      "I tried to {red:hack}",
+      "my own crypto",
+      "recovery system."
+     ],
+     "gap": 0.5,
+     "say": "I tried to hack my own crypto recovery system."
+    },
+    {
+     "type": "checklist",
+     "dur": 7.6,
+     "kicker": "Attack gauntlet",
+     "title": [
+      "Every attack I could think of"
+     ],
+     "title_size": 64,
+     "counter": true,
+     "rows": [
+      "Replay a captured request",
+      "Reuse a spent proof",
+      "Impersonate the owner",
+      "Swap keys mid-way",
+      "Forge a proof",
+      "Send a stale proof",
+      "Collude with 2 guardians",
+      "Aim it at mainnet"
+     ],
+     "say": "Replay a request: blocked. Reuse a proof: blocked. Impersonate the owner, swap keys, forge a proof, send a stale one, collude with two guardians, aim it at real money: all blocked."
+    },
+    {
+     "type": "counter",
+     "dur": 3.4,
+     "big": "{mint:8}/8",
+     "label": "attacks blocked",
+     "sub": "Automated, in every build",
+     "say": "Eight for eight."
+    },
+    {
+     "type": "statement",
+     "dur": 4.6,
+     "lines": [
+      "Passing my own tests",
+      "isn't proof it's safe.",
+      "Next: a {cyan:professional audit}."
+     ],
+     "gap": 0.7,
+     "size": 76,
+     "say": "But passing my own tests isn't proof. Next step: a professional audit."
+    },
+    {
+     "type": "end",
+     "dur": 5.0,
+     "facts": [
+      "{mint:212 automated security checks}",
+      "Threat model published"
+     ],
+     "cta": "Follow the build",
+     "say": "Follow the build."
+    }
+   ],
+   "music": {
+    "style": "b",
+    "seed": 5,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "03_zk-explained",
+   "title": "Zero-knowledge proofs explained",
+   "cover": {
+    "title": [
+     "Zero-knowledge",
+     "proofs in {cyan:40s}"
+    ],
+    "sub": "Prove it's you without revealing anything"
+   },
+   "post": {
+    "caption": "How do you prove you know a secret without showing it? Zero-knowledge proofs, explained.",
+    "hashtags": "#zkp #zeroknowledge #crypto #techtok #learnontiktok"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 4.0,
+     "lines": [
+      "How do you prove",
+      "you know a password",
+      "{cyan:without saying it?}"
+     ],
+     "gap": 0.7,
+     "size": 84,
+     "say": "How do you prove you know a password without saying it?",
+     "instant": true
+    },
+    {
+     "type": "zk_door",
+     "dur": 8.8,
+     "kicker": "The idea",
+     "title": [
+      "Open the lock.",
+      "Keep the key {cyan:hidden}."
+     ],
+     "you": "You",
+     "them": "Anyone watching",
+     "learned": "Convinced. Learned nothing.",
+     "caption": "They see the lock open. They never see the key.",
+     "say": "You open the lock in front of them. They're convinced you have the key, but they never see it."
+    },
+    {
+     "type": "statement",
+     "dur": 3.6,
+     "lines": [
+      "That's a",
+      "{cyan:zero-knowledge}",
+      "{cyan:proof}."
+     ],
+     "gap": 0.5,
+     "size": 100,
+     "say": "That's a zero-knowledge proof."
+    },
+    {
+     "type": "challenge",
+     "dur": 15.7,
+     "kicker": "In ZK-Guardian",
+     "title": [
+      "Every proof is {mint:fresh}",
+      "and works {mint:once}"
+     ],
+     "steps": [
+      "challenge: a fresh random number",
+      "proof: 65 bytes",
+      "verified \u00b7 learned nothing about you",
+      "replay the same proof?"
+     ],
+     "caption": "Each guardian checks the math, learns nothing, and won't accept the same proof twice.",
+     "say": "Each guardian sends a fresh challenge. Your phone answers with a tiny proof. The guardian learns nothing, and a copied proof is rejected."
+    },
+    {
+     "type": "end",
+     "dur": 5.0,
+     "facts": [
+      "Real zero-knowledge proof (Chaum-Pedersen)",
+      "{mint:Runs in milliseconds}"
+     ],
+     "cta": "Follow the build",
+     "say": "ZK-Guardian. Follow the build."
+    }
+   ],
+   "music": {
+    "style": "c",
+    "seed": 6,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "04_three-chains",
+   "title": "One recovery, three blockchains",
+   "cover": {
+    "title": [
+     "One recovery.",
+     "{cyan:Three blockchains.}"
+    ],
+    "sub": "Bitcoin \u00b7 Ethereum \u00b7 Solana"
+   },
+   "post": {
+    "caption": "Your 24 words aren't just a Bitcoin thing. One recovery brings back every chain (test networks for now).",
+    "hashtags": "#bitcoin #ethereum #solana #crypto #web3"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 3.6,
+     "lines": [
+      "Your 24 words",
+      "aren't just a",
+      "{amber:Bitcoin} thing."
+     ],
+     "gap": 0.55,
+     "say": "Your twenty-four words aren't just a Bitcoin thing."
+    },
+    {
+     "type": "chains",
+     "dur": 6.6,
+     "kicker": "Same words, standard paths",
+     "title": [
+      "Every chain grows",
+      "from {cyan:one secret}"
+     ],
+     "root": "Your 24 words",
+     "rows": [
+      {
+       "name": "Bitcoin",
+       "network": "regtest",
+       "path": "m/86'/1'/0'/0/0",
+       "address": "bcrt1pu7vu7j7l27\u2026ut3yg2eqesg3xd69"
+      },
+      {
+       "name": "Ethereum",
+       "network": "Sepolia",
+       "path": "m/44'/60'/0'/0/0",
+       "address": "0xF9297b542BDb5DA50C364f9AE4Cb\u2026"
+      },
+      {
+       "name": "Solana",
+       "network": "devnet",
+       "path": "m/44'/501'/0'/0'",
+       "address": "5Pobwp6d9ihN9Nz38f87gVCEBF\u2026"
+      }
+     ],
+     "caption": "Real addresses from public test vectors, identical to standard wallets.",
+     "say": "Bitcoin, Ethereum and Solana keys all grow from the same words, using the standard paths every wallet uses."
+    },
+    {
+     "type": "guardians",
+     "dur": 5.6,
+     "mode": "rebuild",
+     "kicker": "ZK-Guardian",
+     "title": [
+      "Protect the words,",
+      "{mint:recover them all}"
+     ],
+     "chips": [
+      "Bitcoin",
+      "Ethereum",
+      "Solana"
+     ],
+     "caption": "Same addresses as before you lost your phone.",
+     "say": "ZK-Guardian protects the words, so one recovery brings back all of them."
+    },
+    {
+     "type": "end",
+     "dur": 5.0,
+     "facts": [
+      "{mint:Bitcoin \u00b7 Ethereum \u00b7 Solana}",
+      "Any chain: one adapter away"
+     ],
+     "cta": "Follow the build",
+     "say": "Follow the build."
+    }
+   ],
+   "music": {
+    "style": "a",
+    "seed": 7,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "05_real-bitcoin",
+   "title": "I tested it on real Bitcoin software",
+   "cover": {
+    "title": [
+     "Tested on",
+     "{amber:real Bitcoin} software"
+    ],
+    "sub": "Bitcoin Core \u00b7 private test network"
+   },
+   "post": {
+    "caption": "Mock tests are easy to fake, so I ran my recovery system against real Bitcoin Core (private test network, no real money).",
+    "hashtags": "#bitcoin #bitcoincore #crypto #buildinpublic #coding"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 3.8,
+     "lines": [
+      "Mock tests are",
+      "easy to fake.",
+      "So I used {amber:real}",
+      "{amber:Bitcoin software}."
+     ],
+     "gap": 0.55,
+     "size": 88,
+     "say": "Mock tests are easy to fake. So I used real Bitcoin software."
+    },
+    {
+     "type": "terminal",
+     "dur": 8.2,
+     "kicker": "Bitcoin Core \u00b7 regtest",
+     "title": [
+      "Live run, real output"
+     ],
+     "title_size": 64,
+     "window": "test_regtest_live",
+     "line_time": 0.5,
+     "lines": [
+      "{muted:$} ./test_regtest_live",
+      "{mint:[PASS]} connected to bitcoind (regtest)",
+      "{muted:  addr bcrt1pj6qpmz23\u2026aajw4p5pgqk2y697}",
+      "{mint:[PASS]} mined coins to the wallet address",
+      "{mint:[PASS]} 3 guardians verified the ZK proof",
+      "{mint:[PASS]} bitcoind accepted the recovered spend",
+      "{muted:  txid 6c8a1cc5b01d\u2026adb0c30ca6b43eec}",
+      "{mint:[PASS]} secret, seed and key wiped",
+      "{mint:[PASS]} recipient holds exactly 100000 sats",
+      "{mint:[PASS]} change returned to the wallet",
+      "",
+      "{mint:7/7 checks passed}"
+     ],
+     "caption": "Shortened to fit the screen; every line is from the real run.",
+     "say": "Mined coins to the wallet, recovered it through the guardians, signed a transaction, and Bitcoin Core accepted it."
+    },
+    {
+     "type": "statement",
+     "dur": 4.2,
+     "lines": [
+      "Accepted.",
+      "Mined into",
+      "block {mint:612}."
+     ],
+     "gap": 0.6,
+     "size": 100,
+     "sub": "Private test network (regtest). No real money involved.",
+     "say": "Accepted, and mined into a block. Test network only, no real money involved."
+    },
+    {
+     "type": "end",
+     "dur": 5.0,
+     "facts": [
+      "{mint:Real Bitcoin Core, real transaction}",
+      "Test networks only"
+     ],
+     "cta": "Follow the build",
+     "say": "Follow the build."
+    }
+   ],
+   "music": {
+    "style": "b",
+    "seed": 8,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "06_teaser-15s",
+   "title": "15-second teaser",
+   "cover": {
+    "title": [
+     "Lose your phone.",
+     "{mint:Not your crypto.}"
+    ],
+    "sub": "ZK-Guardian"
+   },
+   "post": {
+    "caption": "Lose your phone, not your crypto. Coming soon (prototype).",
+    "hashtags": "#crypto #bitcoin #security"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 2.4,
+     "lines": [
+      "Lose your phone.",
+      "{mint:Not your crypto.}"
+     ],
+     "gap": 0.6,
+     "size": 96,
+     "say": "Lose your phone. Not your crypto."
+    },
+    {
+     "type": "guardians",
+     "dur": 3.2,
+     "mode": "split",
+     "title": [
+      "5 guardians.",
+      "{cyan:1 sealed shard each.}"
+     ],
+     "say": "Five guardians, one sealed shard each."
+    },
+    {
+     "type": "guardians",
+     "dur": 3.4,
+     "mode": "prove",
+     "title": [
+      "Prove it's you.",
+      "{cyan:Reveal nothing.}"
+     ],
+     "say": "Prove it's you, revealing nothing."
+    },
+    {
+     "type": "guardians",
+     "dur": 2.8,
+     "mode": "rebuild",
+     "title": [
+      "Any {mint:3 of 5}",
+      "bring it back."
+     ],
+     "say": "Any three bring it back."
+    },
+    {
+     "type": "end",
+     "dur": 3.6,
+     "facts": [],
+     "cta": "Follow the build",
+     "say": "ZK-Guardian."
+    }
+   ],
+   "music": {
+    "style": "b",
+    "seed": 9,
+    "lufs": -20
+   }
+  },
+  {
+   "id": "x1_what-we-cant-do",
+   "title": "What ZK-Guardian can't do",
+   "cover": {
+    "title": [
+     "We can't bring back",
+     "{red:lost Bitcoin.}"
+    ],
+    "sub": "The honest list"
+   },
+   "music": {
+    "style": "a",
+    "seed": 31,
+    "lufs": -20
+   },
+   "post": {
+    "caption": "Real talk: we can't recover Bitcoin that's already lost. If a key was never backed up and the drive is in a landfill, nobody can rebuild it. ZK-Guardian protects wallets you set up BEFORE something goes wrong. Prototype, not audited. Not financial advice.",
+    "hashtags": "#crypto #bitcoin #cryptotok #buildinpublic #seedphrase"
+   },
+   "scenes": [
+    {
+     "type": "statement",
+     "dur": 5.1,
+     "instant": true,
+     "size": 92,
+     "gap": 0.4,
+     "lines": [
+      "We {red:can't} bring back",
+      "lost Bitcoin."
+     ],
+     "sub": "Saying it now, so nobody gets their hopes up.",
+     "say": "We can't bring back lost Bitcoin. Saying it now."
+    },
+    {
+     "type": "statement",
+     "dur": 9.6,
+     "gap": 0.7,
+     "size": 80,
+     "lines": [
+      "Drive in a landfill?",
+      "Never backed up?",
+      "{red:Gone for everyone.}"
+     ],
+     "sub": "No app, company or hacker can rebuild a key that no longer exists anywhere.",
+     "say": "Hard drive in a landfill, never backed up? It's gone, for everyone."
+    },
+    {
+     "type": "cards",
+     "dur": 21.9,
+     "kicker": "What ZK-Guardian can't do",
+     "title": [
+      "The {red:honest} list"
+     ],
+     "rows": [
+      {
+       "title": "Recover already-lost wallets",
+       "body": "It only protects wallets you set up with it first."
+      },
+      {
+       "title": "Crack a lost key",
+       "body": "The math can't be reversed. Not by us, not by anyone."
+      },
+      {
+       "title": "Stop 3 guardians teaming up",
+       "body": "Pick people you trust not to team up on you."
+      },
+      {
+       "title": "Recover with under 3 guardians",
+       "body": "Recovery can't finish until 3 of 5 can help."
+      }
+     ],
+     "say": "It can't recover wallets lost before setup, crack a lost key, stop three guardians teaming up, or recover with fewer than three."
+    },
+    {
+     "type": "cards",
+     "dur": 16.6,
+     "kicker": "What it does",
+     "title": [
+      "Protect it {mint:before}",
+      "it's lost"
+     ],
+     "rows": [
+      {
+       "icon": "check",
+       "title": "Lose the phone, keep crypto",
+       "body": "3 of your 5 guardians help rebuild your 24 words."
+      },
+      {
+       "icon": "check",
+       "title": "No one holds the whole key",
+       "body": "Each guardian has one sealed shard. Two learn nothing."
+      },
+      {
+       "icon": "dot",
+       "title": "Still a prototype",
+       "body": "Test networks only. Not audited yet."
+      }
+     ],
+     "say": "What it does: protect your wallet before it's lost."
+    },
+    {
+     "type": "end",
+     "dur": 6.1,
+     "facts": [
+      "{mint:Set it up before you need it}",
+      "Prototype \u00b7 test networks only"
+     ],
+     "cta": "Follow the build",
+     "say": "Set it up before you need it."
+    }
+   ]
+  }
+ ]
+}

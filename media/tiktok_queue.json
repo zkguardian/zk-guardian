@@ -1,0 +1,110 @@
+[
+ [
+  "p1_how-it-works",
+  "Dec 16",
+  "19:30",
+  "Lost your phone = lost your crypto? Part 1/3: how to recover a crypto wallet without trusting a company 🔐 Prototype, not financial advice. #crypto #bitcoin #cryptotok #personalfinance #cybersecurity"
+ ],
+ [
+  "p2_i-tried-to-hack-it",
+  "Dec 17",
+  "19:30",
+  "I attacked my own crypto recovery system 8 ways. Real code, real output, plus the one attack it can't stop. Part 2/3 👀 Not financial advice. #cybersecurity #cryptotok #bitcoin #coding #buildinpublic"
+ ],
+ [
+  "p3_what-a-thief-gets",
+  "Dec 18",
+  "19:30",
+  "I gave a thief 2 of my 5 recovery shards. Here's what they got. Part 3/3 Not financial advice. #crypto #bitcoin #cryptotok #fintok #cybersecurity"
+ ],
+ [
+  "n1_what-if-a-guardian-dies",
+  "Dec 19",
+  "12:30",
+  "What if one of my guardians dies, loses their phone, or turns on me? I ran it with 2 of 5 guardians gone. Here's what happened. Not financial advice. #crypto #bitcoin #cryptotok #selfcustody #cybersecurity"
+ ],
+ [
+  "n2_why-not-paper",
+  "Dec 19",
+  "19:30",
+  "\"Just write your seed phrase on paper.\" Here's why one piece of paper is a single point of failure, and what to do instead. Not financial advice. #crypto #bitcoin #seedphrase #selfcustody #cryptotok"
+ ],
+ [
+  "n3_one-recovery-three-chains",
+  "Dec 20",
+  "12:30",
+  "Lost your phone with Bitcoin, Ethereum AND Solana on it? One recovery brings all three back, same addresses. Real code, test setups only. Not financial advice. #crypto #bitcoin #ethereum #solana #cryptotok"
+ ],
+ [
+  "s1_one-in-four",
+  "Dec 20",
+  "19:30",
+  "1 in 4 crypto holders has forgotten or misplaced their keys. Half say that fear stops them investing more. The biggest risk isn't a hacker. (Source: Kraken survey, 2025) Not financial advice. #crypto #bitcoin #cryptotok #selfcustody #fintok"
+ ],
+ [
+  "s2_lost-bitcoin",
+  "Dec 21",
+  "12:30",
+  "About 1 in 5 bitcoin may be gone forever. Not hacked. Just lost. Chainalysis estimated 3.7 million BTC probably can't ever be recovered. Not financial advice. #bitcoin #crypto #btc #cryptotok #selfcustody"
+ ],
+ [
+  "s4_what-recovery-costs",
+  "Dec 21",
+  "19:30",
+  "People pay up to $2,100 a year so they don't lose their bitcoin. Some services want your ID too. I'm building a version with no company in the middle, in public. Not financial advice. #bitcoin #crypto #selfcustody #opensource #cryptotok"
+ ],
+ [
+  "03_zk-explained",
+  "Dec 22",
+  "12:30",
+  "How do you prove you know a password without saying it? Zero-knowledge proofs, explained. It's how ZK-Guardian knows it's really you. Not financial advice. #zeroknowledge #crypto #cybersecurity #techtok #learnontiktok"
+ ],
+ [
+  "s3_when-you-die",
+  "Dec 22",
+  "19:30",
+  "What happens to your crypto when you die? In one survey, 52% of holders with $10k+ had no inheritance plan. Here's the problem, and what's planned for the build. (Source: CoinCover) Not financial advice. #crypto #bitcoin #inheritance #estateplanning #cryptotok"
+ ],
+ [
+  "h1_landfill",
+  "Dec 23",
+  "12:30",
+  "He threw away 8,000 bitcoin by accident in 2013. Over a decade later, it's still somewhere in a landfill in Wales. The real mistake wasn't the trash bag. It was having one copy. Educational only, not financial advice. #bitcoin #crypto #cryptotok #btc #selfcustody"
+ ],
+ [
+  "t1_backup-tier-list",
+  "Dec 23",
+  "19:30",
+  "Ranking every way to back up your seed phrase, from screenshot to guardians. Where does yours land? Tell me where I'm wrong in the comments. Educational only, not financial advice. #crypto #bitcoin #seedphrase #selfcustody #cryptotok"
+ ],
+ [
+  "h2_two-guesses",
+  "Dec 24",
+  "12:30",
+  "He has 2 guesses left to unlock 7,002 bitcoin. He lost the paper with the password, and the drive wipes itself after 10 wrong tries. One piece of paper shouldn't decide a fortune. Educational only, not financial advice. #bitcoin #crypto #cryptotok #btc #cybersecurity"
+ ],
+ [
+  "t2_guardian-tier-list",
+  "Dec 24",
+  "19:30",
+  "If you split your crypto recovery across 5 guardians, who should they be? Here's my tier list. Who would you pick? Educational only, not financial advice. #crypto #bitcoin #selfcustody #cryptotok #cybersecurity"
+ ],
+ [
+  "x1_what-we-cant-do",
+  "Dec 26",
+  "12:30",
+  "Real talk: we can't recover bitcoin that's already lost. If a key was never backed up and the drive is in a landfill, nobody can rebuild it. ZK-Guardian protects wallets you set up BEFORE something goes wrong. Prototype, not audited. Not financial advice. #crypto #bitcoin #cryptotok #buildinpublic #seedphrase"
+ ],
+ [
+  "a1_we-built-the-app",
+  "Dec 26",
+  "19:30",
+  "We built a working demo. Create a wallet, split it across 5 guardians, lose the phone, prove it's you, get Bitcoin, Ethereum and Solana back. Then attack it 9 ways. Test keys only, identity step simulated, not audited. Not financial advice. #crypto #bitcoin #buildinpublic #cryptotok #walletrecovery"
+ ],
+ [
+  "a2_attack-lab",
+  "Dec 27",
+  "19:30",
+  "We ran 9 attacks against our recovery app, live. 8 blocked. The 9th, 3 guardians secretly teaming up, works against any 3-of-5 setup, so we show it instead of hiding it. Choose guardians you trust not to team up on you. Prototype, not audited. Not financial advice. #crypto #cybersecurity #bitcoin #cryptotok #buildinpublic"
+ ]
+]
