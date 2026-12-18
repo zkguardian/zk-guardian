@@ -127,3 +127,8 @@ The three gaps that most change the threat picture are guardian authentication, 
 - **Generated passphrases only.** The C++ library and the app now accept a recovery passphrase only if it has at least 6 words, all from the BIP-39 list. The earlier path that allowed a person-chosen phrase (24+ characters, 4+ words) is removed: human-made phrases are guessable offline by anyone who obtains a guardian's stored commitment. A typo is caught before any key derivation.
 - **Pilot guardian storage encrypted at rest.** See SPEC section 6.5. Residual risk: malicious code in the page, or an attacker using the unlocked phone, can still use the key. A share alone reveals nothing about the wallet.
 
+## Changes in v0.9 (December 2026)
+
+- **Signed guardian codes in the pilot.** CHAL and SHARE codes are signed by a per-guardian Ed25519 key that the owner pins and binds into the account id (SPEC 6.5). A phishing CHAL from someone who is not a guardian is refused, and a forged or tampered SHARE is refused and attributed. A compromised guardian can still sign its own codes; that is covered by the 3-of-5 threshold and the commitment check.
+- **Offline guessing from codes, disclosed.** A CHAL code lets its holder test passphrase guesses offline. This was already true of the v0.8 account id. Generated 66-bit passphrases plus Argon2id make it impractical; this is why person-chosen passphrases were removed.
+

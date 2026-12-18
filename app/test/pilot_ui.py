@@ -3,7 +3,7 @@
 import asyncio
 from playwright.async_api import async_playwright
 URL = 'file:///home/claude/zkg-app/dist/index.html#pilot'
-OLD = 'file:///home/claude/zk-guardian/docs/index.html#pilot'
+OLD = 'file://' + __import__('os').path.abspath(__import__('os').path.join(__import__('os').path.dirname(__file__), 'old_v07.html')) + '#pilot'
 async def page(b):
     ctx = await b.new_context(viewport={'width': 390, 'height': 844})
     pg = await ctx.new_page()

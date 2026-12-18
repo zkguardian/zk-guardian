@@ -31,9 +31,18 @@ for (const delay of [0, 72 * 3600]) {
   const picks = [0, 2, 4];
   const chals = picks.map((i) => P.guardianChallenge(gs[i], 0, now));
   gs = gs.map(reload);
-  // A wrong passphrase first: the guardian answers Denied and nothing is spent.
-  const bad = P.guardianHandleProof(gs[0], P.phoneProof(P.newPhone(), chals[0], E.generatePassphrase(), now), now);
-  check('wrong passphrase: Denied', bad.kind === 'error' && bad.error === 'Denied');
+  // A wrong passphrase is caught on the phone before anything is sent.
+  check('wrong passphrase: caught on the phone', /passphrase is wrong/.test(throwsMsg(() => P.phoneProof(P.newPhone(), chals[0], E.generatePassphrase(), now))));
+  // Signed codes (v0.9).
+  const fake = P.newGuardianDevice('Attacker');
+  const realChal = P.decode(chals[0], 'CHAL');
+  const forge = (obj, sk) => P.encode('CHAL', { ...obj, sig: Z.S.crypto_sign_detached(Z.utf8('zk-guardian:pilot-code:v1:CHAL:' + P.pack(obj)), sk) });
+  const { type: _t, sig: _s, ...body } = realChal;
+  check('tampered CHAL (changed owner name) is refused', /not signed by a guardian/.test(throwsMsg(() => P.phoneProof(P.newPhone(), P.encode('CHAL', { ...body, owner: 'Mallory', sig: realChal.sig }), passphrase, now))));
+  check('CHAL signed by an outsider key is refused', /not signed by a guardian/.test(throwsMsg(() => P.phoneProof(P.newPhone(), forge(body, fake.sigSk), passphrase, now))));
+  const fakeRoster = [...body.roster]; fakeRoster[0] = fake.sigPk;
+  check('CHAL with a swapped-in roster key fails the account binding', /does not belong to your wallet/.test(throwsMsg(() => P.phoneProof(P.newPhone(), forge({ ...body, roster: fakeRoster }, fake.sigSk), passphrase, now))));
+  check('owner setup refuses pre-v0.9 JOIN codes', /older version/.test(throwsMsg(() => P.ownerSetup({ joinCodes: gs.map((g) => { const j = P.decode(P.joinCode(g), 'JOIN'); return P.encode('JOIN', { name: j.name, pk: j.pk }); }) }))));
   const proofs = picks.map((_, k) => P.phoneProof(phone, P.guardianChallenge(gs[picks[k]], 0, now), '  ' + passphrase.toUpperCase(), now));
   phone = reload(phone);
   now += 300; // five minutes of texting back and forth
@@ -58,8 +67,11 @@ for (const delay of [0, 72 * 3600]) {
     answers.forEach((a, k) => { answers[k] = P.guardianRelease(gs[picks[k]], a.idx, a.id, now); });
     check('after the delay, the owner\'s requests release SHARE codes', answers.every((a) => a.kind === 'share'));
   }
-  const otherPhone = P.newPhone(); otherPhone.account = phone.account;
+  const otherPhone = P.newPhone(); otherPhone.account = phone.account; otherPhone.roster = phone.roster;
   check('a SHARE code is useless on any other phone', /not made for this phone/.test(throwsMsg(() => P.phoneAcceptShare(otherPhone, answers[0].code))));
+  const sh = P.decode(answers[0].code, 'SHARE'); const { type: _u, sig: _v, ...shBody } = sh;
+  check('SHARE claiming another guardian is refused', /not signed by that guardian/.test(throwsMsg(() => P.phoneAcceptShare(phone, P.encode('SHARE', { ...shBody, guardianId: 'guardian-2', sig: sh.sig })))));
+  check('unsigned SHARE is refused', /not signed/.test(throwsMsg(() => P.phoneAcceptShare(phone, P.encode('SHARE', shBody)))));
   answers.forEach((a) => P.phoneAcceptShare(phone, a.code));
   phone = reload(phone);
   const w = P.phoneRebuild(phone);

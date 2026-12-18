@@ -9,6 +9,14 @@
 //   guardian  -> new phone SHARE   the shard, encrypted to the new phone only (or: waiting for the delay)
 //   owner     -> guardian  CANCEL  signed by the owner's cancel key, stops a pending recovery
 //
+// v0.9: every guardian phone has an Ed25519 signing key, sent in its JOIN code.
+// The owner pins the five keys (the roster) and binds them into the account id:
+// account = "acct-" + fp(tag || C || roster), where C is the owner's identity
+// commitment. CHAL and SHARE codes are signed by the guardian. A recovering phone
+// recomputes C from the typed passphrase, so it can check that a CHAL's roster
+// really belongs to this wallet and that the CHAL was signed by the right guardian.
+// Someone who is not one of the guardians cannot make a CHAL the phone accepts.
+//
 // Codes carry only public data or data encrypted to the receiving device. The
 // guardian logic (checks, time-lock, nullifier) is the same Guardian class the
 // rest of the app and the tests use; this file only stores it and moves bytes.
@@ -52,12 +60,38 @@ export function decode(code, type) {
   return { type: m[1], ...obj };
 }
 
+// ---------------------------------------------------------------- signed codes
+const SIG_TAG = 'zk-guardian:pilot-code:v1:';
+const ROSTER_TAG = 'zk-guardian:pilot-roster:v1';
+function signed(type, obj, sk) {
+  const sig = S.crypto_sign_detached(Z.utf8(SIG_TAG + type + ':' + pack(obj)), sk);
+  return encode(type, { ...obj, sig });
+}
+function verifySigned(c, pk) {
+  const { type, sig, ...obj } = c;
+  if (!(sig instanceof Uint8Array) || !(pk instanceof Uint8Array)) return false;
+  try { return S.crypto_sign_verify_detached(sig, Z.utf8(SIG_TAG + type + ':' + pack(obj)), pk); } catch { return false; }
+}
+export function accountFor(C, roster) {
+  const parts = [Z.utf8(ROSTER_TAG), C, ...roster];
+  const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+  return 'acct-' + Z.fp(all);
+}
+const rosterIndex = (guardianId) => { const m = /^guardian-([1-9])$/.exec(guardianId); return m ? +m[1] - 1 : -1; };
+const sameRoster = (a, b) => a.length === b.length && a.every((k, i) => Z.S.memcmp(k, b[i]));
+export const guardianKeyFp = (dev) => Z.fp(ensureSigKey(dev).sigPk);
+function ensureSigKey(dev) {
+  if (!dev.sigPk) { const k = S.crypto_sign_keypair(); dev.sigPk = k.publicKey; dev.sigSk = k.privateKey; } // pre-v0.9 devices
+  return dev;
+}
+
 // ---------------------------------------------------------------- guardian device
 export function newGuardianDevice(name) {
   const box = S.crypto_box_keypair();
-  return { name: String(name || 'Guardian').slice(0, 40), boxPk: box.publicKey, boxSk: box.privateKey, enrollments: [] };
+  return ensureSigKey({ name: String(name || 'Guardian').slice(0, 40), boxPk: box.publicKey, boxSk: box.privateKey, enrollments: [] });
 }
-export const joinCode = (dev) => encode('JOIN', { name: dev.name, pk: dev.boxPk });
+export const joinCode = (dev) => encode('JOIN', { name: dev.name, pk: dev.boxPk, sigPk: ensureSigKey(dev).sigPk });
 
 function guardianFor(dev, e) {
   const g = new Z.Guardian(e.guardianId, dev.name);
@@ -80,11 +114,12 @@ export function acceptInvite(dev, code) {
 
 export function guardianChallenge(dev, idx, now) {
   const e = dev.enrollments[idx];
+  if (!e.roster) throw new Error('This wallet was set up before signed codes (v0.9). The owner needs to set it up again.');
   const g = guardianFor(dev, e);
   for (const [k, t] of g.challenges) if (now - t > PILOT_FRESHNESS) g.challenges.delete(k);
   const nonce = g.issueChallenge(now);
-  return encode('CHAL', { account: e.account, epoch: e.epoch, guardianId: e.guardianId, guardianName: dev.name, owner: e.ownerLabel,
-    nonce, ts: now, params: e.params, secretCommitment: e.secretCommitment, delaySec: e.delaySec });
+  return signed('CHAL', { account: e.account, epoch: e.epoch, guardianId: e.guardianId, guardianName: dev.name, owner: e.ownerLabel,
+    nonce, ts: now, params: e.params, secretCommitment: e.secretCommitment, delaySec: e.delaySec, roster: e.roster }, dev.sigSk);
 }
 
 // Returns { kind: 'share', code } | { kind: 'pending', id, releaseAt, deviceFp } | { kind: 'error', error, detail }
@@ -98,14 +133,14 @@ export function guardianHandleProof(dev, code, now) {
     proof: { C: c.C, N: c.N, nonce: c.nonce, ts: c.ts, ctx: c.requesterPk, proof: c.proof } }, now);
   if (r.error) return { kind: 'error', error: r.error, detail: r.detail };
   if (r.pending) return { kind: 'pending', idx, id: r.id, releaseAt: r.releaseAt, deviceFp: r.deviceFp };
-  return { kind: 'share', code: shareCode(e, r) };
+  return { kind: 'share', code: shareCode(dev, e, r) };
 }
 
 export function guardianRelease(dev, idx, id, now) {
   const e = dev.enrollments[idx];
   const r = guardianFor(dev, e).claimPending(id, now);
   if (r.error) return { kind: 'error', error: r.error, detail: r.detail };
-  return { kind: 'share', code: shareCode(e, r) };
+  return { kind: 'share', code: shareCode(dev, e, r) };
 }
 
 export function guardianCancel(dev, code) {
@@ -116,7 +151,7 @@ export function guardianCancel(dev, code) {
 
 export const pendingOf = (dev) => dev.enrollments.flatMap((e, idx) => [...e.state.pending.values()].map((p) => ({ idx, account: e.account, owner: e.ownerLabel, ...p })));
 
-const shareCode = (e, r) => encode('SHARE', { account: e.account, guardianId: e.guardianId, sealed: r.sealed, guardianPk: r.guardianPk });
+const shareCode = (dev, e, r) => signed('SHARE', { account: e.account, guardianId: e.guardianId, sealed: r.sealed, guardianPk: r.guardianPk }, ensureSigKey(dev).sigSk);
 
 // ---------------------------------------------------------------- owner
 // Five JOIN codes in, five INVITE codes out. The wallet secret is wiped at the end;
@@ -126,9 +161,12 @@ export function ownerSetup({ joinCodes, ownerLabel = 'Owner', delaySec = 0, wall
   if (joins.length !== E.N) throw new Error(`Need exactly ${E.N} guardian codes.`);
   const keys = new Set(joins.map((j) => Z.hex(j.pk)));
   if (keys.size !== E.N) throw new Error('Two guardian codes are the same. Each guardian must make their own.');
+  if (joins.some((j) => !(j.sigPk instanceof Uint8Array) || j.sigPk.length !== 32)) throw new Error('A guardian code is from an older version. Ask that guardian to reload the page and send a new code.');
+  const roster = joins.map((j) => j.sigPk);
+  if (new Set(roster.map(Z.hex)).size !== E.N) throw new Error('Two guardian codes share a signing key. Each guardian must use their own phone.');
   const veto = S.crypto_sign_keypair();
   const C = Z.commitment(identity.att, identity.salt);
-  const account = 'acct-' + Z.fp(C).slice(0, 12);
+  const account = accountFor(C, roster);
   const epoch = 1;
   const shares = Z.shamirSplit(wallet.entropy, E.T, E.N);
   const invites = joins.map((j, i) => {
@@ -136,13 +174,13 @@ export function ownerSetup({ joinCodes, ownerLabel = 'Owner', delaySec = 0, wall
     const storageKey = S.randombytes_buf(32);
     const sealed = Z.seal(shares[i], storageKey, { account, guardian: guardianId, index: i + 1, epoch });
     const e = { account, epoch, guardianId, ownerLabel: String(ownerLabel).slice(0, 40), C, sealed, storageKey,
-      params: identity.params, vetoPk: veto.publicKey, delaySec, secretCommitment: wallet.commitment };
+      params: identity.params, vetoPk: veto.publicKey, delaySec, secretCommitment: wallet.commitment, roster };
     const code = encode('INVITE', { name: j.name, to: j.pk, box: S.crypto_box_seal(Z.utf8(pack(e)), j.pk) });
     S.memzero(storageKey);
     return { guardian: j.name, code };
   });
   shares.forEach((s) => S.memzero(s));
-  const record = { account, epoch, ownerLabel, guardians: joins.map((j) => j.name), vetoPk: veto.publicKey, vetoSk: veto.privateKey,
+  const record = { account, epoch, ownerLabel, guardians: joins.map((j) => j.name), roster, vetoPk: veto.publicKey, vetoSk: veto.privateKey,
     addresses: wallet.accounts.map((a) => ({ chain: a.chain.name, address: a.address })), secretCommitment: wallet.commitment };
   return { wallet, identity, record, invites };
 }
@@ -158,16 +196,24 @@ export function newPhone() { const kp = S.crypto_kx_keypair(); return { kpPk: kp
 export function phoneProof(phone, chalCode, passphrase, now) {
   const c = decode(chalCode, 'CHAL');
   if (phone.account && phone.account !== c.account) throw new Error('This challenge is for a different wallet than the other pieces.');
+  const roster = Array.isArray(c.roster) ? c.roster : [];
+  const gi = rosterIndex(c.guardianId);
+  if (roster.length !== E.N || gi < 0 || gi >= E.N || !verifySigned(c, roster[gi])) throw new Error('This challenge is not signed by a guardian. Do not use it, and ask the guardian directly.');
+  if (phone.roster && !sameRoster(phone.roster, roster)) throw new Error('This challenge lists different guardians than the earlier ones. It may be fake.');
   const id = E.identityFromPassphrase(passphrase, c.params);
+  const C = Z.commitment(id.att, id.salt);
+  if (accountFor(C, roster) !== c.account) { S.memzero(id.att); throw new Error('This challenge does not belong to your wallet, or the passphrase is wrong. Check the passphrase; if it is right, the challenge may be fake.'); }
   const pr = Z.makeProof(id.att, id.salt, Z.recoveryDomain(c.account, c.epoch), c.nonce, now, phone.kpPk);
   S.memzero(id.att);
-  phone.account = c.account; phone.secretCommitment = c.secretCommitment;
+  phone.account = c.account; phone.secretCommitment = c.secretCommitment; phone.roster = roster;
   return encode('PROOF', { account: c.account, guardianId: c.guardianId, requesterPk: phone.kpPk, C: pr.C, N: pr.N, nonce: pr.nonce, ts: pr.ts, proof: pr.proof });
 }
 
 export function phoneAcceptShare(phone, code) {
   const c = decode(code, 'SHARE');
   if (phone.account && c.account !== phone.account) throw new Error('This piece belongs to a different wallet.');
+  const gi = rosterIndex(c.guardianId);
+  if (!phone.roster || gi < 0 || !verifySigned(c, phone.roster[gi])) throw new Error('This piece is not signed by that guardian. Do not use it.');
   const share = Z.openReleased({ sealed: c.sealed, guardianPk: c.guardianPk }, { publicKey: phone.kpPk, privateKey: phone.kpSk });
   if (!share) throw new Error('This piece was not made for this phone. Ask the guardian again from this phone.');
   if (c.sealed.meta.account !== phone.account || c.sealed.meta.guardian !== c.guardianId) throw new Error('This piece does not match the wallet.');
