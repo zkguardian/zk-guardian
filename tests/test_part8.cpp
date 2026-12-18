@@ -80,7 +80,9 @@ void test_normalize_and_generate() {
     check(g1 != g2, "two generated passphrases differ");
     check(pp::strong_enough(pp::normalize(g1)), "generated passphrase passes the strength gate");
     check(!pp::strong_enough("password123") && !pp::strong_enough("my dog rex"), "weak passphrases fail the gate");
-    check(pp::strong_enough("correct horse battery staple on mondays"), "long multi-word passphrase passes");
+    check(!pp::strong_enough("correct horse battery staple on mondays"), "human-made passphrase is refused (generated only)");
+    check(!pp::strong_enough("abandon ability able about above"), "5 listed words are not enough");
+    check(!pp::strong_enough("abandon ability able about above zzzz"), "a word outside the list is refused");
 }
 
 void test_derivation() {

@@ -1,6 +1,6 @@
 # ZK-Guardian protocol specification
 
-Version 0.7 · December 2026 · status: prototype, not audited, test networks only
+Version 0.8 · December 2026 · status: prototype, not audited, test networks only
 
 ZK-Guardian lets the owner of a BIP-39 wallet split the 32-byte entropy 3-of-5 across guardians, and later get it back from any 3 of them by proving, in zero knowledge, that they are the enrolled owner. This document specifies exactly what is computed, sent and checked, so the design can be reviewed without reading the code. Where this text and the code disagree, the code in `src/` is what runs, and the disagreement is a bug in this document.
 
@@ -50,7 +50,7 @@ There is no server. Guardians are independent processes that answer requests ove
 
 ### 3.1 Recovery passphrase
 
-- **Passphrase:** 6 words drawn uniformly from the BIP-39 English list (66 bits) and shown to the owner once. A person-chosen passphrase is accepted only if it passes a strength gate: at least 6 BIP-39 words, or at least 24 characters and 4 words.
+- **Passphrase:** 6 words drawn uniformly from the BIP-39 English list (66 bits) and shown to the owner once. Only generated passphrases are accepted (v0.8): at least 6 words, every one on the BIP-39 list. Person-chosen phrases are refused, because a guardian's stored commitment would let an attacker test guesses offline. Implementations reject a typed passphrase with an unknown word before any key derivation.
 - **Normalization:** trim, lowercase ASCII letters, and collapse runs of whitespace to one space. Anything outside printable ASCII is rejected, which avoids Unicode-normalization ambiguity.
 - **Parameters:** `kdf_salt` (16 random bytes), `ops_limit` (3), `mem_limit` (64 MiB) and `σ` (32 random bytes). They are public and stored by every guardian.
 - **Derivation:** `a = Argon2id(password = "zk-guardian:passphrase:v1" || 0x00 || normalize(P), salt = kdf_salt, ops_limit, mem_limit, 32 bytes)`.
@@ -176,7 +176,7 @@ Differences from 6.3:
 
 - The challenge lifetime and the timestamp window are 15 minutes instead of 120 s, to allow for copy and paste.
 - The new phone does not need to know the account id, because the guardian's CHAL code carries it. It needs only the passphrase.
-- Each guardian's state (enrollment, open challenges, spent nullifiers, pending releases) lives in that phone's browser storage, **unencrypted at rest**. Anyone who unlocks the phone can copy it, but one share is useless alone. Clearing browser data deletes it.
+- Each guardian's state (enrollment, open challenges, spent nullifiers, pending releases) lives in that phone's browser storage, **encrypted at rest** (v0.8): AES-256-GCM with a fresh 12-byte IV per write and the storage name as associated data, under a WebCrypto key created non-extractable and kept in IndexedDB. A copied storage file, backup or browser-data sync holds only ciphertext. It does not stop code running inside the page or someone using the unlocked phone, and one share is useless alone anyway. Data saved by v0.7 is encrypted automatically on first load. Browsers without WebCrypto or IndexedDB fall back to plain storage. Clearing browser data deletes it.
 - Codes carry only public data or data encrypted to the receiving device. A messenger that sees every code learns nothing that helps it get a share.
 - There is no automatic alert channel. The guardian sees the requesting device's key and calls the owner. The owner's phone makes the CANCEL code.
 
@@ -205,7 +205,7 @@ Every adapter refuses mainnet. Build with `-DZKG_BITCOIN_ONLY=ON` to compile Bit
 | **3 colluding guardians** | **No** | They can unseal and combine without a proof. This holds for every 3-of-5 scheme. Mitigations: independent guardians, a higher threshold, hardware-bound storage keys |
 | **The dealer and recovery device never see the secret** | **No** | `E` exists whole on the owner device at setup and on the recovery device during recovery. Threshold signing (FROST, MuSig2) avoids this, but then the wallet is no longer a standard BIP-39 phrase usable in any wallet. That trade-off is deliberate and open for discussion |
 | **Post-quantum security** | **No** | DLEQ soundness and the X25519 session keys rely on discrete log, which Shor's algorithm breaks. Shamir sharing is information-theoretic, and XChaCha20-Poly1305 with 256-bit keys keeps a comfortable margin. Replacing the identity proof and key exchange (for example, with hash-based or lattice primitives) is future work |
-| Real separate devices | Pilot | Browser pilot (6.5): guardians on their own phones, codes by copy and paste, no server. Guardian storage is not encrypted at rest |
+| Real separate devices | Pilot | Browser pilot (6.5): guardians on their own phones, codes by copy and paste, no server. Guardian storage encrypted at rest (non-extractable WebCrypto key) |
 | Guardian authentication | No | A guardian's replies are not signed. A fake guardian can deny service or return a bad share, which the subset search routes around, but it cannot learn anything |
 | Persistence of open challenges and time-locks | No | Spent nullifiers persist; challenges and pending releases are in memory only |
 | Recovery after every device is lost | Yes | Needs only the account id and the recovery passphrase (3.1). The passphrase is the weak point: forgetting it loses this path, and a guardian can guess it offline (66 bits, 64 MiB Argon2id per guess) |

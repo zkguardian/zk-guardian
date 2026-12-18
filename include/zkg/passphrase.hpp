@@ -62,8 +62,8 @@ std::string normalize(std::string_view passphrase);
 // 6 random words from the BIP-39 English list, space-separated (66 bits).
 std::string generate(std::size_t words = kGeneratedWords);
 
-// Rough strength gate for passphrases a person chooses themselves: at least 6
-// words that are all on the BIP-39 list, or at least 24 characters with 4+ words.
+// Accepts generated passphrases only: at least 6 words, all on the BIP-39 list.
+// Human-made phrases are refused (guessable offline if a guardian leaks).
 bool strong_enough(std::string_view normalized);
 
 // a = Argon2id(...) as above. Refuses parameters outside the allowed bounds

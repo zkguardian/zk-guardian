@@ -65,7 +65,9 @@ bool strong_enough(std::string_view s) {
         if (end == std::string_view::npos) break;
         start = end + 1;
     }
-    return (words >= kGeneratedWords && all_listed) || (s.size() >= 24 && words >= 4);
+    // Generated passphrases only: human-made phrases are guessable offline if a
+    // guardian's stored commitment ever leaks, so they are refused.
+    return words >= kGeneratedWords && all_listed;
 }
 
 SecureBytes derive_attestation(std::string_view passphrase, const IdentityParams& params) {

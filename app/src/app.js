@@ -3,6 +3,7 @@
 import * as Z from './core.js';
 import * as E from './engine.js';
 import * as P from './pilot.js';
+import * as S from './store.js';
 import MARK from './mark.b64';
 
 const $ = (id) => document.getElementById(id);
@@ -277,11 +278,12 @@ const A = {
 function act(fn) { if (st.busy) return; try { fn(); } catch (e) { log('Error', e.message); setStatus('Something went wrong: ' + e.message); } render(); }
 
 // ------------------------------------------------------------ real phones (pilot)
-// Each device keeps its own role's data in this browser (localStorage). Codes move
-// between phones by copy-paste through any messenger. No server.
+// Each device keeps its own role's data in this browser, encrypted at rest
+// (store.js: AES-256-GCM, non-extractable key in IndexedDB). Codes move between
+// phones by copy-paste through any messenger. No server.
 const LS = { guardian: 'zkg.pilot.guardian.v1', owner: 'zkg.pilot.owner.v1', phone: 'zkg.pilot.phone.v1' };
-const load = (k) => { try { const v = localStorage.getItem(LS[k]); return v ? P.unpack(v) : null; } catch { return null; } };
-const save = (k, v) => { try { v ? localStorage.setItem(LS[k], P.pack(v)) : localStorage.removeItem(LS[k]); return true; } catch { return false; } };
+const load = (k) => { try { const v = S.get(LS[k]); return v ? P.unpack(v) : null; } catch { return null; } };
+const save = (k, v) => { try { S.set(LS[k], v ? P.pack(v) : null); return true; } catch { return false; } };
 const pst = { role: null, out: {}, err: '', setup: null };
 const nowSec = () => Math.floor(Date.now() / 1000);
 const when = (t) => new Date(t * 1000).toLocaleString();
@@ -294,7 +296,7 @@ const errLine = () => (pst.err ? `<div class="err">${esc(pst.err)}</div>` : '');
 function pilotView() {
   const head = `<div class="panel"><h2>Use real phones (pilot)</h2>
     <p>Run ZK-Guardian across real, separate phones, with no server. Every phone opens this same page and picks its role. Phones swap short codes by copy and paste.</p>
-    <div class="note">Pilot on test networks only. Test wallet, not audited, not financial advice. Each phone stores its part in this browser; clearing browser data deletes it.</div>
+    <div class="note">Pilot on test networks only. Test wallet, not audited, not financial advice. Each phone stores its part in this browser, encrypted with a key the page can use but never read out; clearing browser data deletes it.</div>
     <div class="roles">
       <button data-p="role-owner" ${pst.role === 'owner' ? 'class="go"' : ''}>I'm setting up<small>Create a wallet and invite 5 guardians</small></button>
       <button data-p="role-guardian" ${pst.role === 'guardian' ? 'class="go"' : ''}>I'm a guardian<small>Hold one sealed piece for someone</small></button>
@@ -416,6 +418,7 @@ document.addEventListener('click', async (ev) => {
   if (b.id === 'pilotbtn') { st.mode = 'pilot'; render(); window.scrollTo(0, 0); return; }
   if (b.dataset.copy) { const t = $(b.dataset.copy); try { await navigator.clipboard.writeText(t.value); b.textContent = 'Copied'; } catch { t.select(); document.execCommand('copy'); b.textContent = 'Copied'; } return; }
   const fn = PILOT[b.dataset.p]; if (!fn) return;
+  if (!S.isReady() && !b.dataset.p.startsWith('role-')) { pst.err = 'Still unlocking this phone\'s storage. Try again in a second.'; render(); return; }
   pst.err = '';
   if (!b.dataset.p.endsWith('reset')) pst.armed = false;
   try { fn(b); } catch (e) { pst.err = e.message; }
@@ -477,4 +480,4 @@ async function autoplay() {
 
 // ------------------------------------------------------------ boot
 $('mark').src = 'data:image/svg+xml;base64,' + MARK;
-Z.ready().then(() => { fresh(); if (location.hash === '#pilot') st.mode = 'pilot'; render(); }).catch((e) => { $('view').textContent = 'Could not start the crypto library: ' + e.message; });
+Z.ready().then(async () => { fresh(); if (location.hash === '#pilot') st.mode = 'pilot'; render(); document.body.dataset.store = await S.init(Object.values(LS)); if (st.mode === 'pilot') render(); }).catch((e) => { $('view').textContent = 'Could not start the crypto library: ' + e.message; });

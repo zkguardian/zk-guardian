@@ -33,7 +33,20 @@ export function describeWallet(entropy) {
 export function generatePassphrase(words = 6) {
   return Array.from({ length: words }, () => wordlist[Z.S.randombytes_uniform(2048)]).join(' ');
 }
+// Only generated passphrases are accepted: at least 6 words, every one from the
+// BIP-39 English list (11 bits each, so 6 words = 66 bits). Human-made phrases are
+// refused because they are guessable if a guardian is ever compromised.
+export const MIN_PASSPHRASE_WORDS = 6;
+const WORDSET = new Set(wordlist);
+export function checkPassphrase(phrase) {
+  const words = Z.normalizePassphrase(phrase).split(' ').filter(Boolean);
+  const bad = words.find((w) => !WORDSET.has(w));
+  if (bad) throw new Error(`"${bad}" isn't one of the recovery words. Check the spelling.`);
+  if (words.length < MIN_PASSPHRASE_WORDS) throw new Error(`A recovery passphrase has ${MIN_PASSPHRASE_WORDS} words; you typed ${words.length}.`);
+  return words.join(' ');
+}
 export function identityFromPassphrase(phrase, params) {
+  checkPassphrase(phrase);
   return { att: Z.deriveAttestation(phrase, params), salt: params.userSalt };
 }
 export function newIdentity() {
