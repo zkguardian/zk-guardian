@@ -1,5 +1,5 @@
 // core.js - ZK-Guardian protocol core, ported 1:1 from the C++ reference
-// (zk-guardian v0.5: shamir.cpp, shard_vault.cpp, zk_dleq.cpp, guardian_node.cpp).
+// (zk-guardian, ported from the C++ core: shamir.cpp, shard_vault.cpp, zk_dleq.cpp, guardian_node.cpp).
 // Same tags, same byte layouts, same checks, so a proof made here verifies in
 // the C++ verifier and vice versa (see tools/xcheck in the repo).
 //
