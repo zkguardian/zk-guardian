@@ -4,6 +4,7 @@ import * as Z from './core.js';
 import * as E from './engine.js';
 import * as P from './pilot.js';
 import * as S from './store.js';
+import * as Q from './qr.js';
 import MARK from './mark.b64';
 
 const $ = (id) => document.getElementById(id);
@@ -288,9 +289,10 @@ const pst = { role: null, out: {}, err: '', setup: null };
 const nowSec = () => Math.floor(Date.now() / 1000);
 const when = (t) => new Date(t * 1000).toLocaleString();
 const codeBox = (label, code, id) => `<div class="codebox"><b>${esc(label)}</b><textarea class="code" readonly id="${id}">${esc(code)}</textarea>
-  <div class="acts"><button data-copy="${id}">Copy</button><small class="dim">Send it by text, WhatsApp, Signal or email. It contains nothing secret.</small></div></div>`;
-const pasteBox = (id, label, btn, act) => `<div class="codebox"><b>${esc(label)}</b><textarea class="code" id="${id}" placeholder="Paste the ZKG1-… code here"></textarea>
-  <div class="acts"><button class="go" data-p="${act}">${esc(btn)}</button></div></div>`;
+  <div class="acts"><button data-copy="${id}">Copy</button><button data-qr="${id}">Show QR</button><small class="dim">Send it by text, WhatsApp, Signal or email, or let the other phone scan the QR. It contains nothing secret.</small></div>
+  <div class="qr" id="${id}-qr" hidden>${Q.qrSvg(code)}</div></div>`;
+const pasteBox = (id, label, btn, act) => `<div class="codebox"><b>${esc(label)}</b><textarea class="code" id="${id}" placeholder="Paste the ZKG1-… code here, or scan it"></textarea>
+  <div class="acts"><button data-scan="${id}">Scan QR</button><button class="go" data-p="${act}">${esc(btn)}</button></div></div>`;
 const errLine = () => (pst.err ? `<div class="err">${esc(pst.err)}</div>` : '');
 
 function pilotView() {
@@ -417,6 +419,8 @@ const confirmReset = () => { pst.armed = !pst.armed; if (pst.armed) { setStatus(
 document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('button'); if (!b || b.disabled) return;
   if (b.id === 'pilotbtn') { st.mode = 'pilot'; render(); window.scrollTo(0, 0); return; }
+  if (b.dataset.qr) { const q = $(b.dataset.qr + '-qr'); q.hidden = !q.hidden; b.textContent = q.hidden ? 'Show QR' : 'Hide QR'; return; }
+  if (b.dataset.scan) { const t = $(b.dataset.scan); Q.scan((code) => { t.value = code; setStatus('Code scanned. Check it, then press the button below it.'); }, (m) => { pst.err = m; render(); }); return; }
   if (b.dataset.copy) { const t = $(b.dataset.copy); try { await navigator.clipboard.writeText(t.value); b.textContent = 'Copied'; } catch { t.select(); document.execCommand('copy'); b.textContent = 'Copied'; } return; }
   const fn = PILOT[b.dataset.p]; if (!fn) return;
   if (!S.isReady() && !b.dataset.p.startsWith('role-')) { pst.err = 'Still unlocking this phone\'s storage. Try again in a second.'; render(); return; }

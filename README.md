@@ -21,6 +21,7 @@ without any proof; that limit applies to every 3-of-5 scheme (see the threat mod
 - Live browser demo: https://zkguardian.github.io/zk-guardian/ (installable; works offline)
 - **Real-phone pilot:** https://zkguardian.github.io/zk-guardian/#pilot. The owner, 5 guardians and a recovering phone each use their own device and swap short codes by copy and paste, with no server (spec section 6.5)
 - **New in v0.8 (Dec 18, 2026):** only generated 6-word recovery passphrases are accepted (person-chosen phrases are refused), and the real-phone pilot now stores each guardian's data encrypted at rest. Both were Critical items from review; details in the threat model.
+- **QR codes:** every pilot code can be shown as a QR code and scanned with the other phone's camera (works offline; copy-paste still works).
 - **New in v0.9:** challenge and share codes in the real-phone pilot are signed by each guardian's own key, so a fake code from someone who isn't a guardian is refused.
 - Design review thread: https://delvingbitcoin.org/t/zk-guardian-server-less-seed-recovery-with-guardians-and-a-dleq-proof-design-review-request/3750
 
