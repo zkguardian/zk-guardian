@@ -121,3 +121,9 @@ The three gaps that most change the threat picture are guardian authentication, 
 | Identity is a passphrase, not an attested human | Uniqueness; a forgotten passphrase loses the all-devices-lost path | Attested-human identity source with a set-membership proof, as an alternative to the passphrase | Open (passphrase identity done Dec 16, 2026) |
 | Test-only Ed25519 wallet keys | Real-world usability | Done in v0.5: BIP-39 secret, secp256k1 (BIP-32/86/44) and SLIP-10 ed25519 keys, Bitcoin, Ethereum and Solana adapters; verified against live Bitcoin Core regtest | Done |
 | Session key bound into the proof | (Closed) man-in-the-middle shard theft | Done in v0.4 via context\_binding | Done |
+
+## Changes in v0.8 (December 2026)
+
+- **Generated passphrases only.** The C++ library and the app now accept a recovery passphrase only if it has at least 6 words, all from the BIP-39 list. The earlier path that allowed a person-chosen phrase (24+ characters, 4+ words) is removed: human-made phrases are guessable offline by anyone who obtains a guardian's stored commitment. A typo is caught before any key derivation.
+- **Pilot guardian storage encrypted at rest.** See SPEC section 6.5. Residual risk: malicious code in the page, or an attacker using the unlocked phone, can still use the key. A share alone reveals nothing about the wallet.
+

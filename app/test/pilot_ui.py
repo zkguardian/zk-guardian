@@ -3,12 +3,14 @@
 import asyncio
 from playwright.async_api import async_playwright
 URL = 'file:///home/claude/zkg-app/dist/index.html#pilot'
+OLD = 'file:///home/claude/zk-guardian/docs/index.html#pilot'
 async def page(b):
     ctx = await b.new_context(viewport={'width': 390, 'height': 844})
     pg = await ctx.new_page()
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.goto(URL); await pg.wait_for_selector('button[data-p="role-owner"]')
+    await pg.wait_for_selector('body[data-store]', state='attached')
     return pg, errs
 async def code(pg, sel): return await pg.input_value(sel)
 async def main():
@@ -51,10 +53,23 @@ async def main():
         await gs[0][0].screenshot(path='/tmp/pilot_guardian.png', full_page=True)
         # Reload the guardian page: the piece must survive (localStorage).
         await gs[1][0].reload(); await gs[1][0].click('button[data-p="role-guardian"]')
+        await gs[1][0].wait_for_timeout(800)
         survives = await gs[1][0].locator("text=Noah's wallet").count()
+        raw = await gs[1][0].evaluate("localStorage.getItem('zkg.pilot.guardian.v1')")
+        enc = raw.startswith('ZKGE1:') and 'Noah' not in raw
+        mode = await gs[1][0].evaluate('document.body.dataset.store')
+        # Migration: a guardian made with the old (plain-storage) build opens in
+        # the new build, keeps its piece, and is re-saved encrypted.
+        old = await (await b.new_context()).new_page()
+        await old.goto(OLD); await old.wait_for_selector('button[data-p="role-owner"]')
+        await old.click('button[data-p="role-guardian"]'); await old.fill('#gname', 'Legacy'); await old.click('button[data-p="g-create"]')
+        before = await old.evaluate("localStorage.getItem('zkg.pilot.guardian.v1')")
+        await old.goto(URL); await old.wait_for_selector('body[data-store]', state='attached'); await old.click('button[data-p="role-guardian"]')
+        after = await old.evaluate("localStorage.getItem('zkg.pilot.guardian.v1')")
+        migrated = before is not None and not before.startswith('ZKGE1:') and after.startswith('ZKGE1:') and await old.locator('text=Legacy').count() > 0
         w = await phone.evaluate('document.documentElement.scrollWidth')
         print('held', held, '| recovered:', 'Recovered' in txt, txt[-30:].strip(), '| addresses match:', got == addrs and len(got) == 3,
-              '| guardian survives reload:', survives > 0, '| phone width', w,
+              '| guardian survives reload:', survives > 0, '| stored encrypted:', enc, mode, '| plain migrated:', migrated, '| phone width', w,
               '| errors', oe + pe + sum([e for _, e in gs], []))
         await b.close()
 asyncio.run(main())

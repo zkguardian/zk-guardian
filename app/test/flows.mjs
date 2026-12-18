@@ -73,6 +73,10 @@ for (const a of E.ATTACKS) {
   check('unknown accounts get stable fake params that look real', Z.hex(f1.kdfSalt) === Z.hex(f2.kdfSalt) && f1.memKiB === params.memKiB && Z.hex(f1.kdfSalt) !== Z.hex(params.kdfSalt));
   let threw = false; try { Z.deriveAttestation('x y z', { ...params, ops: 1 }); } catch { threw = true; }
   check('cheap KDF parameters from a guardian are refused', threw);
+  const refuses = (p) => { try { E.identityFromPassphrase(p, params); return false; } catch { return true; } };
+  check('human-made passphrase is refused (generated only)', refuses('correct horse battery staple on mondays'));
+  check('5 listed words are refused', refuses('abandon ability able about above'));
+  check('a misspelled word is caught before any key derivation', refuses(L.identity.phrase.replace(/^\S+/, 'zzzz')));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
