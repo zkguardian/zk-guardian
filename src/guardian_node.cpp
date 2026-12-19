@@ -42,11 +42,13 @@ void write_frame(net::socket_t s, proto::MsgType type, std::vector<std::uint8_t>
 }
 
 proto::Frame round_trip(std::uint16_t port, proto::MsgType type, std::vector<std::uint8_t> payload,
-                        proto::MsgType expected, int timeout_ms) {
+                        proto::MsgType expected, int timeout_ms, const Bytes32* guardian_identity) {
     auto sock = net::connect_ipv4("127.0.0.1", port, timeout_ms);
+    const std::vector<std::uint8_t> request = payload;
     write_frame(sock.get(), type, std::move(payload));
     auto reply = read_frame(sock.get());
     if (reply.type != expected) throw proto::ProtocolError("unexpected reply message type");
+    reply.payload = proto::open_signed_reply(reply.type, request, reply.payload, guardian_identity);
     return reply;
 }
 
@@ -62,6 +64,14 @@ GuardianNode::GuardianNode(GuardianConfig config)
       registry_(std::make_shared<zk::NullifierRegistry>()),
       listen_socket_(from_sock(net::kInvalidSocket)) {
     ensure_sodium();
+    if (cfg_.identity_secret_key.size() == 0) {
+        cfg_.identity_secret_key = SecureBytes(crypto_sign_SECRETKEYBYTES);
+        crypto_sign_keypair(identity_pk_.data(), cfg_.identity_secret_key.data());
+    } else if (cfg_.identity_secret_key.size() != crypto_sign_SECRETKEYBYTES) {
+        throw std::invalid_argument("identity_secret_key must be a 64-byte Ed25519 secret key");
+    } else {
+        crypto_sign_ed25519_sk_to_pk(identity_pk_.data(), cfg_.identity_secret_key.data());
+    }
     if (cfg_.guardian_id.empty() || cfg_.account_id.empty()) {
         throw std::invalid_argument("guardian_id and account_id are required");
     }
@@ -181,6 +191,15 @@ void GuardianNode::accept_loop() {
     }
 }
 
+void GuardianNode::reply(std::uintptr_t raw_socket, proto::MsgType type, std::span<const std::uint8_t> request_payload,
+                         std::vector<std::uint8_t> payload) const {
+    const auto m = proto::reply_signing_message(type, request_payload, payload);
+    std::array<std::uint8_t, proto::kReplySigSize> sig{};
+    crypto_sign_detached(sig.data(), nullptr, m.data(), m.size(), cfg_.identity_secret_key.data());
+    payload.insert(payload.end(), sig.begin(), sig.end());
+    write_frame(to_sock(raw_socket), type, std::move(payload));
+}
+
 void GuardianNode::serve_connection(std::uintptr_t raw_socket, const std::string& source) {
     const net::socket_t s = to_sock(raw_socket);
     net::set_io_timeouts(s, cfg_.io_timeout_ms);
@@ -190,7 +209,7 @@ void GuardianNode::serve_connection(std::uintptr_t raw_socket, const std::string
             case proto::MsgType::ChallengeReq: {
                 const auto msg = proto::decode_challenge_request(req.payload);
                 if (!allow_challenge(cfg_.clock(), source)) return;  // rate limited: drop, no reply
-                write_frame(s, proto::MsgType::ChallengeResp, proto::encode(handle_challenge(msg)));
+                reply(raw_socket, proto::MsgType::ChallengeResp, req.payload, proto::encode(handle_challenge(msg)));
                 break;
             }
             case proto::MsgType::ShardRecoveryReq: {
@@ -200,13 +219,13 @@ void GuardianNode::serve_connection(std::uintptr_t raw_socket, const std::string
                 } catch (const proto::ProtocolError&) {
                     resp.error = proto::ErrorCode::BadRequest;
                 }
-                write_frame(s, proto::MsgType::ShardRecoveryResp, proto::encode(resp));
+                reply(raw_socket, proto::MsgType::ShardRecoveryResp, req.payload, proto::encode(resp));
                 break;
             }
             case proto::MsgType::ParamsReq: {
                 const auto msg = proto::decode_params_request(req.payload);
                 if (!allow_challenge(cfg_.clock(), source)) return;  // shares the challenge rate limit
-                write_frame(s, proto::MsgType::ParamsResp, proto::encode(handle_params(msg)));
+                reply(raw_socket, proto::MsgType::ParamsResp, req.payload, proto::encode(handle_params(msg)));
                 break;
             }
             case proto::MsgType::ClaimReq: {
@@ -216,7 +235,7 @@ void GuardianNode::serve_connection(std::uintptr_t raw_socket, const std::string
                 } catch (const proto::ProtocolError&) {
                     resp.error = proto::ErrorCode::BadRequest;
                 }
-                write_frame(s, proto::MsgType::ShardRecoveryResp, proto::encode(resp));
+                reply(raw_socket, proto::MsgType::ShardRecoveryResp, req.payload, proto::encode(resp));
                 break;
             }
             case proto::MsgType::CancelReq: {
@@ -226,7 +245,7 @@ void GuardianNode::serve_connection(std::uintptr_t raw_socket, const std::string
                 } catch (const proto::ProtocolError&) {
                     resp.cancelled = false;
                 }
-                write_frame(s, proto::MsgType::CancelResp, proto::encode(resp));
+                reply(raw_socket, proto::MsgType::CancelResp, req.payload, proto::encode(resp));
                 break;
             }
             default:
@@ -519,34 +538,34 @@ proto::CancelResponse GuardianNode::handle_cancel(const proto::CancelRequest& re
 namespace client {
 
 proto::ChallengeResponse request_challenge(std::uint16_t port, const proto::ChallengeRequest& req,
-                                           int timeout_ms) {
+                                           int timeout_ms, const Bytes32* guardian_identity) {
     const auto reply = round_trip(port, proto::MsgType::ChallengeReq, proto::encode(req),
-                                  proto::MsgType::ChallengeResp, timeout_ms);
+                                  proto::MsgType::ChallengeResp, timeout_ms, guardian_identity);
     return proto::decode_challenge_response(reply.payload);
 }
 
 proto::ShardRecoveryResponse request_shard(std::uint16_t port,
-                                           const proto::ShardRecoveryRequest& req, int timeout_ms) {
+                                           const proto::ShardRecoveryRequest& req, int timeout_ms, const Bytes32* guardian_identity) {
     const auto reply = round_trip(port, proto::MsgType::ShardRecoveryReq, proto::encode(req),
-                                  proto::MsgType::ShardRecoveryResp, timeout_ms);
+                                  proto::MsgType::ShardRecoveryResp, timeout_ms, guardian_identity);
     return proto::decode_shard_recovery_response(reply.payload);
 }
 
-proto::ShardRecoveryResponse claim_shard(std::uint16_t port, const proto::ClaimRequest& req, int timeout_ms) {
+proto::ShardRecoveryResponse claim_shard(std::uint16_t port, const proto::ClaimRequest& req, int timeout_ms, const Bytes32* guardian_identity) {
     const auto reply = round_trip(port, proto::MsgType::ClaimReq, proto::encode(req),
-                                  proto::MsgType::ShardRecoveryResp, timeout_ms);
+                                  proto::MsgType::ShardRecoveryResp, timeout_ms, guardian_identity);
     return proto::decode_shard_recovery_response(reply.payload);
 }
 
-proto::CancelResponse cancel_release(std::uint16_t port, const proto::CancelRequest& req, int timeout_ms) {
+proto::CancelResponse cancel_release(std::uint16_t port, const proto::CancelRequest& req, int timeout_ms, const Bytes32* guardian_identity) {
     const auto reply = round_trip(port, proto::MsgType::CancelReq, proto::encode(req),
-                                  proto::MsgType::CancelResp, timeout_ms);
+                                  proto::MsgType::CancelResp, timeout_ms, guardian_identity);
     return proto::decode_cancel_response(reply.payload);
 }
 
-proto::ParamsResponse request_params(std::uint16_t port, const proto::ParamsRequest& req, int timeout_ms) {
+proto::ParamsResponse request_params(std::uint16_t port, const proto::ParamsRequest& req, int timeout_ms, const Bytes32* guardian_identity) {
     const auto reply = round_trip(port, proto::MsgType::ParamsReq, proto::encode(req), proto::MsgType::ParamsResp,
-                                  timeout_ms);
+                                  timeout_ms, guardian_identity);
     return proto::decode_params_response(reply.payload);
 }
 

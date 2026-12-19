@@ -206,6 +206,49 @@ void test_durable_replay_record() {
     std::remove(path.c_str());
 }
 
+void test_signed_replies() {
+    std::cout << "Signed guardian replies\n";
+    std::int64_t now = 1'800'000'000;
+    Owner o;
+    const SecureBytes secret = SecureBytes::random(32);
+    auto shares = shamir::split(secret.view(), 3, 5);
+    node::GuardianNode g(make_cfg(o, shares[0], 1, &now));
+    g.start();
+    const Bytes32 pinned = g.identity_public_key();
+    check(!throws([&] { (void)node::client::request_challenge(g.port(), {kAccount}, 3000, &pinned); }),
+          "reply verifies against the pinned guardian key");
+    check(!throws([&] { (void)node::client::request_params(g.port(), {kAccount}, 3000, &pinned); }),
+          "params reply is signed too");
+    Bytes32 other{};
+    {
+        std::array<std::uint8_t, 64> sk{};
+        crypto_sign_keypair(other.data(), sk.data());
+    }
+    check(throws([&] { (void)node::client::request_challenge(g.port(), {kAccount}, 3000, &other); }),
+          "a reply is refused when the pinned key belongs to someone else (impostor guardian)");
+    g.stop();
+    // A signed reply cannot be replayed as the answer to a different request,
+    // or altered in transit.
+    std::array<std::uint8_t, 64> sk{};
+    Bytes32 pk{};
+    crypto_sign_keypair(pk.data(), sk.data());
+    const std::vector<std::uint8_t> req_a = {1, 2, 3}, req_b = {1, 2, 4}, inner = {9, 9, 9, 9};
+    const auto m = proto::reply_signing_message(proto::MsgType::ShardRecoveryResp, req_a, inner);
+    std::vector<std::uint8_t> signed_reply = inner;
+    signed_reply.resize(inner.size() + 64);
+    crypto_sign_detached(signed_reply.data() + inner.size(), nullptr, m.data(), m.size(), sk.data());
+    check(proto::open_signed_reply(proto::MsgType::ShardRecoveryResp, req_a, signed_reply, &pk) == inner,
+          "signed reply opens for the request it answers");
+    check(throws([&] { (void)proto::open_signed_reply(proto::MsgType::ShardRecoveryResp, req_b, signed_reply, &pk); }),
+          "the same reply replayed for another request is refused");
+    auto tampered = signed_reply;
+    tampered[0] ^= 1;
+    check(throws([&] { (void)proto::open_signed_reply(proto::MsgType::ShardRecoveryResp, req_a, tampered, &pk); }),
+          "an altered reply is refused");
+    check(throws([&] { (void)proto::open_signed_reply(proto::MsgType::ShardRecoveryResp, req_a, inner, &pk); }),
+          "an unsigned (too short) reply is refused");
+}
+
 void test_flood_resistance() {
     std::cout << "Flood resistance (per-source limits, protected owner challenge)\n";
     std::int64_t now = 1'800'000'000;
@@ -314,6 +357,7 @@ int main() {
     test_timelock_and_veto();
     test_pending_cap_and_wire();
     test_durable_replay_record();
+    test_signed_replies();
     test_flood_resistance();
     test_rate_limit_and_uniform_errors();
     test_bad_share_routed_around();

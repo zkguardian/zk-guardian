@@ -120,6 +120,10 @@ Each message is a frame: `u32 length || u8 type || payload`. The length covers t
 
 Error codes: 0 Ok · 1 BadRequest · 2 WrongGuardian · 3 UnknownAccount · 4 CommitmentMismatch · 5 UnknownChallenge · 6 MalformedProof · 7 InvalidProof · 8 NonceMismatch · 9 StaleTimestamp · 10 NullifierReplayed · 11 InternalError · 12 Pending · 13 TimeLocked · 14 Cancelled · 15 TooManyPending · 16 Denied · 17 RateLimited. Codes 2–4 are only sent when uniform errors are switched off for debugging. By default all three become 16, Denied.
 
+**Signed replies (v1.1).** Every reply payload is followed by a 64-byte Ed25519 signature from the guardian's identity key over `"zk-guardian:reply:v1" || reply type (1 byte) || BLAKE2b-256(request payload) || reply payload`. The owner pins each guardian's identity public key at enrollment; the client then refuses a reply that is unsigned, altered, signed by another key, or recorded from a different request (the request hash binds it). Integrity of a released share was already guaranteed by the commitment check; signing adds authentication of every status (Denied, TimeLocked, Pending) so a man-in-the-middle cannot fake one to stall a recovery.
+
+Challenge rate limits: 120 per 60 s in total and 20 per 60 s per source address; open challenges for the enrolled account are evicted last (see THREAT_MODEL).
+
 ### 6.3 Guardian rules, in order
 
 On **ParamsReq**: if the challenge rate limit allows it, reply with the enrolled account's parameters. For any other account, reply with stable fake parameters, `BLAKE2b-384(key = per-guardian random key, account_id)`, split into `kdf_salt` and `σ` with the default costs, so the answer does not reveal whether an account is enrolled.

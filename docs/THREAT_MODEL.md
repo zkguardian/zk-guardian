@@ -138,3 +138,7 @@ The three gaps that most change the threat picture are guardian authentication, 
 - Open challenges for the enrolled account are evicted last (up to 16 kept), so a flood of requests for other account ids cannot push out the real owner's challenge before the proof arrives. Responses are identical for every account id, and a missing nonce and a bad proof both return the same uniform Denied, so this reveals nothing about enrollment.
 - Not solved yet: an attacker with many addresses, or one who knows the account id and floods it directly. The planned fix is proof-of-work on challenge requests above a load threshold; it needs a wire-format change (protocol v2).
 
+## Signed guardian replies (December 2026)
+
+Every guardian reply is signed with the guardian's Ed25519 identity key and bound to the request it answers (SPEC 6.2). With the identity key pinned at enrollment, a network attacker can no longer fake a Denied, TimeLocked or Pending status or replay an old reply. Residual: a client that does not pin the key (first contact, tests) only strips the signature; a compromised guardian can still sign false statuses about itself, which the 3-of-5 threshold tolerates.
+

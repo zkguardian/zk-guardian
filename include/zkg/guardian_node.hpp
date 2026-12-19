@@ -80,6 +80,11 @@ struct GuardianConfig {
     // PARAMS_REQ. Unknown accounts (or none set) get stable fake values derived
     // from a per-guardian random key, so the answer reveals nothing.
     std::optional<proto::ParamsResponse> identity_params;
+
+    // Guardian identity key (Ed25519, 64-byte libsodium secret key) that signs
+    // every reply. The owner pins the public half at enrollment. Generated at
+    // start-up if empty (fine for tests; a real guardian keeps it).
+    SecureBytes identity_secret_key;
 };
 
 class GuardianNode {
@@ -99,6 +104,7 @@ public:
     [[nodiscard]] const zk::NullifierRegistry& registry() const noexcept { return *registry_; }
     [[nodiscard]] std::size_t pending_challenges() const;
     [[nodiscard]] std::size_t requests_served() const noexcept { return served_.load(); }
+    [[nodiscard]] const Bytes32& identity_public_key() const noexcept { return identity_pk_; }
 
     // Message handlers (public so they can be unit-tested without sockets).
     proto::ChallengeResponse handle_challenge(const proto::ChallengeRequest& req);
@@ -148,26 +154,31 @@ private:
     std::atomic<bool> stopping_{false};
     std::atomic<std::size_t> served_{0};
     std::thread thread_;
+    Bytes32 identity_pk_{};
+    void reply(std::uintptr_t raw_socket, proto::MsgType type, std::span<const std::uint8_t> request_payload,
+               std::vector<std::uint8_t> payload) const;
 };
 
 // --- client side ------------------------------------------------------------
+// Pass the guardian's pinned identity key to reject unsigned or forged replies.
+// With nullptr the signature is stripped but not checked (tests, first contact).
 namespace client {
 
 proto::ChallengeResponse request_challenge(std::uint16_t port, const proto::ChallengeRequest& req,
-                                           int timeout_ms = 3000);
+                                           int timeout_ms = 3000, const Bytes32* guardian_identity = nullptr);
 
 proto::ShardRecoveryResponse request_shard(std::uint16_t port,
                                            const proto::ShardRecoveryRequest& req,
-                                           int timeout_ms = 3000);
+                                           int timeout_ms = 3000, const Bytes32* guardian_identity = nullptr);
 
 proto::ShardRecoveryResponse claim_shard(std::uint16_t port, const proto::ClaimRequest& req,
-                                         int timeout_ms = 3000);
+                                         int timeout_ms = 3000, const Bytes32* guardian_identity = nullptr);
 
 proto::CancelResponse cancel_release(std::uint16_t port, const proto::CancelRequest& req,
-                                     int timeout_ms = 3000);
+                                     int timeout_ms = 3000, const Bytes32* guardian_identity = nullptr);
 
 proto::ParamsResponse request_params(std::uint16_t port, const proto::ParamsRequest& req,
-                                     int timeout_ms = 3000);
+                                     int timeout_ms = 3000, const Bytes32* guardian_identity = nullptr);
 
 // Sends arbitrary bytes and returns the reply frame, or std::nullopt if the
 // guardian closed the connection without replying (used by hardening tests).
