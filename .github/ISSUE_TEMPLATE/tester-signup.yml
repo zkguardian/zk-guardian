@@ -1,0 +1,50 @@
+name: Become a tester (test networks only)
+description: Join the ZK-Guardian test pilot. No real money is ever involved.
+title: "Tester signup: "
+labels: ["tester"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping test ZK-Guardian. This is a **prototype on test networks only** (no real bitcoin), **not audited**, and not financial advice.
+        Please do **not** post anything private here: no real seed phrases, passphrases, names you don't want public, phone numbers or addresses. A nickname is fine.
+  - type: dropdown
+    id: role
+    attributes:
+      label: How would you like to help?
+      options:
+        - Owner (set up a test wallet and invite guardians)
+        - Guardian (hold a test piece for someone)
+        - Either
+    validations:
+      required: true
+  - type: dropdown
+    id: phone
+    attributes:
+      label: Your phone
+      options:
+        - iPhone (Safari)
+        - Android (Chrome)
+        - Both / other
+    validations:
+      required: true
+  - type: dropdown
+    id: experience
+    attributes:
+      label: Bitcoin experience
+      options:
+        - New to Bitcoin
+        - I use a wallet
+        - Developer / security background
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else? (optional)
+      description: What you'd like to test, or what worries you about wallet recovery.
+  - type: checkboxes
+    id: ack
+    attributes:
+      label: Please confirm
+      options:
+        - label: I understand this uses test networks only and I will never enter a real seed phrase.
+          required: true

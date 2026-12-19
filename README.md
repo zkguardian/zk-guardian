@@ -1,5 +1,18 @@
 # ZK-Guardian (prototype v0.9)
 
+> **Your friends can help you recover your Bitcoin, but they can never take it.**
+
+**Why it's different.** We haven't found another project that combines all four:
+1. **Guardians release only to the real owner.** With plain split backups (SLIP-39 and similar), anyone who gathers 3 pieces gets the wallet. Here the owner must prove it's them with a zero-knowledge proof from their 6-word passphrase before any guardian releases anything; guardians learn nothing.
+2. **No company in the middle.** No custodian, no ID check, no server.
+3. **A 72-hour "that's not me" button.** The owner's other devices can cancel a recovery they didn't start.
+4. **Works with any normal Bitcoin wallet.** It recovers a standard BIP-39 phrase, so no wallet has to adopt anything.
+
+Same honest limit as any 3-of-5 scheme: 3 colluding guardians can rebuild the secret. Prototype, test networks only, not audited.
+
+**Want to help test?** [Sign up as a tester](https://github.com/zkguardian/zk-guardian/issues/new?template=tester-signup.yml) (test networks only, a nickname is fine).
+
+
 Private, server-less recovery for crypto wallets. One standard **24-word
 BIP-39 secret** is split 3-of-5 across independent guardians. An honest
 guardian releases its encrypted shard only after a **zero-knowledge proof**
