@@ -150,21 +150,38 @@ std::size_t GuardianNode::pending_challenges() const {
     return challenges_.size();
 }
 
+namespace {
+// Rate-limit key for a peer: its IP address (port ignored). Empty if unknown.
+std::string source_key(const sockaddr_storage& peer) {
+    char buf[64] = {};
+    if (peer.ss_family == AF_INET) {
+        const auto* a = reinterpret_cast<const sockaddr_in*>(&peer);
+        if (::inet_ntop(AF_INET, &a->sin_addr, buf, sizeof buf) != nullptr) return buf;
+    } else if (peer.ss_family == AF_INET6) {
+        const auto* a = reinterpret_cast<const sockaddr_in6*>(&peer);
+        if (::inet_ntop(AF_INET6, &a->sin6_addr, buf, sizeof buf) != nullptr) return buf;
+    }
+    return {};
+}
+}  // namespace
+
 void GuardianNode::accept_loop() {
     const net::socket_t listener = to_sock(listen_socket_);
     while (!stopping_) {
-        net::socket_t c = ::accept(listener, nullptr, nullptr);
+        sockaddr_storage peer{};
+        socklen_t peer_len = sizeof peer;
+        net::socket_t c = ::accept(listener, reinterpret_cast<sockaddr*>(&peer), &peer_len);
         if (c == net::kInvalidSocket) {
             if (stopping_) break;
             continue;
         }
         net::Socket conn(c);
         if (stopping_) break;
-        serve_connection(from_sock(conn.get()));
+        serve_connection(from_sock(conn.get()), source_key(peer));
     }
 }
 
-void GuardianNode::serve_connection(std::uintptr_t raw_socket) {
+void GuardianNode::serve_connection(std::uintptr_t raw_socket, const std::string& source) {
     const net::socket_t s = to_sock(raw_socket);
     net::set_io_timeouts(s, cfg_.io_timeout_ms);
     try {
@@ -172,7 +189,7 @@ void GuardianNode::serve_connection(std::uintptr_t raw_socket) {
         switch (req.type) {
             case proto::MsgType::ChallengeReq: {
                 const auto msg = proto::decode_challenge_request(req.payload);
-                if (!allow_challenge(cfg_.clock())) return;  // rate limited: drop, no reply
+                if (!allow_challenge(cfg_.clock(), source)) return;  // rate limited: drop, no reply
                 write_frame(s, proto::MsgType::ChallengeResp, proto::encode(handle_challenge(msg)));
                 break;
             }
@@ -188,7 +205,7 @@ void GuardianNode::serve_connection(std::uintptr_t raw_socket) {
             }
             case proto::MsgType::ParamsReq: {
                 const auto msg = proto::decode_params_request(req.payload);
-                if (!allow_challenge(cfg_.clock())) return;  // shares the challenge rate limit
+                if (!allow_challenge(cfg_.clock(), source)) return;  // shares the challenge rate limit
                 write_frame(s, proto::MsgType::ParamsResp, proto::encode(handle_params(msg)));
                 break;
             }
@@ -223,27 +240,43 @@ void GuardianNode::serve_connection(std::uintptr_t raw_socket) {
     }
 }
 
-proto::ChallengeResponse GuardianNode::handle_challenge(const proto::ChallengeRequest& /*req*/) {
+proto::ChallengeResponse GuardianNode::handle_challenge(const proto::ChallengeRequest& req) {
     // Challenges are issued for any account id, so a probe cannot learn which
-    // accounts this guardian protects.
+    // accounts this guardian protects. The response is identical either way;
+    // only the eviction order below differs, which a caller cannot observe
+    // (a missing nonce and a bad proof both get the same uniform Denied).
     const std::int64_t now = cfg_.clock();
     proto::ChallengeResponse resp;
     randombytes_buf(resp.nonce.data(), resp.nonce.size());
     resp.timestamp_unix = now;
+    const bool prot = !cfg_.account_id.empty() && req.account_id == cfg_.account_id && cfg_.max_protected_challenges > 0;
 
     std::lock_guard<std::mutex> lock(challenges_mu_);
+    std::size_t protected_count = 0;
     for (auto it = challenges_.begin(); it != challenges_.end();) {
-        it = (now - it->second > cfg_.challenge_ttl_sec) ? challenges_.erase(it) : std::next(it);
-    }
-    if (challenges_.size() >= cfg_.max_pending_challenges) {
-        // Bounded memory: evict the oldest outstanding challenge.
-        auto oldest = challenges_.begin();
-        for (auto it = challenges_.begin(); it != challenges_.end(); ++it) {
-            if (it->second < oldest->second) oldest = it;
+        if (now - it->second.issued_at > cfg_.challenge_ttl_sec) {
+            it = challenges_.erase(it);
+        } else {
+            protected_count += it->second.protected_ ? 1U : 0U;
+            ++it;
         }
-        challenges_.erase(oldest);
     }
-    challenges_.emplace(resp.nonce, now);
+    auto evict_oldest = [&](bool want_protected) {
+        auto victim = challenges_.end();
+        for (auto it = challenges_.begin(); it != challenges_.end(); ++it) {
+            if (it->second.protected_ != want_protected) continue;
+            if (victim == challenges_.end() || it->second.issued_at < victim->second.issued_at) victim = it;
+        }
+        if (victim == challenges_.end()) return false;
+        challenges_.erase(victim);
+        return true;
+    };
+    if (prot && protected_count >= cfg_.max_protected_challenges) evict_oldest(true);
+    if (challenges_.size() >= cfg_.max_pending_challenges) {
+        // Bounded memory: evict the oldest unprotected challenge first.
+        if (!evict_oldest(false)) evict_oldest(true);
+    }
+    challenges_.emplace(resp.nonce, OpenChallenge{now, prot});
     return resp;
 }
 
@@ -251,7 +284,7 @@ std::optional<Bytes32> GuardianNode::consume_challenge(const Bytes32& nonce, std
     std::lock_guard<std::mutex> lock(challenges_mu_);
     auto it = challenges_.find(nonce);
     if (it == challenges_.end()) return std::nullopt;
-    const std::int64_t issued = it->second;
+    const std::int64_t issued = it->second.issued_at;
     challenges_.erase(it);  // single use, even if the proof later fails
     if (now - issued > cfg_.challenge_ttl_sec) return std::nullopt;
     return nonce;
@@ -261,11 +294,31 @@ proto::ErrorCode GuardianNode::deny(proto::ErrorCode specific) const {
     return cfg_.uniform_errors ? proto::ErrorCode::Denied : specific;
 }
 
-bool GuardianNode::allow_challenge(std::int64_t now) {
+bool GuardianNode::allow_challenge(std::int64_t now, const std::string& source) {
     std::lock_guard<std::mutex> lock(rate_mu_);
-    std::erase_if(recent_challenges_, [&](std::int64_t t) { return now - t >= cfg_.rate_window_sec; });
+    const auto expired = [&](std::int64_t t) { return now - t >= cfg_.rate_window_sec; };
+    std::erase_if(recent_challenges_, expired);
+    std::vector<std::int64_t>* bucket = nullptr;
+    if (cfg_.max_challenges_per_source_window > 0 && !source.empty()) {
+        for (auto it = recent_by_source_.begin(); it != recent_by_source_.end();) {
+            std::erase_if(it->second, expired);
+            it = it->second.empty() ? recent_by_source_.erase(it) : std::next(it);
+        }
+        auto found = recent_by_source_.find(source);
+        if (found == recent_by_source_.end() && recent_by_source_.size() >= cfg_.max_tracked_sources) {
+            // Table full: drop the source whose newest request is oldest.
+            auto stalest = recent_by_source_.begin();
+            for (auto it = recent_by_source_.begin(); it != recent_by_source_.end(); ++it) {
+                if (it->second.back() < stalest->second.back()) stalest = it;
+            }
+            recent_by_source_.erase(stalest);
+        }
+        bucket = &recent_by_source_[source];
+        if (bucket->size() >= cfg_.max_challenges_per_source_window) return false;
+    }
     if (recent_challenges_.size() >= cfg_.max_challenges_per_window) return false;
     recent_challenges_.push_back(now);
+    if (bucket != nullptr) bucket->push_back(now);
     return true;
 }
 

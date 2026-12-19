@@ -132,3 +132,9 @@ The three gaps that most change the threat picture are guardian authentication, 
 - **Signed guardian codes in the pilot.** CHAL and SHARE codes are signed by a per-guardian Ed25519 key that the owner pins and binds into the account id (SPEC 6.5). A phishing CHAL from someone who is not a guardian is refused, and a forged or tampered SHARE is refused and attributed. A compromised guardian can still sign its own codes; that is covered by the 3-of-5 threshold and the commitment check.
 - **Offline guessing from codes, disclosed.** A CHAL code lets its holder test passphrase guesses offline. This was already true of the v0.8 account id. Generated 66-bit passphrases plus Argon2id make it impractical; this is why person-chosen passphrases were removed.
 
+## Flood resistance (December 2026)
+
+- Each network address has its own challenge budget (default 20 per 60 s) inside the global one (120 per 60 s), so one flooder cannot use up everyone's budget.
+- Open challenges for the enrolled account are evicted last (up to 16 kept), so a flood of requests for other account ids cannot push out the real owner's challenge before the proof arrives. Responses are identical for every account id, and a missing nonce and a bad proof both return the same uniform Denied, so this reveals nothing about enrollment.
+- Not solved yet: an attacker with many addresses, or one who knows the account id and floods it directly. The planned fix is proof-of-work on challenge requests above a load threshold; it needs a wire-format change (protocol v2).
+

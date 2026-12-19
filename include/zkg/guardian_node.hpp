@@ -59,9 +59,18 @@ struct GuardianConfig {
     // reloaded on start, so a restart does not reset replay protection.
     std::string spent_store_path;
 
-    // Challenge rate limit (all callers together): at most this many per window.
+    // Challenge rate limits. Global: all callers together. Per source: each
+    // network address on its own, so one flooder cannot use up the global budget
+    // (0 disables it). Addresses tracked at once are capped.
     std::size_t max_challenges_per_window = 120;
+    std::size_t max_challenges_per_source_window = 20;
+    std::size_t max_tracked_sources = 4096;
     std::int64_t rate_window_sec = 60;
+
+    // Open challenges for the enrolled account are evicted last, so a flood of
+    // challenge requests for other account ids cannot push out the real owner's
+    // challenge before the proof arrives. At most this many are kept protected.
+    std::size_t max_protected_challenges = 16;
 
     // One uniform `Denied` for every failure before a proof is checked, so a
     // probe cannot learn whether an account or commitment is enrolled here.
@@ -99,11 +108,11 @@ public:
     proto::ParamsResponse handle_params(const proto::ParamsRequest& req) const;
     [[nodiscard]] std::size_t pending_releases() const;
     // False when the challenge rate limit is hit (the connection is then dropped).
-    bool allow_challenge(std::int64_t now);
+    bool allow_challenge(std::int64_t now, const std::string& source = {});
 
 private:
     void accept_loop();
-    void serve_connection(std::uintptr_t raw_socket);
+    void serve_connection(std::uintptr_t raw_socket, const std::string& source = {});
     std::optional<Bytes32> consume_challenge(const Bytes32& nonce, std::int64_t now);
     proto::ShardRecoveryResponse release_to(const Bytes32& requester_kx_public_key);
     bool spend(const Bytes32& nullifier);  // registry + durable store
@@ -120,13 +129,18 @@ private:
     std::array<std::uint8_t, 32> fake_params_key_{};
     std::mutex rate_mu_;
     std::vector<std::int64_t> recent_challenges_;
+    std::map<std::string, std::vector<std::int64_t>> recent_by_source_;
 
     GuardianConfig cfg_;
     std::shared_ptr<zk::NullifierRegistry> registry_;
     std::unique_ptr<zk::IZKVerifier> verifier_;
 
     mutable std::mutex challenges_mu_;
-    std::map<Bytes32, std::int64_t> challenges_;  // nonce -> issued_at
+    struct OpenChallenge {
+        std::int64_t issued_at = 0;
+        bool protected_ = false;  // for the enrolled account
+    };
+    std::map<Bytes32, OpenChallenge> challenges_;  // nonce -> issue info
 
     std::uintptr_t listen_socket_;
     std::uint16_t port_ = 0;

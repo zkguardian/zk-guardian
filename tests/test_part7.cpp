@@ -206,6 +206,41 @@ void test_durable_replay_record() {
     std::remove(path.c_str());
 }
 
+void test_flood_resistance() {
+    std::cout << "Flood resistance (per-source limits, protected owner challenge)\n";
+    std::int64_t now = 1'800'000'000;
+    Owner o;
+    const SecureBytes secret = SecureBytes::random(32);
+    auto shares = shamir::split(secret.view(), 3, 5);
+    {
+        auto cfg = make_cfg(o, shares[0], 1, &now);
+        cfg.max_challenges_per_window = 100;
+        cfg.max_challenges_per_source_window = 5;
+        node::GuardianNode g(std::move(cfg));
+        int flooder = 0;
+        for (int i = 0; i < 50; ++i) flooder += g.allow_challenge(now, "203.0.113.9") ? 1 : 0;
+        check(flooder == 5, "one address gets only its own 5 challenges per window");
+        check(g.allow_challenge(now, "198.51.100.7"), "another address is still served during the flood");
+    }
+    {
+        auto cfg = make_cfg(o, shares[1], 2, &now);
+        cfg.max_pending_challenges = 64;
+        node::GuardianNode g(std::move(cfg));
+        Device phone;
+        // The owner asks for a challenge, then an attacker floods with other account ids.
+        const auto ch = g.handle_challenge({kAccount});
+        for (int i = 0; i < 5000; ++i) (void)g.handle_challenge({"acct-junk-" + std::to_string(i)});
+        check(g.pending_challenges() <= 64, "open challenges stay bounded during the flood");
+        proto::ShardRecoveryRequest req;
+        req.account_id = kAccount;
+        req.guardian_id = g.guardian_id();
+        req.requester_kx_public_key = phone.pk;
+        req.proof = zk::dleq::make_proof(fixed32(o.att), fixed32(o.salt), zk::recovery_domain(kAccount, kEpoch), ch.nonce,
+                                         now, phone.pk);
+        check(g.handle_recovery(req).error == proto::ErrorCode::Ok, "the owner's challenge survives a 5,000-request flood");
+    }
+}
+
 void test_rate_limit_and_uniform_errors() {
     std::cout << "Rate limit and uniform errors\n";
     std::int64_t now = 1'800'000'000;
@@ -279,6 +314,7 @@ int main() {
     test_timelock_and_veto();
     test_pending_cap_and_wire();
     test_durable_replay_record();
+    test_flood_resistance();
     test_rate_limit_and_uniform_errors();
     test_bad_share_routed_around();
     std::cout << '\n' << (g_checks - g_failures) << '/' << g_checks << " checks passed\n";
