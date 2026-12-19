@@ -288,6 +288,13 @@ const LS = { guardian: 'zkg.pilot.guardian.v1', owner: 'zkg.pilot.owner.v1', pho
 // The code rides in the #fragment, which browsers never send to the web server, and
 // the address bar is cleaned right after opening so it doesn't sit in history.
 const BASE = () => location.href.split('#')[0];
+
+// ---- install as an app (home screen). Android/desktop Chrome give a prompt; iPhone needs Share > Add to Home Screen.
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (st.mode === 'pilot') render(); });
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
+const installBtn = () => (standalone() || (!installEvt && !isIOS()) ? '' : '<button data-install="1">Install the app</button>');
 const linkFor = (code) => `${BASE()}#pilot/code/${code}`;
 const GUARDIAN_LINK = () => `${BASE()}#pilot/guardian`;
 async function shareLink(url, text) {
@@ -319,7 +326,7 @@ function openFromHash() {
 }
 const load = (k) => { try { const v = S.get(LS[k]); return v ? P.unpack(v) : null; } catch { return null; } };
 const save = (k, v) => { try { S.set(LS[k], v ? P.pack(v) : null); return true; } catch { return false; } };
-const pst = { role: null, out: {}, err: '', setup: null, prefill: {}, note: '' };
+const pst = { role: null, out: {}, err: '', setup: null, prefill: {}, note: '', install: '' };
 const nowSec = () => Math.floor(Date.now() / 1000);
 const when = (t) => new Date(t * 1000).toLocaleString();
 const codeBox = (label, code, id) => `<div class="codebox"><b>${esc(label)}</b><textarea class="code" readonly id="${id}">${esc(code)}</textarea>
@@ -338,7 +345,7 @@ function pilotView() {
       <button data-p="role-guardian" ${pst.role === 'guardian' ? 'class="go"' : ''}>I'm a guardian<small>Hold one sealed piece for someone</small></button>
       <button data-p="role-phone" ${pst.role === 'phone' ? 'class="go"' : ''}>I'm recovering<small>Lost everything? Get your wallet back</small></button>
     </div>
-    <div class="acts"><button data-p="exit">Back to the demo</button></div>${pst.note ? `<div class="result">${esc(pst.note)}</div>` : ''}</div>`;
+    <div class="acts"><button data-p="exit">Back to the demo</button>${installBtn()}</div>${pst.install ? `<div class="note">${pst.install}</div>` : ''}${pst.note ? `<div class="result">${esc(pst.note)}</div>` : ''}</div>`;
   const body = pst.role === 'owner' ? ownerView() : pst.role === 'guardian' ? guardianView() : pst.role === 'phone' ? phoneView() : '';
   return head + body;
 }
@@ -460,6 +467,11 @@ document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('button'); if (!b || b.disabled) return;
   if (b.id === 'pilotbtn') { st.mode = 'pilot'; render(); window.scrollTo(0, 0); return; }
   if (b.dataset.qr) { const q = $(b.dataset.qr + '-qr'); q.hidden = !q.hidden; b.textContent = q.hidden ? 'Show QR' : 'Hide QR'; return; }
+  if (b.dataset.install) {
+    if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); installEvt = null; pst.install = r?.outcome === 'accepted' ? 'Installed. Open ZK-Guardian from your home screen.' : ''; }
+    else pst.install = 'On iPhone: tap the Share button in Safari, then <b>Add to Home Screen</b>. ZK-Guardian then opens like an app, works offline, and keeps its data on this phone.';
+    render(); return;
+  }
   if (b.dataset.share) { const code = $(b.dataset.share).value; const m = await shareLink(linkFor(code), 'ZK-Guardian code (test pilot, not real money). Tap to open it:'); if (m) setStatus(m); return; }
   if (b.dataset.sharelink === 'guardian') { const m = await shareLink(GUARDIAN_LINK(), "I'm testing ZK-Guardian, a Bitcoin wallet recovery prototype (test networks only, not real money). Would you be one of my 5 guardians? Open this link, make your guardian key, then tap Send as link to send me your join code."); if (m) setStatus(m); return; }
   if (b.dataset.scan) { const t = $(b.dataset.scan); Q.scan((code) => { t.value = code; t.dispatchEvent(new Event('input', { bubbles: true })); setStatus('Code scanned. Check it, then press the button below it.'); }, (m) => { pst.err = m; render(); }); return; }

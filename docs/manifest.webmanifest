@@ -1,8 +1,8 @@
 {
  "name": "ZK-Guardian",
  "short_name": "ZK-Guardian",
- "description": "Server-less crypto wallet recovery demo: 3-of-5 guardians and a zero-knowledge proof. Test keys only.",
- "start_url": "./",
+ "description": "ZK-Guardian: recover a Bitcoin wallet with 5 people you trust and a 6-word passphrase. No server. Prototype on test networks only, not audited.",
+ "start_url": "./#pilot",
  "scope": "./",
  "display": "standalone",
  "background_color": "#0a0f1a",
@@ -18,6 +18,26 @@
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any maskable"
+  }
+ ],
+ "id": "./#pilot",
+ "categories": [
+  "finance",
+  "security",
+  "utilities"
+ ],
+ "shortcuts": [
+  {
+   "name": "I'm a guardian",
+   "url": "./#pilot/guardian"
+  },
+  {
+   "name": "I'm recovering",
+   "url": "./#pilot/phone"
+  },
+  {
+   "name": "Set up a wallet",
+   "url": "./#pilot/owner"
   }
  ]
 }
