@@ -282,16 +282,50 @@ function act(fn) { if (st.busy) return; try { fn(); } catch (e) { log('Error', e
 // Each device keeps its own role's data in this browser, encrypted at rest
 // (store.js: AES-256-GCM, non-extractable key in IndexedDB). Codes move between
 // phones by copy-paste through any messenger. No server.
-const LS = { guardian: 'zkg.pilot.guardian.v1', owner: 'zkg.pilot.owner.v1', phone: 'zkg.pilot.phone.v1' };
+const LS = { guardian: 'zkg.pilot.guardian.v1', owner: 'zkg.pilot.owner.v1', phone: 'zkg.pilot.phone.v1', draft: 'zkg.pilot.draft.v1' };
+
+// ---- links: any code can travel as a link that opens the right screen and fills it in.
+// The code rides in the #fragment, which browsers never send to the web server, and
+// the address bar is cleaned right after opening so it doesn't sit in history.
+const BASE = () => location.href.split('#')[0];
+const linkFor = (code) => `${BASE()}#pilot/code/${code}`;
+const GUARDIAN_LINK = () => `${BASE()}#pilot/guardian`;
+async function shareLink(url, text) {
+  try { if (navigator.share) { await navigator.share({ text, url }); return 'Shared.'; } } catch (e) { if (e?.name === 'AbortError') return ''; }
+  try { await navigator.clipboard.writeText(url); return 'Link copied. Paste it into a text, WhatsApp, Signal or email.'; } catch { return 'Copy this link: ' + url; }
+}
+const ROUTE = { JOIN: ['owner', null], INVITE: ['guardian', 'inv'], CHAL: ['phone', 'chal'], PROOF: ['guardian', 'proof'], SHARE: ['phone', 'share'], CANCEL: ['guardian', 'cancel'] };
+function openFromHash() {
+  const h = decodeURIComponent(location.hash || '');
+  if (!h.startsWith('#pilot')) return;
+  st.mode = 'pilot';
+  const role = /^#pilot\/(owner|guardian|phone)$/.exec(h);
+  if (role) pst.role = role[1];
+  const m = /^#pilot\/code\/(ZKG1-([A-Z]+)-[A-Za-z0-9_-]+)$/.exec(h);
+  if (m && ROUTE[m[2]]) {
+    const [r, box] = ROUTE[m[2]];
+    pst.role = r;
+    if (m[2] === 'JOIN') {
+      const d = load('draft') || { joins: [] };
+      if (!d.joins.includes(m[1])) { const i = d.joins.findIndex((x) => !x); i >= 0 ? (d.joins[i] = m[1]) : d.joins.length < 5 && d.joins.push(m[1]); }
+      save('draft', d);
+      pst.note = `Guardian code added (${d.joins.filter(Boolean).length} of 5).`;
+    } else {
+      pst.prefill[box] = m[1];
+      pst.note = 'Code filled in from the link. Check it, then press the button under it.';
+    }
+  }
+  history.replaceState(null, '', BASE() + '#pilot');
+}
 const load = (k) => { try { const v = S.get(LS[k]); return v ? P.unpack(v) : null; } catch { return null; } };
 const save = (k, v) => { try { S.set(LS[k], v ? P.pack(v) : null); return true; } catch { return false; } };
-const pst = { role: null, out: {}, err: '', setup: null };
+const pst = { role: null, out: {}, err: '', setup: null, prefill: {}, note: '' };
 const nowSec = () => Math.floor(Date.now() / 1000);
 const when = (t) => new Date(t * 1000).toLocaleString();
 const codeBox = (label, code, id) => `<div class="codebox"><b>${esc(label)}</b><textarea class="code" readonly id="${id}">${esc(code)}</textarea>
-  <div class="acts"><button data-copy="${id}">Copy</button><button data-qr="${id}">Show QR</button><small class="dim">Send it by text, WhatsApp, Signal or email, or let the other phone scan the QR. It contains nothing secret.</small></div>
+  <div class="acts"><button class="go" data-share="${id}">Send as link</button><button data-qr="${id}">Show QR</button><button data-copy="${id}">Copy</button><small class="dim">Send it by text, WhatsApp, Signal or email; tapping the link opens the right screen. Or let the other phone scan the QR. It contains nothing secret.</small></div>
   <div class="qr" id="${id}-qr" hidden>${Q.qrSvg(code)}</div></div>`;
-const pasteBox = (id, label, btn, act) => `<div class="codebox"><b>${esc(label)}</b><textarea class="code" id="${id}" placeholder="Paste the ZKG1-… code here, or scan it"></textarea>
+const pasteBox = (id, label, btn, act) => `<div class="codebox"><b>${esc(label)}</b><textarea class="code" id="${id}" placeholder="Paste the ZKG1-… code here, or scan it">${esc(pst.prefill[id] || '')}</textarea>
   <div class="acts"><button data-scan="${id}">Scan QR</button><button class="go" data-p="${act}">${esc(btn)}</button></div></div>`;
 const errLine = () => (pst.err ? `<div class="err">${esc(pst.err)}</div>` : '');
 
@@ -304,7 +338,7 @@ function pilotView() {
       <button data-p="role-guardian" ${pst.role === 'guardian' ? 'class="go"' : ''}>I'm a guardian<small>Hold one sealed piece for someone</small></button>
       <button data-p="role-phone" ${pst.role === 'phone' ? 'class="go"' : ''}>I'm recovering<small>Lost everything? Get your wallet back</small></button>
     </div>
-    <div class="acts"><button data-p="exit">Back to the demo</button></div></div>`;
+    <div class="acts"><button data-p="exit">Back to the demo</button></div>${pst.note ? `<div class="result">${esc(pst.note)}</div>` : ''}</div>`;
   const body = pst.role === 'owner' ? ownerView() : pst.role === 'guardian' ? guardianView() : pst.role === 'phone' ? phoneView() : '';
   return head + body;
 }
@@ -321,12 +355,17 @@ function ownerView() {
       <div class="note">Each invite opens only on that guardian's phone. Your wallet secret has been wiped from this page; this phone keeps only the public addresses and your cancel key.</div>
       <div class="acts"><button class="go" data-p="owner-finish">I've written the passphrase down and sent all 5</button></div></div>`;
   }
+  const draft = load('draft') || { joins: [] };
   return `<div class="panel"><h2>Set up a wallet with 5 guardians</h2>
-    <ol><li>Ask 5 people to open this page on their own phone, tap <b>I'm a guardian</b>, and send you their join code.</li>
-    <li>Paste the 5 join codes below and create the wallet.</li><li>Send each guardian their invite code.</li></ol>
+    <p>You need 5 people you trust, each with their own phone. Nothing goes through a server: the app gives you links to send in your normal messaging app.</p>
+    <ol><li><b>Invite them.</b> Send each person the guardian link. It opens this page on their phone, ready to make a guardian key.
+      <div class="acts"><button class="go" data-sharelink="guardian">Send the guardian link</button></div></li>
+    <li><b>Collect their join links.</b> Each guardian taps <b>Send as link</b> and sends it back. When you tap a join link on this phone, it lands in the next empty box below. Pasting or scanning works too.</li>
+    <li><b>Create the wallet</b>, then send each guardian their invite link.</li></ol>
+    <div class="note">Just trying it alone? The solo demo runs 5 pretend guardians on one screen. To test the real flow on one computer, open each guardian in a different browser or browser profile (each one keeps its own storage).<div class="acts"><button data-p="exit">Open the solo demo</button></div></div>
     <div class="acts"><input id="olabel" placeholder="Your first name (guardians see it)" value="${esc(rec?.ownerLabel || '')}">
     <label><input type="checkbox" id="odelay" checked> 72-hour safety delay</label></div>
-    ${[0, 1, 2, 3, 4].map((i) => `<textarea class="code" id="join${i}" placeholder="Join code from guardian ${i + 1}" style="margin-top:8px"></textarea>`).join('')}
+    ${[0, 1, 2, 3, 4].map((i) => `<textarea class="code" id="join${i}" data-draft="${i}" placeholder="Join code from guardian ${i + 1}" style="margin-top:8px">${esc(draft.joins[i] || '')}</textarea><div class="acts"><button data-scan="join${i}">Scan QR</button></div>`).join('')}
     <div class="acts"><button class="go" data-p="owner-create">Create the test wallet and invites</button></div>${errLine()}</div>
     ${rec ? `<div class="panel"><h2>Stop a recovery you didn't start</h2>
       <p>If a guardian tells you someone is recovering your wallet (${esc(rec.account)}) and it isn't you, ask them for the request number and make a cancel code.</p>
@@ -371,7 +410,7 @@ function phoneView() {
   const w = pst.rebuilt;
   return `<div class="panel"><h2>Recovering${ph.account ? ': ' + esc(ph.account) : ''}</h2>
     <p class="dim">This phone's device key: <span class="mono">${esc(Z.fp(ph.kpPk))}</span>. Guardians see this key, so they can tell your request from anyone else's.</p>
-    <div class="codebox"><b>1. Paste a guardian’s challenge code</b><textarea class="code" id="chal" placeholder="Paste the ZKG1-… code here"></textarea>
+    <div class="codebox"><b>1. Paste a guardian’s challenge code</b><textarea class="code" id="chal" placeholder="Paste the ZKG1-… code here, or scan it">${esc(pst.prefill.chal || '')}</textarea><div class="acts"><button data-scan="chal">Scan QR</button></div>
       <div class="acts"><input id="pph" class="mono" type="password" autocomplete="off" placeholder="Your 6-word recovery passphrase" style="flex:1;min-width:220px"></div>
       <div class="acts"><button class="go" data-p="p-chal">Make my answer</button></div>${errLine()}</div>
     ${pst.out.proof ? codeBox('2. Send this answer back to that guardian within 15 minutes', pst.out.proof, 'pr') : ''}
@@ -392,6 +431,7 @@ const PILOT = {
     const joinCodes = [0, 1, 2, 3, 4].map((i) => val('join' + i));
     if (joinCodes.some((c) => !c)) throw new Error('Paste all 5 join codes first.');
     pst.setup = P.ownerSetup({ joinCodes, ownerLabel: val('olabel') || 'Owner', delaySec: $('odelay')?.checked ? E.DELAY_SEC : 0 });
+    save('draft', null);
     Z.S.memzero(pst.setup.wallet.entropy);
     save('owner', pst.setup.record);
   },
@@ -420,17 +460,23 @@ document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('button'); if (!b || b.disabled) return;
   if (b.id === 'pilotbtn') { st.mode = 'pilot'; render(); window.scrollTo(0, 0); return; }
   if (b.dataset.qr) { const q = $(b.dataset.qr + '-qr'); q.hidden = !q.hidden; b.textContent = q.hidden ? 'Show QR' : 'Hide QR'; return; }
-  if (b.dataset.scan) { const t = $(b.dataset.scan); Q.scan((code) => { t.value = code; setStatus('Code scanned. Check it, then press the button below it.'); }, (m) => { pst.err = m; render(); }); return; }
+  if (b.dataset.share) { const code = $(b.dataset.share).value; const m = await shareLink(linkFor(code), 'ZK-Guardian code (test pilot, not real money). Tap to open it:'); if (m) setStatus(m); return; }
+  if (b.dataset.sharelink === 'guardian') { const m = await shareLink(GUARDIAN_LINK(), "I'm testing ZK-Guardian, a Bitcoin wallet recovery prototype (test networks only, not real money). Would you be one of my 5 guardians? Open this link, make your guardian key, then tap Send as link to send me your join code."); if (m) setStatus(m); return; }
+  if (b.dataset.scan) { const t = $(b.dataset.scan); Q.scan((code) => { t.value = code; t.dispatchEvent(new Event('input', { bubbles: true })); setStatus('Code scanned. Check it, then press the button below it.'); }, (m) => { pst.err = m; render(); }); return; }
   if (b.dataset.copy) { const t = $(b.dataset.copy); try { await navigator.clipboard.writeText(t.value); b.textContent = 'Copied'; } catch { t.select(); document.execCommand('copy'); b.textContent = 'Copied'; } return; }
   const fn = PILOT[b.dataset.p]; if (!fn) return;
   if (!S.isReady() && !b.dataset.p.startsWith('role-')) { pst.err = 'Still unlocking this phone\'s storage. Try again in a second.'; render(); return; }
-  pst.err = '';
+  pst.err = ''; pst.note = '';
   if (!b.dataset.p.endsWith('reset')) pst.armed = false;
-  try { fn(b); } catch (e) { pst.err = e.message; }
+  try { fn(b); if (!b.dataset.p.startsWith('role-')) pst.prefill = {}; } catch (e) { pst.err = e.message; }
   render();
 });
 
-document.addEventListener('input', (ev) => { if (ev.target.id === 'phrase') st.typed = ev.target.value; });
+document.addEventListener('input', (ev) => {
+  if (ev.target.id === 'phrase') st.typed = ev.target.value;
+  if (ev.target.dataset?.draft != null && S.isReady()) { const d = load('draft') || { joins: [] }; d.joins[+ev.target.dataset.draft] = ev.target.value.trim(); save('draft', d); }
+});
+window.addEventListener('hashchange', () => { if (S.isReady() && location.hash.startsWith('#pilot/')) { openFromHash(); render(); } });
 
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b || b.disabled) return;
@@ -485,4 +531,4 @@ async function autoplay() {
 
 // ------------------------------------------------------------ boot
 $('mark').src = 'data:image/svg+xml;base64,' + MARK;
-Z.ready().then(async () => { fresh(); if (location.hash === '#pilot') st.mode = 'pilot'; render(); document.body.dataset.store = await S.init(Object.values(LS)); if (st.mode === 'pilot') render(); }).catch((e) => { $('view').textContent = 'Could not start the crypto library: ' + e.message; });
+Z.ready().then(async () => { fresh(); if (location.hash.startsWith('#pilot')) st.mode = 'pilot'; render(); document.body.dataset.store = await S.init(Object.values(LS)); openFromHash(); if (st.mode === 'pilot') render(); }).catch((e) => { $('view').textContent = 'Could not start the crypto library: ' + e.message; });
