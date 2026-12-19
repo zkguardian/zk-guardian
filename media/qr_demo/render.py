@@ -2,7 +2,7 @@ import cairocffi as cairo, subprocess, sys
 sys.path.insert(0, '/home/claude/zk-guardian/media')
 import music
 W, H, FPS = 1080, 1920, 30
-D = [2.6, 3.0, 2.6, 3.4, 3.0]; XF = 0.3
+D = [3.6, 4.2, 3.6, 4.6, 4.0]; XF = 0.4
 scenes = [cairo.ImageSurface.create_from_png(f'/home/claude/vid/s{i+1}.png') for i in range(5)]
 total = sum(D)
 music.write_wav('/home/claude/vid/music.wav', music.render(total, style='a', seed=7))
