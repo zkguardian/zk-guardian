@@ -32,20 +32,20 @@ def frame(name, draw):
     g = cairo.LinearGradient(0, 0, 0, H); g.add_color_stop_rgb(0, *BG0); g.add_color_stop_rgb(1, *BG1); c.set_source(g); c.paint()
     draw(c); surf.write_to_png(f'/home/claude/vid/{name}.png')
 
-PW, PY = 400, 560
-L, R = 120, 560
-frame('s1', lambda c: (text(c, 'Lost your phone?', 300, 92), text(c, 'Get your Bitcoin back with\n3 of 5 friends. No company.', 410, 50, (0.75, 0.85, 1), cairo.FONT_WEIGHT_NORMAL),
-                       phone(c, 'p_recovered.png', 300, PY, 480, 450)))
-frame('s2', lambda c: (text(c, 'Your friend shows a QR', 330, 70), text(c, 'their guardian code', 420, 46, ACC, cairo.FONT_WEIGHT_NORMAL),
+PW, PY = 370, 690
+L, R = 150, 560
+frame('s1', lambda c: (text(c, 'Lost your phone?', 420, 88), text(c, 'Get your Bitcoin back with\n3 of 5 friends. No company.', 525, 46, (0.75, 0.85, 1), cairo.FONT_WEIGHT_NORMAL),
+                       phone(c, 'p_recovered.png', 330, PY + 10, 420, 450)))
+frame('s2', lambda c: (text(c, 'Your friend shows a QR', 450, 66), text(c, 'their guardian code', 535, 44, ACC, cairo.FONT_WEIGHT_NORMAL),
                        phone(c, 'g_qr.png', L, PY, PW, 420), phone(c, 'o_scanning.png', R, PY, PW, 260)))
-frame('s3', lambda c: (text(c, 'You scan it. Done.', 330, 70), text(c, 'every code is signed', 420, 46, ACC, cairo.FONT_WEIGHT_NORMAL),
+frame('s3', lambda c: (text(c, 'You scan it. Done.', 450, 66), text(c, 'every code is signed', 535, 44, ACC, cairo.FONT_WEIGHT_NORMAL),
                        phone(c, 'g_qr.png', L, PY, PW, 420), phone(c, 'o_scanned.png', R, PY, PW, 0)))
-frame('s4', lambda c: (text(c, 'Lost everything?', 330, 70), text(c, '3 friends + your 6 secret words', 420, 46, ACC, cairo.FONT_WEIGHT_NORMAL),
+frame('s4', lambda c: (text(c, 'Lost everything?', 450, 66), text(c, '3 friends + your 6 secret words', 535, 44, ACC, cairo.FONT_WEIGHT_NORMAL),
                        phone(c, 'g_release.png', L, PY, PW, 420), phone(c, 'p_recovered.png', R, PY, PW, 450)))
 def end(c):
-    text(c, 'ZK-Guardian', 620, 110)
-    text(c, 'No company. No server.\nOpen source.', 760, 56, (0.75, 0.85, 1), cairo.FONT_WEIGHT_NORMAL)
-    text(c, 'Try the demo: zkguardian.github.io', 1010, 44, ACC, cairo.FONT_WEIGHT_NORMAL)
-    text(c, 'Prototype · test networks only · not audited\nNot financial advice', 1180, 34, (0.6, 0.65, 0.72), cairo.FONT_WEIGHT_NORMAL)
+    text(c, 'ZK-Guardian', 680, 110)
+    text(c, 'No company. No server.\nOpen source.', 820, 56, (0.75, 0.85, 1), cairo.FONT_WEIGHT_NORMAL)
+    text(c, 'Try the demo: zkguardian.github.io', 1070, 44, ACC, cairo.FONT_WEIGHT_NORMAL)
+    text(c, 'Prototype · test networks only · not audited\nNot financial advice', 1240, 34, (0.6, 0.65, 0.72), cairo.FONT_WEIGHT_NORMAL)
 frame('s5', end)
 print('frames ok')

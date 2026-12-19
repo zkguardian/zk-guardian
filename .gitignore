@@ -3,3 +3,4 @@ build-*/
 app/node_modules/
 *.part.mp4
 zkg_test_spent_*.bin
+__pycache__/
