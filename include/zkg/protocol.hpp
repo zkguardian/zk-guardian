@@ -162,6 +162,21 @@ struct ParamsResponse {
     std::array<std::uint8_t, 32> user_salt{};
 };
 
+// Signed replies (protocol v1.1). Every guardian reply payload is followed by a
+// 64-byte Ed25519 signature from the guardian's identity key over
+//   "zk-guardian:reply:v1" || reply type || BLAKE2b-256(request payload) || reply payload.
+// Binding the request hash stops an old reply (say, a Denied) being replayed as
+// the answer to a new request. Clients that pin the guardian's identity key
+// reject unsigned, altered or misdirected replies.
+inline constexpr std::size_t kReplySigSize = 64;
+std::vector<std::uint8_t> reply_signing_message(MsgType reply_type, std::span<const std::uint8_t> request_payload,
+                                                std::span<const std::uint8_t> reply_payload);
+// Splits payload||sig. Throws ProtocolError if too short. If `guardian_identity`
+// is given, the signature must verify against it.
+std::vector<std::uint8_t> open_signed_reply(MsgType reply_type, std::span<const std::uint8_t> request_payload,
+                                            std::span<const std::uint8_t> signed_payload,
+                                            const Bytes32* guardian_identity);
+
 // Bytes the owner's veto key signs to cancel one pending request.
 std::vector<std::uint8_t> veto_message(const PendingId& id);
 

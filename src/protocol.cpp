@@ -1,5 +1,9 @@
 #include "zkg/protocol.hpp"
 
+#include <sodium.h>
+
+#include <cstring>
+
 #include <algorithm>
 #include <cstdint>
 #include <string>
@@ -366,6 +370,35 @@ CancelResponse decode_cancel_response(std::span<const std::uint8_t> payload) {
     r.finish();
     if (v > 1) throw ProtocolError("bad cancel flag");
     return CancelResponse{v == 1};
+}
+
+std::vector<std::uint8_t> reply_signing_message(MsgType reply_type, std::span<const std::uint8_t> request_payload,
+                                                std::span<const std::uint8_t> reply_payload) {
+    static constexpr char kTag[] = "zk-guardian:reply:v1";
+    std::array<std::uint8_t, 32> req_hash{};
+    crypto_generichash(req_hash.data(), req_hash.size(), request_payload.data(), request_payload.size(), nullptr, 0);
+    constexpr std::size_t kTagLen = sizeof kTag - 1;
+    std::vector<std::uint8_t> m(kTagLen + 1 + req_hash.size() + reply_payload.size());
+    std::memcpy(m.data(), kTag, kTagLen);
+    m[kTagLen] = static_cast<std::uint8_t>(reply_type);
+    std::memcpy(m.data() + kTagLen + 1, req_hash.data(), req_hash.size());
+    if (!reply_payload.empty()) std::memcpy(m.data() + kTagLen + 1 + req_hash.size(), reply_payload.data(), reply_payload.size());
+    return m;
+}
+
+std::vector<std::uint8_t> open_signed_reply(MsgType reply_type, std::span<const std::uint8_t> request_payload,
+                                            std::span<const std::uint8_t> signed_payload,
+                                            const Bytes32* guardian_identity) {
+    if (signed_payload.size() < kReplySigSize) throw ProtocolError("reply is missing its signature");
+    const auto inner = signed_payload.first(signed_payload.size() - kReplySigSize);
+    const auto sig = signed_payload.last(kReplySigSize);
+    if (guardian_identity != nullptr) {
+        const auto m = reply_signing_message(reply_type, request_payload, inner);
+        if (crypto_sign_verify_detached(sig.data(), m.data(), m.size(), guardian_identity->data()) != 0) {
+            throw ProtocolError("reply signature does not match the pinned guardian key");
+        }
+    }
+    return {inner.begin(), inner.end()};
 }
 
 }  // namespace zkg::proto

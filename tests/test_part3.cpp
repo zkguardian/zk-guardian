@@ -359,7 +359,7 @@ void test_end_to_end() {
         // Garbage payload in a valid frame.
         const auto junk = proto::encode_frame({proto::MsgType::ShardRecoveryReq, {0x05, 'a'}});
         auto junk_reply = node::client::exchange_raw(g.port(), junk);
-        check(junk_reply && proto::decode_shard_recovery_response(junk_reply->payload).error ==
+        check(junk_reply && proto::decode_shard_recovery_response(proto::open_signed_reply(junk_reply->type, junk, junk_reply->payload, nullptr)).error ==
                                 proto::ErrorCode::BadRequest,
               "truncated recovery payload answered with BadRequest");
         check(node::client::request_challenge(g.port(), {kAccount}).timestamp_unix > 0,
