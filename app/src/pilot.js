@@ -401,3 +401,18 @@ export function importGuardianBackup(fileText, code) {
   return ensureSigKey(dev);
 }
 
+
+// Recovery readiness: a plain checklist of what keeps this wallet recoverable over the years.
+// Uses only the owner's own record; nothing is sent anywhere.
+export function readiness(record, now) {
+  const YEAR = 365 * 86400, HALF = 183 * 86400;
+  const fresh = Object.values(record.lastSeen || {}).filter((t) => now - t < HALF).length;
+  const checks = [
+    { ok: !!record.lastPractice && now - record.lastPractice < YEAR, label: 'Practiced your 6 words in the last 12 months', fix: 'Do a practice check below.' },
+    { ok: fresh >= 4, label: `At least 4 guardians checked in within 6 months (${fresh} so far)`, fix: 'Ask your guardians to send a check-in code.' },
+    { ok: fresh >= 3, label: 'Enough guardians active to recover (3 of 5)', fix: 'If fewer than 3 respond, set up a new wallet with new guardians soon.' },
+  ];
+  const optional = [{ ok: !!record.heir, label: record.heir ? `Heir named: ${record.heir.label}` : 'No heir named (optional: family mode)' }];
+  const score = checks.filter((c) => c.ok).length;
+  return { score, total: checks.length, checks, optional, next: checks.find((c) => !c.ok)?.fix || 'All set. Do your yearly practice drill to keep it that way.' };
+}

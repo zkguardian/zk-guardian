@@ -385,6 +385,9 @@ function ownerView() {
       <select id="hwait"><option value="90">after 3 months of silence</option><option value="180" selected>after 6 months of silence</option><option value="365">after 12 months of silence</option><option value="730">after 24 months of silence</option></select></div></details>
     ${[0, 1, 2, 3, 4].map((i) => `<textarea class="code" id="join${i}" data-draft="${i}" placeholder="Join code from guardian ${i + 1}" style="margin-top:8px">${esc(draft.joins[i] || '')}</textarea><div class="acts"><button data-scan="join${i}">Scan QR</button></div>`).join('')}
     <div class="acts"><button class="go" data-p="owner-create">Create the test wallet and invites</button></div>${errLine()}</div>
+    ${rec ? (() => { const r = P.readiness(rec, nowSec()); return `<div class="panel"><h2>Recovery readiness: ${r.score} of ${r.total}</h2>
+      <table class="cklist">${r.checks.concat(r.optional).map((c) => `<tr><td>${c.ok ? '<span class="ok">✓</span>' : '<span class="bad">✗</span>'}</td><td>${esc(c.label)}</td></tr>`).join('')}</table>
+      <p class="${r.score === r.total ? 'dim' : ''}"><b>Next:</b> ${esc(r.next)}</p></div>`; })() : ''}
     ${rec ? `<div class="panel"><h2>Practice your 6 words</h2>
       <p>Check you still remember them. Nothing is sent and nothing is used up. Do it every few months.</p>
       ${(() => { const last = rec.lastPractice, due = last ? last + 365 * 86400 : 0, t = nowSec();

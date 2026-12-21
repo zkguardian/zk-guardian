@@ -24,14 +24,16 @@ async def main():
         for i, g in enumerate(gs): await g.fill('#inv', await o.input_value(f'#inv{i}')); await g.click('button[data-p="g-accept"]')
         await o.click('button[data-p="owner-finish"]')
         # Owner practice
+        ready0 = 'Recovery readiness: 0 of 3' in await o.inner_text('body')
         await o.fill('#practice', phrase); await o.click('button[data-p="owner-practice"]')
         prac_ok = 'Correct.' in await o.inner_text('body')
+        ready1 = 'Recovery readiness: 1 of 3' in await o.inner_text('body')
         await o.fill('#practice', 'abandon ability able about above absent'); await o.click('button[data-p="owner-practice"]')
         prac_bad = 'do not match' in await o.inner_text('body')
         # Check-in from Ana
         await gs[3].click('button[data-p="g-alive"][data-i="0"]'); alive = await gs[3].input_value('#al0')
         await o.fill('#alive', alive); await o.click('button[data-p="owner-alive"]')
-        checked = 'checked in' in await o.inner_text('.cklist')
+        checked = 'checked in' in await o.locator('.cklist').nth(1).inner_text()
         # Practice from a fresh phone with Sam's challenge
         ph = await phone(); await ph.click('button[data-p="role-phone"]')
         await gs[2].click('button[data-p="g-chal"][data-i="0"]'); ch = await gs[2].input_value('#ch0')
@@ -46,7 +48,7 @@ async def main():
         await newp.set_input_files('#gfile', path); await newp.fill('#gcode', code); await newp.click('button[data-p="g-restore"]')
         await newp.wait_for_selector("text=Maya's wallet", timeout=20000)
         restored = await newp.locator("text=Maya's wallet").count() > 0
-        print('owner practice ok/bad:', prac_ok, prac_bad, '| check-in recorded:', checked, '| phone practice:', phone_prac,
+        print('readiness 0 then 1 of 3:', ready0, ready1, '| owner practice ok/bad:', prac_ok, prac_bad, '| check-in recorded:', checked, '| phone practice:', phone_prac,
               '| backup restored on new phone:', restored, '| errors', errs)
         await b.close()
 asyncio.run(main())

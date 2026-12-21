@@ -8,6 +8,7 @@ We stay below 1.0 until an independent audit. Dates are goals, not promises.
 - [x] Reviewer guide, review brief and exact-source release (v0.11.0)
 - [x] Draft v2 recovery (threshold OPRF) with per-guardian request limits and owner alerts, plus a browser preview
 - [x] Printable guardian cards and an heir letter (no secrets on either); yearly recovery-drill reminder; larger-text mode
+- [x] Recovery readiness score: a checklist on the owner's screen (recent practice, guardians checked in) with the next step to take
 - [x] Reproducible-build check and a public security log
 - [ ] Expert feedback on the v2 design and its open questions
 - [ ] First real family tests on test networks; measure setup time (goal: under 10 minutes)

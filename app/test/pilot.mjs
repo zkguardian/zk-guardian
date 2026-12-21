@@ -179,5 +179,22 @@ for (const delay of [0, 72 * 3600]) {
 }
 check('garbage is rejected with a clear message', /not a ZK-Guardian code/.test(throwsMsg(() => P.decode('hello', 'CHAL'))));
 check('wrong code type is named', /is a JOIN code/.test(throwsMsg(() => P.decode(P.joinCode(P.newGuardianDevice('x')), 'CHAL'))));
+
+// Recovery readiness checklist.
+{
+  const now = 1_800_000_000;
+  const rec = { lastSeen: {}, heir: null };
+  const r0 = P.readiness(rec, now);
+  check('readiness starts at 0 with a next step', r0.score === 0 && r0.total === 3 && /practice/i.test(r0.next));
+  rec.lastPractice = now - 10 * 86400;
+  ['guardian-1', 'guardian-2', 'guardian-3'].forEach((g) => { rec.lastSeen[g] = now - 86400; });
+  const r1 = P.readiness(rec, now);
+  check('practice + 3 fresh check-ins = 2 of 3, asks for a 4th', r1.score === 2 && /check-in/i.test(r1.next));
+  rec.lastSeen['guardian-4'] = now - 86400;
+  check('4 fresh check-ins = 3 of 3', P.readiness(rec, now).score === 3);
+  check('old practice and old check-ins expire', P.readiness(rec, now + 400 * 86400).score === 0);
+  check('heir shows as optional, not scored', P.readiness({ ...rec, heir: { label: 'Kid' } }, now).optional[0].ok === true && P.readiness({ ...rec, heir: { label: 'Kid' } }, now).score === 3);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
