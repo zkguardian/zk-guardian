@@ -27,6 +27,13 @@ async def main():
         await owner.uncheck('#odelay')
         for i, j in enumerate(joins): await owner.fill(f'#join{i}', j)
         await owner.click('button[data-p="owner-create"]'); await owner.wait_for_selector('.pp', timeout=20000)
+        # Typing the words back is required before the invites appear.
+        inv_hidden = await owner.locator('#inv0').count() == 0
+        await owner.fill('#ppcheck', 'abandon ability able about above absent'); await owner.click('button[data-p="owner-confirm"]')
+        wrong_refused = await owner.locator('#inv0').count() == 0 and "don't match" in await owner.inner_text('.err')
+        await owner.fill('#ppcheck', (await owner.inner_text('.pp')).strip().upper()); await owner.click('button[data-p="owner-confirm"]')
+        await owner.wait_for_selector('#inv0')
+        print('confirm step: invites hidden until typed back:', inv_hidden, '| wrong words refused:', wrong_refused)
         phrase = (await owner.inner_text('.pp')).strip()
         addrs = await owner.eval_on_selector_all('.accts .mono', 'els => els.map(e => e.title)')
         invites = [await code(owner, f'#inv{i}') for i in range(5)]

@@ -180,7 +180,7 @@ export function ownerSetup({ joinCodes, ownerLabel = 'Owner', delaySec = 0, wall
     return { guardian: j.name, code };
   });
   shares.forEach((s) => S.memzero(s));
-  const record = { account, epoch, ownerLabel, guardians: joins.map((j) => j.name), roster, vetoPk: veto.publicKey, vetoSk: veto.privateKey,
+  const record = { account, epoch, ownerLabel, guardians: joins.map((j) => j.name), roster, params: identity.params, lastSeen: {}, vetoPk: veto.publicKey, vetoSk: veto.privateKey,
     addresses: wallet.accounts.map((a) => ({ chain: a.chain.name, address: a.address })), secretCommitment: wallet.commitment };
   return { wallet, identity, record, invites };
 }
@@ -232,3 +232,79 @@ export function phoneRebuild(phone) {
   }
   throw new Error('The pieces do not rebuild this wallet. One guardian may have sent a wrong piece.');
 }
+
+// ---------------------------------------------------------------- practice (v0.10)
+// Check the 6 words without starting a recovery: nothing is sent, nothing is spent.
+// The owner's own phone checks against its record; a new phone checks against any
+// guardian's signed challenge code (same binding the real recovery uses).
+export function ownerPracticeCheck(record, passphrase) {
+  if (!record.params) throw new Error('This wallet was set up before practice checks existed. Use a guardian challenge code instead.');
+  const id = E.identityFromPassphrase(passphrase, record.params);
+  const ok = accountFor(Z.commitment(id.att, id.salt), record.roster) === record.account;
+  S.memzero(id.att);
+  return ok;
+}
+export function practiceWithChallenge(chalCode, passphrase) {
+  const c = decode(chalCode, 'CHAL');
+  const roster = Array.isArray(c.roster) ? c.roster : [];
+  const gi = rosterIndex(c.guardianId);
+  if (roster.length !== E.N || gi < 0 || !verifySigned(c, roster[gi])) throw new Error('This challenge is not signed by a guardian. Do not use it.');
+  const id = E.identityFromPassphrase(passphrase, c.params);
+  const ok = accountFor(Z.commitment(id.att, id.salt), roster) === c.account;
+  S.memzero(id.att);
+  return { ok, owner: c.owner, guardian: c.guardianName };
+}
+
+// ---------------------------------------------------------------- guardian check-ins (v0.10)
+// A guardian sends a signed "still here" code; the owner sees who is reachable and
+// can re-share while 3 guardians remain.
+export function aliveCode(dev, idx, now) {
+  const e = dev.enrollments[idx];
+  if (!e?.roster) throw new Error('Check-ins need a wallet set up with v0.9 or later.');
+  return signed('ALIVE', { account: e.account, guardianId: e.guardianId, guardianName: dev.name, ts: now }, ensureSigKey(dev).sigSk);
+}
+export function ownerCheckIn(record, code, now) {
+  const c = decode(code, 'ALIVE');
+  if (c.account !== record.account) throw new Error('This check-in is for a different wallet.');
+  const gi = rosterIndex(c.guardianId);
+  if (!record.roster || gi < 0 || !verifySigned(c, record.roster[gi])) throw new Error('This check-in is not signed by that guardian.');
+  if (!Number.isFinite(c.ts) || c.ts > now + 86400) throw new Error('This check-in has an impossible date.');
+  record.lastSeen = record.lastSeen || {};
+  if (!(record.lastSeen[c.guardianId] >= c.ts)) record.lastSeen[c.guardianId] = c.ts;
+  return { name: record.guardians[gi], ts: c.ts };
+}
+
+// ---------------------------------------------------------------- guardian backup file (v0.10)
+// Browsers can delete a site's storage. A guardian can save an encrypted backup
+// file anywhere (email, cloud drive) and restore it on any phone. It is locked with
+// a generated 6-word backup code (66 bits) hardened by Argon2id, so a copied file
+// alone is useless. Keep the code apart from the file.
+const BACKUP_AAD = 'zk-guardian:guardian-backup:v1';
+export function exportGuardianBackup(dev) {
+  ensureSigKey(dev);
+  const code = E.generatePassphrase();
+  const salt = S.randombytes_buf(16), ops = 3, memKiB = 65536;
+  const key = S.crypto_pwhash(32, Z.utf8(Z.normalizePassphrase(code)), salt, ops, memKiB * 1024, S.crypto_pwhash_ALG_ARGON2ID13);
+  const nonce = S.randombytes_buf(24);
+  const ct = S.crypto_aead_xchacha20poly1305_ietf_encrypt(Z.utf8(pack(dev)), Z.utf8(BACKUP_AAD), null, nonce, key);
+  S.memzero(key);
+  const file = JSON.stringify({ zkg: 'guardian-backup', v: 1, name: dev.name, kdf: { alg: 'argon2id', ops, memKiB, salt: S.to_base64(salt) },
+    nonce: S.to_base64(nonce), ct: S.to_base64(ct) });
+  return { code, file };
+}
+export function importGuardianBackup(fileText, code) {
+  let f;
+  try { f = JSON.parse(fileText); } catch { throw new Error('That is not a ZK-Guardian backup file.'); }
+  if (f?.zkg !== 'guardian-backup' || f.v !== 1 || f.kdf?.alg !== 'argon2id') throw new Error('That is not a ZK-Guardian backup file.');
+  if (!(f.kdf.ops >= 3 && f.kdf.ops <= 10 && f.kdf.memKiB >= 65536 && f.kdf.memKiB <= 1048576)) throw new Error('This backup file has unusual settings and was refused.');
+  E.checkPassphrase(code);
+  const key = S.crypto_pwhash(32, Z.utf8(Z.normalizePassphrase(code)), S.from_base64(f.kdf.salt), f.kdf.ops, f.kdf.memKiB * 1024, S.crypto_pwhash_ALG_ARGON2ID13);
+  let pt;
+  try { pt = S.crypto_aead_xchacha20poly1305_ietf_decrypt(null, S.from_base64(f.ct), Z.utf8(BACKUP_AAD), S.from_base64(f.nonce), key); }
+  catch { throw new Error('Wrong backup code, or the file was changed.'); }
+  finally { S.memzero(key); }
+  const dev = unpack(S.to_string(pt));
+  if (!(dev?.boxSk instanceof Uint8Array) || !Array.isArray(dev.enrollments)) throw new Error('The backup file is damaged.');
+  return ensureSigKey(dev);
+}
+

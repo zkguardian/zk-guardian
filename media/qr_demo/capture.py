@@ -40,7 +40,8 @@ async def main():
         # Full setup and recovery on the main browser (codes pasted).
         o = await phone(); await o.click('button[data-p="role-owner"]'); await o.fill('#olabel', 'Maya')
         for i, j in enumerate(joins): await o.fill(f'#join{i}', j)
-        await o.uncheck('#odelay'); await o.click('button[data-p="owner-create"]'); await o.wait_for_selector('#inv0')
+        await o.uncheck('#odelay'); await o.click('button[data-p="owner-create"]'); await o.wait_for_selector('.pp')
+        await o.fill('#ppcheck', (await o.inner_text('.pp')).strip()); await o.click('button[data-p="owner-confirm"]'); await o.wait_for_selector('#inv0')
         await o.screenshot(path=S + 'o_done.png')
         phrase = (await o.inner_text('.pp')).strip()
         for i, g in enumerate(gs):

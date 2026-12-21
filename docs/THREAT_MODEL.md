@@ -146,3 +146,12 @@ Every guardian reply is signed with the guardian's Ed25519 identity key and boun
 
 Safari deletes a website's script-writable storage (localStorage, IndexedDB) after 7 days of Safari use without the site being opened, unless it is installed as a Home Screen web app. A guardian using the pilot in plain Safari could silently lose their piece. Mitigations now: the app requests persistent storage, and the guardian screen shows a prominent warning on iPhone until the app is installed. Planned: an encrypted guardian backup file, and a periodic "still there?" check-in so the owner can re-share while 3 guardians remain.
 
+## Human-factor protections (v0.10, December 2026)
+
+The likeliest losses are human, not cryptographic. Now addressed in the pilot:
+- **Forgotten passphrase:** typed-back confirmation at setup; a practice check on the owner's phone or against any guardian's signed challenge, which releases nothing.
+- **Guardians fading away or losing data:** signed check-ins so the owner sees who is still reachable (and is told to re-share while 3 remain); an encrypted guardian backup file locked by a generated 6-word code; install prompt and persistent-storage request against browser eviction.
+- **Social engineering:** the app tells the owner nobody from ZK-Guardian will ever ask for the words; guardians confirm key fingerprints by voice; the 72-hour delay is on by default.
+
+Residual: a guardian backup file plus its code is equivalent to that guardian's piece, so the file and code must be kept apart (same as any backup). Practice checks, like any check of the passphrase, are offline-guessable by whoever holds the record or a CHAL; this is why passphrases are generated.
+

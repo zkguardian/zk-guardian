@@ -81,6 +81,45 @@ for (const delay of [0, 72 * 3600]) {
   check('a guardian releases only once per epoch', again.kind === 'error' && again.error === 'NullifierReplayed');
   check('stale challenge (over 15 min) refused', (() => { const c = P.guardianChallenge(gs[1], 0, now); const pr = P.phoneProof(P.newPhone(), c, passphrase, now); const r = P.guardianHandleProof(gs[1], pr, now + 16 * 60); return r.error === 'UnknownChallenge'; })());
 }
+
+{
+  console.log('--- practice, check-ins, backups (v0.10) ---');
+  const now = Math.floor(Date.now() / 1000);
+  const gs = ['Mom', 'Dad', 'Sam', 'Ana', 'Leo'].map((n) => P.newGuardianDevice(n));
+  const setup = P.ownerSetup({ joinCodes: gs.map(P.joinCode), ownerLabel: 'Maya' });
+  gs.forEach((g, i) => P.acceptInvite(g, setup.invites[i].code));
+  const phrase = setup.identity.phrase;
+  const rec = reload(setup.record);
+  check('practice on the owner phone: right words pass', P.ownerPracticeCheck(rec, phrase) === true);
+  check('practice on the owner phone: wrong words fail', P.ownerPracticeCheck(rec, E.generatePassphrase()) === false);
+  check('practice tolerates capitals and extra spaces', P.ownerPracticeCheck(rec, '  ' + phrase.toUpperCase().replace(/ /g, '   ')) === true);
+  const chal = P.guardianChallenge(gs[2], 0, now);
+  const pr = P.practiceWithChallenge(chal, phrase);
+  check('practice with a guardian challenge: right words pass', pr.ok === true && pr.owner === 'Maya');
+  check('practice with a guardian challenge: wrong words fail', P.practiceWithChallenge(chal, E.generatePassphrase()).ok === false);
+  const g2 = reload(gs[2]);
+  check('practice releases nothing and spends nothing', JSON.stringify(P.pack(g2.enrollments)) === JSON.stringify(P.pack(gs[2].enrollments)) && P.pendingOf(gs[2]).length === 0);
+  // Check-ins
+  const alive = P.aliveCode(gs[3], 0, now);
+  const r = P.ownerCheckIn(rec, alive, now);
+  check('a guardian check-in is verified and recorded', r.name === 'Ana' && rec.lastSeen['guardian-4'] === now);
+  const a = P.decode(alive, 'ALIVE'); const { type: _t, sig, ...body } = a;
+  check('a forged check-in (other guardian id) is refused', /not signed by that guardian/.test(throwsMsg(() => P.ownerCheckIn(rec, P.encode('ALIVE', { ...body, guardianId: 'guardian-1', sig }), now))));
+  check('a check-in from an outsider key is refused', /not signed/.test(throwsMsg(() => P.ownerCheckIn(rec, P.aliveCode(Object.assign(P.newGuardianDevice('X'), { enrollments: gs[3].enrollments }), 0, now), now))));
+  // Backup files
+  const b = P.exportGuardianBackup(gs[0]);
+  check('backup file holds no readable secrets', !b.file.includes('Maya') && !b.file.includes(Z.hex(gs[0].boxSk).slice(0, 12)));
+  check('backup code is a generated 6-word code', b.code.split(' ').length === 6);
+  const restored = P.importGuardianBackup(b.file, b.code);
+  const c2 = P.guardianChallenge(restored, 0, now);
+  const pf = P.phoneProof(P.newPhone(), c2, phrase, now);
+  check('a restored guardian can still answer a real recovery', P.guardianHandleProof(restored, pf, now).kind === 'share');
+  check('wrong backup code is refused', /Wrong backup code/.test(throwsMsg(() => P.importGuardianBackup(b.file, E.generatePassphrase()))));
+  const f = JSON.parse(b.file); const ct = Z.S.from_base64(f.ct); ct[5] ^= 1; f.ct = Z.S.to_base64(ct);
+  check('a changed backup file is refused', /changed/.test(throwsMsg(() => P.importGuardianBackup(JSON.stringify(f), b.code))));
+  const weak = JSON.parse(b.file); weak.kdf.memKiB = 1024;
+  check('a backup file with weakened settings is refused', /unusual settings/.test(throwsMsg(() => P.importGuardianBackup(JSON.stringify(weak), b.code))));
+}
 check('garbage is rejected with a clear message', /not a ZK-Guardian code/.test(throwsMsg(() => P.decode('hello', 'CHAL'))));
 check('wrong code type is named', /is a JOIN code/.test(throwsMsg(() => P.decode(P.joinCode(P.newGuardianDevice('x')), 'CHAL'))));
 console.log(`\n${pass} passed, ${fail} failed`);

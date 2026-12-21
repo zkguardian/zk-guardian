@@ -31,6 +31,7 @@ async def main():
         note = await owner.locator('.result').first.inner_text()
         clean_url = owner.url.endswith('#pilot')
         await owner.fill('#olabel', 'Maya'); await owner.click('button[data-p="owner-create"]')
+        await owner.fill('#ppcheck', (await owner.inner_text('.pp')).strip()); await owner.click('button[data-p="owner-confirm"]')
         invites = [await owner.input_value(f'#inv{i}') for i in range(5)]
         accepted = 0
         for i, (pg, _) in enumerate(gs):

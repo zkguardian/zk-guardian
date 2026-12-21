@@ -301,7 +301,7 @@ async function shareLink(url, text) {
   try { if (navigator.share) { await navigator.share({ text, url }); return 'Shared.'; } } catch (e) { if (e?.name === 'AbortError') return ''; }
   try { await navigator.clipboard.writeText(url); return 'Link copied. Paste it into a text, WhatsApp, Signal or email.'; } catch { return 'Copy this link: ' + url; }
 }
-const ROUTE = { JOIN: ['owner', null], INVITE: ['guardian', 'inv'], CHAL: ['phone', 'chal'], PROOF: ['guardian', 'proof'], SHARE: ['phone', 'share'], CANCEL: ['guardian', 'cancel'] };
+const ROUTE = { JOIN: ['owner', null], INVITE: ['guardian', 'inv'], CHAL: ['phone', 'chal'], PROOF: ['guardian', 'proof'], SHARE: ['phone', 'share'], CANCEL: ['guardian', 'cancel'], ALIVE: ['owner', 'alive'] };
 function openFromHash() {
   const h = decodeURIComponent(location.hash || '');
   if (!h.startsWith('#pilot')) return;
@@ -358,10 +358,13 @@ function ownerView() {
     return `<div class="panel"><h2>Done: send each guardian their invite</h2>
       <p><b>Your recovery passphrase.</b> Write it down now. It's the only thing you need if you lose every device, and it won't be shown again:</p>
       <div class="pp">${esc(s.identity.phrase)}</div>
+      ${s.confirmed ? `<div class="result"><span class="ok">Confirmed.</span> You wrote the 6 words down correctly. Keep them on paper, apart from your phone, and never type them anywhere except ZK-Guardian. Nobody from ZK-Guardian will ever ask for them.</div>
       <div class="accts">${acctRows(s.wallet)}</div>
-      ${s.invites.map((x, i) => codeBox(`Invite for ${x.guardian}`, x.code, 'inv' + i)).join('')}
+      ${s.invites.map((x, i) => codeBox(`Invite for ${x.guardian}`, x.code, 'inv' + i)).join('')}` : `<div class="codebox"><b>Check you wrote it down: type the 6 words from your paper</b>
+        <div class="acts"><input id="ppcheck" class="mono" autocomplete="off" placeholder="the 6 words" style="flex:1;min-width:220px"><button class="go" data-p="owner-confirm">Check</button></div>
+        <small class="dim">The invites appear once the words match. Forgetting these words is the most common way people lose a wallet like this.</small>${errLine()}</div>`}
       <div class="note">Each invite opens only on that guardian's phone. Your wallet secret has been wiped from this page; this phone keeps only the public addresses and your cancel key.</div>
-      <div class="acts"><button class="go" data-p="owner-finish">I've written the passphrase down and sent all 5</button></div></div>`;
+      ${s.confirmed ? `<div class="acts"><button class="go" data-p="owner-finish">I've sent all 5 invites</button></div>` : ''}</div>`;
   }
   const draft = load('draft') || { joins: [] };
   return `<div class="panel"><h2>Set up a wallet with 5 guardians</h2>
@@ -375,7 +378,15 @@ function ownerView() {
     <label><input type="checkbox" id="odelay" checked> 72-hour safety delay</label></div>
     ${[0, 1, 2, 3, 4].map((i) => `<textarea class="code" id="join${i}" data-draft="${i}" placeholder="Join code from guardian ${i + 1}" style="margin-top:8px">${esc(draft.joins[i] || '')}</textarea><div class="acts"><button data-scan="join${i}">Scan QR</button></div>`).join('')}
     <div class="acts"><button class="go" data-p="owner-create">Create the test wallet and invites</button></div>${errLine()}</div>
-    ${rec ? `<div class="panel"><h2>Stop a recovery you didn't start</h2>
+    ${rec ? `<div class="panel"><h2>Practice your 6 words</h2>
+      <p>Check you still remember them. Nothing is sent and nothing is used up. Do it every few months.</p>
+      <div class="acts"><input id="practice" class="mono" type="password" autocomplete="off" placeholder="your 6 words" style="flex:1;min-width:220px"><button class="go" data-p="owner-practice">Check my words</button></div>
+      ${pst.out.practice ? `<div class="${pst.out.practice.ok ? 'result' : 'err'}">${pst.out.practice.ok ? '<span class="ok">Correct.</span> These words would recover your wallet.' : 'Those words do not match this wallet. Find your paper copy now, while your guardians and this phone still work.'}</div>` : ''}</div>
+    <div class="panel"><h2>Are your guardians still there?</h2>
+      <p>Guardians lose phones and drift apart over the years. Ask them to send you a check-in now and then. If fewer than 4 respond, set up a new wallet with new guardians while 3 still can help, and move your funds to it.</p>
+      <table class="cklist">${rec.guardians.map((n, i) => { const ts = rec.lastSeen?.['guardian-' + (i + 1)]; return `<tr><td>${esc(n)}</td><td>${ts ? 'checked in ' + esc(new Date(ts * 1000).toLocaleDateString()) : '<span class="dim">no check-in yet</span>'}</td></tr>`; }).join('')}</table>
+      ${pasteBox('alive', 'Paste or scan a check-in code', 'Record check-in', 'owner-alive')}</div>
+    <div class="panel"><h2>Stop a recovery you didn't start</h2>
       <p>If a guardian tells you someone is recovering your wallet (${esc(rec.account)}) and it isn't you, ask them for the request number and make a cancel code.</p>
       <div class="acts"><input id="cid" placeholder="Request number from the guardian"><button data-p="owner-cancel">Make cancel code</button></div>
       ${pst.out.cancel ? codeBox('Cancel code: send it to that guardian', pst.out.cancel, 'cc') : ''}</div>` : ''}`;
@@ -398,7 +409,9 @@ function guardianView() {
   const dev = load('guardian');
   if (!dev) {
     return `<div class="panel"><h2>Become a guardian</h2><p>You'll hold one sealed piece of someone's wallet. Alone it's useless; it only helps them, and only after they prove it's them.</p>
-      <div class="acts"><input id="gname" placeholder="Your name (the owner sees it)"><button class="go" data-p="g-create">Create my guardian key</button></div>${errLine()}</div>`;
+      <div class="acts"><input id="gname" placeholder="Your name (the owner sees it)"><button class="go" data-p="g-create">Create my guardian key</button></div>
+      <h3>Already a guardian on another phone?</h3>
+      <div class="acts"><input type="file" id="gfile" accept=".json,application/json"><input id="gcode" class="mono" autocomplete="off" placeholder="6-word backup code" style="flex:1;min-width:200px"><button data-p="g-restore">Restore my backup</button></div>${errLine()}</div>`;
   }
   const pend = P.pendingOf(dev);
   const t = nowSec();
@@ -409,7 +422,8 @@ function guardianView() {
     ${pasteBox('inv', 'Got an invite? Paste it here', 'Accept invite', 'g-accept')}${errLine()}
     ${dev.enrollments.length ? `<h3>Pieces you hold</h3>` + dev.enrollments.map((e, i) => `<div class="codebox"><b>${esc(e.ownerLabel)}'s wallet</b>
       <small class="dim">${esc(e.account)} · ${e.delaySec ? '72-hour delay' : 'no delay'}</small>
-      <div class="acts"><button data-p="g-chal" data-i="${i}">${esc(e.ownerLabel)} lost everything: make a challenge code</button></div>
+      <div class="acts"><button data-p="g-chal" data-i="${i}">${esc(e.ownerLabel)} lost everything: make a challenge code</button><button data-p="g-alive" data-i="${i}">Send ${esc(e.ownerLabel)} a check-in</button></div>
+      ${pst.out['alive' + i] ? codeBox(`Check-in for ${e.ownerLabel}: tells them you still hold your piece`, pst.out['alive' + i], 'al' + i) : ''}
       ${pst.out['chal' + i] ? codeBox('Challenge code: send it to their new phone. Valid 15 minutes.', pst.out['chal' + i], 'ch' + i) : ''}</div>`).join('')
       + pasteBox('proof', 'Their answer (proof) code', 'Check the answer', 'g-proof') : '<p class="dim">No pieces yet. Send your join code to the person setting up, then paste their invite above.</p>'}
     ${pst.out.share ? codeBox('Answer correct. Send this piece code to their new phone (it only opens there)', pst.out.share, 'sh') : ''}
@@ -418,7 +432,11 @@ function guardianView() {
       <small class="dim" style="display:block;margin-top:6px">Call ${esc(p.owner)} on a number you already know. If it isn't them, they can send you a cancel code.</small>
       <div class="acts"><button data-p="g-release" data-i="${p.idx}" data-id="${esc(p.id)}" ${t >= p.releaseAt ? '' : 'disabled'}>Release the piece</button></div></div>`).join('')
       + pasteBox('cancel', "Owner's cancel code", 'Cancel that recovery', 'g-cancel') : ''}
-    <div class="note">Your piece is stored in this browser on this phone. Clearing browser data deletes it.</div>
+    ${dev.enrollments.length ? `<h3>Back up your piece</h3>
+      <p>Save an encrypted backup file (email it to yourself or put it in your cloud drive). If this phone is lost or its data is wiped, restore the file on any phone. It's locked with a 6-word backup code: write the code on paper and keep it apart from the file.</p>
+      <div class="acts"><button data-p="g-backup">Make a backup file</button></div>
+      ${pst.out.backup ? `<div class="result"><b>Your backup code</b> (write it down now; it won't be shown again):<div class="pp">${esc(pst.out.backup)}</div><small class="dim">The file was downloaded as zk-guardian-backup.json.</small></div>` : ''}` : ''}
+    <div class="note">Your piece is stored in this browser on this phone. Clearing browser data deletes it, so keep a backup file.</div>
     <div class="acts"><button data-p="g-reset">Remove everything from this phone</button></div></div>`;
 }
 
@@ -426,7 +444,12 @@ function phoneView() {
   const ph = load('phone');
   if (!ph) {
     return `<div class="panel"><h2>Recover your wallet</h2><p>You need your 6-word recovery passphrase and 3 of your 5 guardians. Ask each guardian to open this page, tap <b>I'm a guardian</b>, and send you a challenge code.</p>
-      <div class="acts"><button class="go" data-p="p-start">Start recovery on this phone</button></div></div>`;
+      <div class="acts"><button class="go" data-p="p-start">Start recovery on this phone</button></div>
+      <h3>Just practicing?</h3>
+      <p class="dim">Ask one guardian for a challenge code and check your 6 words, without starting a recovery. Nothing is released.</p>
+      <textarea class="code" id="pchal" placeholder="Paste a guardian's challenge code, or scan it">${esc(pst.prefill.chal || '')}</textarea><div class="acts"><button data-scan="pchal">Scan QR</button></div>
+      <div class="acts"><input id="ppr" class="mono" type="password" autocomplete="off" placeholder="your 6 words" style="flex:1;min-width:220px"><button data-p="p-practice">Check my words</button></div>
+      ${pst.out.ppractice ? `<div class="${pst.out.ppractice.ok ? 'result' : 'err'}">${pst.out.ppractice.ok ? `<span class="ok">Correct.</span> These words match ${esc(pst.out.ppractice.owner)}'s wallet (checked against ${esc(pst.out.ppractice.guardian)}'s signed challenge).` : "Those words don't match this wallet."}</div>` : ''}${errLine()}</div>`;
   }
   const have = Object.keys(ph.shares).length;
   const w = pst.rebuilt;
@@ -458,8 +481,33 @@ const PILOT = {
     save('owner', pst.setup.record);
   },
   'owner-finish': () => { pst.setup = null; },
+  'owner-confirm': () => {
+    const typed = Z.normalizePassphrase(val('ppcheck'));
+    if (typed !== Z.normalizePassphrase(pst.setup.identity.phrase)) throw new Error("Those words don't match. Check your paper copy, word by word.");
+    pst.setup.confirmed = true;
+  },
+  'owner-practice': () => { pst.out.practice = { ok: P.ownerPracticeCheck(load('owner'), val('practice')) }; $('practice').value = ''; },
+  'owner-alive': () => { const rec = load('owner'); const r = P.ownerCheckIn(rec, val('alive'), nowSec()); save('owner', rec); setStatus(`${r.name} checked in.`); },
+  'g-alive': (b) => { pst.out['alive' + b.dataset.i] = P.aliveCode(load('guardian'), +b.dataset.i, nowSec()); },
+  'g-backup': () => {
+    const { code, file } = P.exportGuardianBackup(load('guardian'));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([file], { type: 'application/json' })); a.download = 'zk-guardian-backup.json';
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    pst.out.backup = code;
+  },
+  'p-practice': () => { pst.out.ppractice = P.practiceWithChallenge(val('pchal'), val('ppr')); },
   'owner-cancel': () => { const rec = load('owner'); if (!rec) throw new Error('No wallet set up on this phone.'); const id = val('cid'); if (!/^[0-9a-f]{16}$/.test(id)) throw new Error('The request number is 16 characters (0-9, a-f).'); pst.out.cancel = P.ownerCancelCode(rec, id); },
   'g-create': () => { save('guardian', P.newGuardianDevice(val('gname') || 'Guardian')); askPersist(); },
+  'g-restore': () => {
+    const f = $('gfile')?.files?.[0];
+    if (!f) throw new Error('Choose your backup file first.');
+    const code = val('gcode');
+    f.text().then((txt) => {
+      try { const dev = P.importGuardianBackup(txt, code); save('guardian', dev); askPersist(); pst.err = ''; setStatus(`Restored ${dev.name}'s guardian piece${dev.enrollments.length === 1 ? '' : 's'}.`); }
+      catch (e) { pst.err = e.message; }
+      render();
+    });
+  },
   'g-accept': () => { const dev = load('guardian'); const e = P.acceptInvite(dev, val('inv')); save('guardian', dev); setStatus(`You now hold a sealed piece of ${e.ownerLabel}'s wallet.`); },
   'g-chal': (b) => { const dev = load('guardian'); pst.out['chal' + b.dataset.i] = P.guardianChallenge(dev, +b.dataset.i, nowSec()); save('guardian', dev); },
   'g-proof': () => {
