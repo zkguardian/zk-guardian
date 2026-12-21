@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // Cross-check the JS port against the C++ reference (zkg_xcheck) and official vectors.
 import { execFileSync } from 'node:child_process';
 import * as Z from '../src/core.js';
@@ -47,7 +48,7 @@ const lines = {
   entropy: Z.hex(entropy),
   pass: Z.hex(Z.utf8(PASS_TYPED)), kdf_salt: Z.hex(PP.kdfSalt), kdf_ops: String(PP.ops), kdf_mem_kib: String(PP.memKiB),
 };
-const out = execFileSync('/home/claude/zk-guardian/build/zkg_xcheck', { input: Object.entries(lines).map(([k, v]) => `${k} ${v}`).join('\n') }).toString();
+const out = execFileSync(process.env.ZKG_XCHECK || fileURLToPath(new URL('../../build/zkg_xcheck', import.meta.url)), { input: Object.entries(lines).map(([k, v]) => `${k} ${v}`).join('\n') }).toString();
 const r = Object.fromEntries(out.trim().split('\n').map(l => l.split(' ')));
 
 check('C++ verifies the JS zero-knowledge proof', r.js_proof_verifies === 'yes');

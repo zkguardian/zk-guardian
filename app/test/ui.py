@@ -8,7 +8,7 @@ async def main():
             pg = await b.new_page(viewport={'width': w, 'height': 900})
             pg.on('pageerror', lambda e: errs.append(str(e)))
             pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
-            await pg.goto('file:///home/claude/zkg-app/dist/index.html')
+            await pg.goto('file://' + __import__('os').path.abspath(__import__('os').path.join(__import__('os').path.dirname(__file__), '..', 'dist', 'index.html')))
             await pg.wait_for_selector('#create', timeout=15000)
             if name == 'desk':
                 await pg.click('#auto')
