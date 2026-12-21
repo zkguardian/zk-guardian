@@ -2,6 +2,8 @@
 
 > **Your friends can help you recover your Bitcoin, but they can never take it.**
 
+**Mission:** stop bitcoin from being lost forever, by helping as many people as possible keep their savings recoverable, without handing them to a company. (Coins that are already lost cannot be brought back; this is about protecting the coins people still have.)
+
 **Why it's different.** We haven't found another project that combines all four:
 1. **Guardians release only to the real owner.** With plain split backups (SLIP-39 and similar), anyone who gathers 3 pieces gets the wallet. Here the owner must prove it's them with a zero-knowledge proof from their 6-word passphrase before any guardian releases anything; guardians learn nothing.
 2. **No company in the middle.** No custodian, no ID check, no server.
