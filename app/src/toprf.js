@@ -159,3 +159,34 @@ export function evaluateLimited(g, Ki, B, ctx, state, account, now, L = LIMITS) 
 // so restoring an old backup can't be used to reset its limits.
 export function startRestoreCooldown(state, now, L = LIMITS) { state.__last = Math.max(now, state.__last || 0); state.__cooldownUntil = state.__last + L.WEEK; }
 export function liftCooldown(state) { delete state.__cooldownUntil; }
+
+// ---------------------------------------------------------------- several owner factors, one shared limit (DESIGN_HARDENING round 2)
+// An owner may enroll more than one way to prove it's them: the 6 words, a passkey PRF output, a hardware key.
+// Each factor gets its own OPRF key and its own envelope over the same wallet secret, so losing one factor
+// doesn't lock the owner out. The guess budget is shared: a guardian keys its limiter by account only, so adding
+// factors never adds guesses. Asking about a factor that isn't enrolled gets a stable fake answer that looks
+// the same as a real one, so a guardian's answers don't reveal which factors exist.
+export const FACTORS = ['words', 'passkey', 'hwkey'];
+export function setupFactors({ factors, entropy, account, epoch, t = 3, n = 5 }) {
+  const names = Object.keys(factors);
+  if (!names.length || names.some((f) => !FACTORS.includes(f))) throw new Error('unknown factor');
+  const pub = { account, epoch, t, n, factors: {} };
+  const guardians = Array.from({ length: n }, (_, j) => ({ i: j + 1, keys: {} }));
+  for (const f of names) {
+    const r = setup({ pwPrime: factors[f], entropy, account: factorAccount(account, f), epoch, t, n });
+    pub.factors[f] = r.pub;
+    r.guardians.forEach((g, j) => { guardians[j].keys[f] = g.k; });
+  }
+  return { pub, guardians };
+}
+// Each factor's envelope and evaluation context are bound to account + factor name.
+export const factorAccount = (account, factor) => `${account}#${factor}`;
+export function evaluateFactor(gm, factor, B, ctx, state, account, now, guardianSecret, L = LIMITS) {
+  if (!FACTORS.includes(factor)) return { refused: true, reason: 'unknown factor' };
+  const k = gm.keys[factor] || fakeGuardian(guardianSecret, factorAccount(account, factor), gm.i).k;
+  const g = { i: gm.i, k };
+  const r = evaluateLimited(g, mulG(k), B, ctx, state, account, now, L); // limiter key: the account, never the factor
+  if (r.alert) r.alert.factor = factor;
+  return r;
+}
+export const finishFactor = ({ pub, factor, ...rest }) => finish({ pub: pub.factors[factor], ...rest });

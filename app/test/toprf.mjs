@@ -150,5 +150,52 @@ check('public values hold no secret scalars', Object.keys(pub).join(',') === 'ac
   check('identity point as a blinded element is refused', bad);
 }
 
+// ---- several owner factors share one guess budget
+{
+  const passkeyOut = S.randombytes_buf(32); // stands in for a passkey PRF output
+  const { pub: mp, guardians: mg } = V2.setupFactors({ factors: { words: pwP, passkey: passkeyOut }, entropy, account: 'acct-mf', epoch: 1 });
+  const gsec = S.randombytes_buf(32);
+  const states = mg.map(() => ({}));
+  const t0 = 1_900_000_000;
+  const tryFactor = (factor, secret, now) => {
+    const { r, B } = V2.blind(secret);
+    const ctxF = S.randombytes_buf(32);
+    const evals = [];
+    for (const j of [0, 1, 2]) {
+      const res = V2.evaluateFactor(mg[j], factor, B, ctxF, states[j], 'acct-mf', now, gsec);
+      if (res.refused) return { refused: true, res };
+      evals.push(res.eval);
+    }
+    return { out: V2.finishFactor({ pub: mp, factor, pwPrime: secret, r, B, ctx: ctxF, evals }), evals, B, ctxF };
+  };
+  const w = tryFactor('words', pwP, t0);
+  check('factor: words open the wallet', w.out && same(w.out, entropy));
+  const pk = tryFactor('passkey', passkeyOut, t0 + 10);
+  check('factor: passkey opens the same wallet', pk.out && same(pk.out, entropy));
+  const cross = tryFactor('passkey', pwP, t0 + 20);
+  check('factor: words used as passkey fail', cross.out === null);
+  const fourth = tryFactor('words', pwP, t0 + 30);
+  check('factor: budget is shared (4th try across factors must wait)', fourth.refused && fourth.res.waitSec > 0);
+  check('factor: limiter keyed by account, not factor', states[0]['acct-mf'].length === 3 && !states[0]['acct-mf#words']);
+  // hardware key not enrolled: guardian still answers with a valid-looking proof, and it still costs a guess
+  const st2 = {};
+  const { B } = V2.blind(S.randombytes_buf(32));
+  const ctxH = S.randombytes_buf(32);
+  const fake1 = V2.evaluateFactor(mg[0], 'hwkey', B, ctxH, st2, 'acct-mf', t0, gsec);
+  const fake2 = V2.evaluateFactor(mg[0], 'hwkey', B, ctxH, {}, 'acct-mf', t0, gsec);
+  const real = V2.evaluateFactor(mg[0], 'words', B, ctxH, {}, 'acct-mf', t0, gsec);
+  check('factor: unenrolled factor gets an answer of the same shape', !fake1.refused && Object.keys(fake1.eval).join() === Object.keys(real.eval).join() && fake1.eval.Z.length === real.eval.Z.length);
+  check('factor: fake answer is stable for the same input', same(fake1.eval.Z, fake2.eval.Z));
+  check('factor: unenrolled factor still counts against the budget', st2['acct-mf'].length === 1);
+  check('factor: alert names the factor', fake1.alert.factor === 'hwkey');
+  check('factor: unknown factor name refused', V2.evaluateFactor(mg[0], 'sms', B, ctxH, {}, 'acct-mf', t0, gsec).refused);
+  let bad = false; try { V2.setupFactors({ factors: { sms: pwP }, entropy, account: 'x', epoch: 1 }); } catch { bad = true; }
+  check('factor: setup with unknown factor refused', bad);
+  // the words envelope can't be opened as if it belonged to the passkey factor (AD binds account#factor)
+  const { r: r2, B: B2 } = V2.blind(pwP); const c2 = S.randombytes_buf(32);
+  const ev2 = mg.slice(0, 3).map((g) => V2.evaluate({ i: g.i, k: g.keys.words }, mp.factors.words.K[g.i - 1], B2, c2));
+  check('factor: envelopes are bound to their factor', V2.finish({ pub: { ...mp.factors.words, account: 'acct-mf#passkey' }, pwPrime: pwP, r: r2, B: B2, ctx: c2, evals: ev2 }) === null);
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

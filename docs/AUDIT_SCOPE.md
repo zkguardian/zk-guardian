@@ -14,9 +14,9 @@ The v2 recovery core: a 2HashDH threshold OPRF over ristretto255 that gates an e
 | OPRF blind, evaluate, DLEQ prove/verify, combine, unblind | `app/src/toprf.js` | exists (draft) |
 | Envelope (XChaCha20-Poly1305, AD = account, epoch, H(K)) | `app/src/toprf.js` | exists (draft) |
 | Per-guardian limiter (pure function), fake keys for unknown accounts, restore cooldown | `app/src/toprf.js` | exists (draft) |
-| Epoch rotation state machine (pure function) | to be written | planned |
+| Epoch rotation state machine (pure function): epoch links, min_epoch, commit after 4 of 5 + owner finalization after 72h, signed deletion receipts, sweep advice | `app/src/rotation.js` | exists (draft) |
 | Signed message encodings (Ed25519) | `app/src/pilot.js` (to be extracted) | partly exists |
-| Owner-factor derivations (passkey PRF, words, hardware key) | to be written | planned |
+| Several owner factors with one shared per-account guess budget; fake answers for unenrolled factors | `app/src/toprf.js` (`setupFactors`, `evaluateFactor`) | exists (draft); passkey PRF derivation itself waits for a permanent domain |
 
 Out of scope: user interface, relay and its hosting, chain and address code (Ethereum and Solana adapters are being removed from the core), the v1 DLEQ identity path (to be retired), browser storage.
 

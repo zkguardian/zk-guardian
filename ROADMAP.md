@@ -16,8 +16,8 @@ We stay below 1.0 until an independent audit. Dates are goals, not promises.
 
 ## Hardening plan (see docs/DESIGN_HARDENING.md)
 - [x] v2 fixes: key-set binding, guardian-derived context, fake keys for unknown accounts, clock-proof limiter, restore cooldown
-- [ ] Guardian replacement as a pure state machine: commit after 4 of 5 and owner finalization after the 72-hour window, min_epoch, signed deletion receipts, sweep advice
-- [ ] One shared limiter budget per account across owner factors; uniformity tests for unknown accounts
+- [x] Guardian replacement as a pure state machine: commit after 4 of 5 and owner finalization after the 72-hour window, min_epoch, signed deletion receipts, sweep advice
+- [x] One shared limiter budget per account across owner factors; uniformity tests for unknown accounts and unenrolled factors
 - [ ] Freeze the v2 core (about 1,500 lines) behind an abstract transport interface, publish test vectors, send docs/AUDIT_SCOPE.md for fixed quotes
 - [ ] Trademark search for the ZK-Guardian name, then a permanent domain (zkguardian.org or .app), then a passkey (WebAuthn PRF) owner factor behind a flag
 - [ ] Minimal blind relay (pairwise mailboxes, padded sealed messages, two relays, opaque wake-up pushes, optional email alerts for cancels)

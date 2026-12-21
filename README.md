@@ -195,7 +195,7 @@ The Ethereum and Solana sources are left out of the build entirely, and the demo
 `ctest` also runs `zkg_cli --auto`, which fails if any demo step or attack misbehaves.
 All suites pass with zero warnings and under ASan/UBSan and TSan (re-checked Dec 16, 2026).
 The wire protocol is fuzzed with libFuzzer (`fuzz/fuzz_protocol.cpp`): 3.5 million inputs, 0 crashes, every decoder round-trips.
-The browser app has its own 185 checks: 20 cross-checks against this C++ build (including the passphrase derivation), 39 protocol and attack-lab checks, 87 real-phone pilot checks (signed codes, check-ins, practice, backups, family mode, readiness and guardians of several wallets), and 39 checks for the draft v2 recovery, its guardian request limits and its hardening fixes, where every device is saved and reloaded between steps. Seven browser tests run the full pilot across separate browser profiles, including QR scanning, invite links, family mode and one guardian protecting two wallets.
+The browser app has its own 245 checks: 20 cross-checks against this C++ build (including the passphrase derivation), 39 protocol and attack-lab checks, 87 real-phone pilot checks (signed codes, check-ins, practice, backups, family mode, readiness and guardians of several wallets), 51 checks for the draft v2 recovery, its guardian request limits, hardening fixes and shared guess budget across owner factors, and 48 checks for the draft guardian-replacement state machine, where every device is saved and reloaded between steps. Seven browser tests run the full pilot across separate browser profiles, including QR scanning, invite links, family mode and one guardian protecting two wallets.
 
 ## Directory tree
 
