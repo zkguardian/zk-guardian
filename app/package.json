@@ -1,14 +1,15 @@
 {
   "name": "zkg-app",
-  "version": "1.0.0",
-  "description": "",
+  "version": "0.11.0",
+  "description": "ZK-Guardian browser app: guardian-based Bitcoin wallet recovery prototype (test networks only, not audited)",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node build.mjs",
+    "test": "node test/flows.mjs && node test/pilot.mjs && node test/xcheck.mjs"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "ZK-Guardian contributors",
+  "license": "Apache-2.0",
   "dependencies": {
     "@noble/curves": "^1.9.7",
     "@noble/hashes": "^1.8.2",

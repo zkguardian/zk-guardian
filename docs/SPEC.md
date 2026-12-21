@@ -222,9 +222,10 @@ Every adapter refuses mainnet. Build with `-DZKG_BITCOIN_ONLY=ON` to compile Bit
 | **The dealer and recovery device never see the secret** | **No** | `E` exists whole on the owner device at setup and on the recovery device during recovery. Threshold signing (FROST, MuSig2) avoids this, but then the wallet is no longer a standard BIP-39 phrase usable in any wallet. That trade-off is deliberate and open for discussion |
 | **Post-quantum security** | **No** | DLEQ soundness and the X25519 session keys rely on discrete log, which Shor's algorithm breaks. Shamir sharing is information-theoretic, and XChaCha20-Poly1305 with 256-bit keys keeps a comfortable margin. Replacing the identity proof and key exchange (for example, with hash-based or lattice primitives) is future work |
 | Real separate devices | Pilot | Browser pilot (6.5): guardians on their own phones, codes by copy and paste, no server. Guardian storage encrypted at rest (non-extractable WebCrypto key) |
-| Guardian authentication | No | A guardian's replies are not signed. A fake guardian can deny service or return a bad share, which the subset search routes around, but it cannot learn anything |
+| Guardian authentication | Yes (v1.1) | Every reply is signed with the guardian's Ed25519 identity key and bound to the request (6.2). With the key pinned at enrollment, a fake guardian is rejected; without pinning, a fake guardian can still only deny service or return a bad share, which the subset search routes around |
 | Persistence of open challenges and time-locks | No | Spent nullifiers persist; challenges and pending releases are in memory only |
 | Recovery after every device is lost | Yes | Needs only the account id and the recovery passphrase (3.1). The passphrase is the weak point: forgetting it loses this path, and a guardian can guess it offline (66 bits, 64 MiB Argon2id per guess) |
+| Inheritance without the owner's passphrase | Pilot (v0.11) | Family mode: a separate heir path opens only after a long owner silence (30 days minimum) plus a 7-day delay, and any owner check-in, recovery or cancel closes it (6.5) |
 | Uniqueness (one recovery identity per real person) | No | A passphrase proves knowledge, not personhood. An attested-human identity source remains possible in place of 3.1 |
 
 ## 9. Test vectors and cross-checks
@@ -233,7 +234,7 @@ Every adapter refuses mainnet. Build with `-DZKG_BITCOIN_ONLY=ON` to compile Bit
 - `tests/data/bip341_vectors.inc`: the official BIP-341 vectors.
 - `tools/zkg_xcheck`: a separate JavaScript port (`app/`) runs it to cross-check the identity commitment, nullifier, proof, Shamir combination, sealing and addresses against this C++ code, including the passphrase derivation (20 checks).
 - `fuzz/fuzz_protocol.cpp`: libFuzzer over every decoder in 6.2. 3.5 million inputs produced no crashes, and every decoded message re-encodes to the same bytes.
-- Test suites: 251 checks across 8 suites, plus 7 live Bitcoin Core regtest checks. They pass with zero warnings and under AddressSanitizer, UBSan and ThreadSanitizer. In the Bitcoin-only build, all 10 test targets pass.
+- Test suites: 264 checks across 8 suites, plus 7 live Bitcoin Core regtest checks. They pass with zero warnings and under AddressSanitizer, UBSan and ThreadSanitizer. In the Bitcoin-only build, all 10 test targets pass.
 
 ## 10. Questions for reviewers
 

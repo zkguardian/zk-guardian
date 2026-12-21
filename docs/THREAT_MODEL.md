@@ -2,7 +2,7 @@
 
 Dec 12, 2026 · updated Dec 16, 2026
 
-ZK-Guardian protects one 32-byte master secret by splitting it 3-of-5 across independent guardians. A guardian releases its share only after a fresh zero-knowledge proof from the enrolled owner. This model covers prototype v0.5: what each adversary can and cannot do, and which assumptions those limits rest on.
+ZK-Guardian protects one 32-byte master secret by splitting it 3-of-5 across independent guardians. A guardian releases its share only after a fresh zero-knowledge proof from the enrolled owner. This model was written for prototype v0.5 and is extended by the dated sections below, through v0.11: what each adversary can and cannot do, and which assumptions those limits rest on.
 
 ## Scope
 
