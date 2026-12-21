@@ -1,4 +1,4 @@
-# ZK-Guardian (prototype v0.11)
+# ZK-Guardian (prototype v0.12)
 
 > **Your friends can help you recover your Bitcoin, but they can never take it.**
 
@@ -46,6 +46,7 @@ without any proof; that limit applies to every 3-of-5 scheme (see the threat mod
 - Live browser demo: https://zkguardian.github.io/zk-guardian/ (installable; works offline)
 - **Real-phone pilot:** https://zkguardian.github.io/zk-guardian/#pilot. The owner, 5 guardians and a recovering phone each use their own device and swap short codes by copy and paste, with no server (spec section 6.5)
 - **New in v0.8 (Dec 18, 2026):** only generated 6-word recovery passphrases are accepted (person-chosen phrases are refused), and the real-phone pilot now stores each guardian's data encrypted at rest. Both were Critical items from review; details in the threat model.
+- **New in v0.12, guardian families and hardening:** a recovery readiness score with the next step to take; one guardian can protect several wallets, with a warning when their backup is missing a newer piece; your own phone can't guard your own wallet; printable guardian cards and an heir letter; yearly drill reminders; larger text. The draft v2 recovery gained per-guardian limits, owner alerts and five hardening fixes ([docs/DESIGN_HARDENING.md](docs/DESIGN_HARDENING.md)).
 - **New in v0.11, family mode:** name an heir who keeps their own 6 words. If you go silent for the period you choose (3 to 24 months), your heir can recover with 3 guardians after a 7-day wait you can cancel. Any sign of life resets it, and missing a check-in never locks you out.
 - **New in v0.10, built for real people:** type your 6 words back at setup, practice them any time without starting a recovery, guardian check-ins so you know who's still reachable, and an encrypted guardian backup file so a lost or wiped phone doesn't lose the piece.
 - **Invite by link:** the owner sends one guardian link; each guardian sends back a join link that drops into the owner's setup screen; invites go back the same way. Codes ride in the URL #fragment, which is never sent to the web server, and the address bar is cleaned on open.

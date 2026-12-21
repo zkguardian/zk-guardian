@@ -1,4 +1,4 @@
-# ZK-Guardian: reviewer guide (v0.11)
+# ZK-Guardian: reviewer guide (v0.12)
 
 Thank you for looking. This page gives a cryptographer or security engineer everything needed to review ZK-Guardian in one sitting: what it claims, where each piece lives in the code, how to run the tests, and the specific questions we most want answered.
 

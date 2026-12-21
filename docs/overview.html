@@ -57,7 +57,7 @@ footer{padding:40px 0 60px;color:var(--dim);font-size:14.5px;border-top:1px soli
 
 <div class="wrap">
 <header>
-  <span class="tag">Open source · Apache-2.0 · Prototype v0.11 · test networks only · not audited</span>
+  <span class="tag">Open source · Apache-2.0 · Prototype v0.12 · test networks only · not audited</span>
   <h1>Your friends can help you recover your Bitcoin, <em>but they can never take it.</em></h1>
   <p class="lead" style="color:var(--ink);font-weight:600">Our mission: stop bitcoin from being lost forever, by helping as many people as possible keep their savings recoverable, without handing them to a company.</p>
   <p class="lead">People lose bitcoin because one backup fails: a lost phone, a burned paper, forgotten words, an owner who passes away. ZK-Guardian spreads recovery across 5 people you trust, with no company and no server in the middle, and works with any normal Bitcoin wallet.</p>
@@ -125,10 +125,10 @@ footer{padding:40px 0 60px;color:var(--dim);font-size:14.5px;border-top:1px soli
     <div class="card"><h3>Practice your words <span class="v">v0.10</span></h3><p>Type them back at setup, and check them anytime without starting a recovery.</p></div>
     <div class="card"><h3>Check-ins and backups <span class="v">v0.10</span></h3><p>Guardians send signed check-ins; an encrypted backup file restores a lost guardian phone.</p></div>
     <div class="card"><h3>Family mode <span class="v">v0.11</span></h3><p>Name an heir with their own 6 words. After your chosen silence (3 to 24 months), they can inherit, with a 7-day wait you can cancel.</p></div>
-    <div class="card"><h3>Guardian cards and heir letter <span class="v">new</span></h3><p>Printable instructions for each guardian and for your heir. No secrets on paper. Plus a yearly recovery-drill reminder and a larger-text mode.</p></div>
+    <div class="card"><h3>Guardian cards and heir letter <span class="v">v0.12</span></h3><p>Printable instructions for each guardian and for your heir. No secrets on paper. Plus a yearly recovery-drill reminder and a larger-text mode.</p></div>
     <div class="card"><h3>Recovery v2 preview <span class="v">draft</span></h3><p>Guardians hold pieces of a key, not of your wallet: 3 working together still need your words, and each guardian limits and reports every request. Try it in the app.</p></div>
-    <div class="card"><h3>Guardian families <span class="v">new</span></h3><p>One person can protect several wallets: the app lists them and warns when a backup is missing a newer piece. Nobody can hold two pieces of one wallet or guard their own. A readiness score shows each owner what to do next.</p></div>
-    <div class="card"><h3>Verifiable and open <span class="v">new</span></h3><p>Rebuild the live app from source and check it matches byte for byte. Every security fix is listed in a public <a href="https://github.com/zkguardian/zk-guardian/blob/main/SECURITY-LOG.md">security log</a>; the <a href="https://github.com/zkguardian/zk-guardian/blob/main/ROADMAP.md">2027 roadmap</a> is public too.</p></div>
+    <div class="card"><h3>Guardian families <span class="v">v0.12</span></h3><p>One person can protect several wallets: the app lists them and warns when a backup is missing a newer piece. Nobody can hold two pieces of one wallet or guard their own. A readiness score shows each owner what to do next.</p></div>
+    <div class="card"><h3>Verifiable and open <span class="v">v0.12</span></h3><p>Rebuild the live app from source and check it matches byte for byte. Every security fix is listed in a public <a href="https://github.com/zkguardian/zk-guardian/blob/main/SECURITY-LOG.md">security log</a>; the <a href="https://github.com/zkguardian/zk-guardian/blob/main/ROADMAP.md">2027 roadmap</a> is public too.</p></div>
   </div>
 </section>
 
@@ -151,11 +151,11 @@ footer{padding:40px 0 60px;color:var(--dim);font-size:14.5px;border-top:1px soli
   <h2>Roadmap</h2>
   <p class="sub">Versions stay below 1.0 until an independent audit. 1.0 will mean "reviewed and safe for real money," not "has more features."</p>
   <div class="time">
-    <div class="t done"><b>Dec 2026: working prototype (v0.7 to v0.11)</b><span>Real-phone pilot, encryption, signing, QR and links, practice and backups, family mode.</span></div>
-    <div class="t next"><b>Jan 2027: expert review, threshold-OPRF evaluation, quantum-safe key exchange</b><span>Ask cryptographers whether to move the owner proof to a threshold OPRF (as in password-protected secret sharing and Juicebox); hybrid X25519 + ML-KEM; OpenSats application.</span></div>
-    <div class="t"><b>Spring 2027: spec v1.0 and share standard</b><span>Frozen spec with test vectors, codex32 share encoding, guided guardian rotation.</span></div>
-    <div class="t"><b>July 2027: 20-person public test pilot</b><span>Real people, real guardians, test networks. A written report on what worked and what didn't.</span></div>
-    <div class="t"><b>Late 2027: independent audit, then v1.0</b><span>Findings fixed and published, bug bounty, then a small real-money trial.</span></div>
+    <div class="t done"><b>Dec 2026: working prototype (v0.7 to v0.12)</b><span>Real-phone pilot, encryption, signing, QR and links, practice and backups, family mode, guardian families, readiness score, draft v2 recovery with a published worst-case hardening review.</span></div>
+    <div class="t next"><b>Jan to Mar 2027: expert review and hardening</b><span>Guardian replacement with deletion receipts and sweep advice, one shared guess budget across sign-in methods, the audit core frozen with test vectors, a permanent domain, then passkeys (Face ID) with printed words as the fallback.</span></div>
+    <div class="t"><b>Apr to Jun 2027: independent audit of the v2 core</b><span>About 1,500 lines, fixed-quote scope already published. Findings fixed and logged publicly, then a bug bounty.</span></div>
+    <div class="t"><b>Jul to Sep 2027: no more copy-paste, and a pilot with real families</b><span>A minimal blind relay run by two operators, plus a public test pilot on test networks with a written report.</span></div>
+        <div class="t"><b>Late 2027: open recovery standard, then v1.0</b><span>A published standard with test vectors so any wallet can adopt guardian recovery, then a small real-money trial once audit fixes are in.</span></div>
   </div>
 </section>
 

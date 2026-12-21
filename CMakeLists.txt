@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(zk_guardian VERSION 0.11.0 LANGUAGES CXX)
+project(zk_guardian VERSION 0.12.0 LANGUAGES CXX)
 
 # ---------------------------------------------------------------------------
 # Language standard

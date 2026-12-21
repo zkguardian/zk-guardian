@@ -1,6 +1,6 @@
 {
   "name": "zkg-app",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "ZK-Guardian browser app: guardian-based Bitcoin wallet recovery prototype (test networks only, not audited)",
   "main": "index.js",
   "scripts": {
