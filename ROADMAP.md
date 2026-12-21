@@ -26,6 +26,14 @@ We stay below 1.0 until an independent audit. Dates are goals, not promises.
 - A written, implementable standard (BIP-style) so any wallet can adopt guardian recovery.
 - Talks and demos at Bitcoin meetups and conferences.
 
+## Guardian families
+The long-term picture: families where everyone protects someone, and children grow up knowing how recovery works.
+- [x] One person can guard several wallets, with a stale-backup warning; nobody can guard their own wallet or hold two pieces of one
+- [ ] Family circle view: who protects whom, at a glance, without revealing anything secret
+- [ ] Guardian succession: replace a guardian (new epoch) when someone moves away, ages, or passes, guided by the readiness score
+- [ ] Per-wallet guardian keys, so owners of different wallets can't tell they share a guardian
+- [ ] Family drill mode: a yearly practice run with pretend test money that kids can join
+
 ## Later
 - FROST threshold signing, so the wallet key never exists whole on any device.
 - Post-quantum upgrade path for the owner proof.

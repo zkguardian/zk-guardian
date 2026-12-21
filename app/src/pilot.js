@@ -373,8 +373,9 @@ export function ownerCheckIn(record, code, now) {
 // a generated 6-word backup code (66 bits) hardened by Argon2id, so a copied file
 // alone is useless. Keep the code apart from the file.
 const BACKUP_AAD = 'zk-guardian:guardian-backup:v1';
-export function exportGuardianBackup(dev) {
+export function exportGuardianBackup(dev, now = Math.floor(Date.now() / 1000)) {
   ensureSigKey(dev);
+  markBackedUp(dev, now); // recorded inside the backup too, so a restored phone knows what it covers
   const code = E.generatePassphrase();
   const salt = S.randombytes_buf(16), ops = 3, memKiB = 65536;
   const key = S.crypto_pwhash(32, Z.utf8(Z.normalizePassphrase(code)), salt, ops, memKiB * 1024, S.crypto_pwhash_ALG_ARGON2ID13);
@@ -416,3 +417,22 @@ export function readiness(record, now) {
   const score = checks.filter((c) => c.ok).length;
   return { score, total: checks.length, checks, optional, next: checks.find((c) => !c.ok)?.fix || 'All set. Do your yearly practice drill to keep it that way.' };
 }
+
+// ---------------------------------------------------------------- one person, several wallets
+// A guardian can protect several wallets (a parent, a sibling, a friend). One phone then holds
+// several pieces, so its backup must stay current, and nobody may guard their own wallet.
+export function joinIsFrom(dev, joinCodes) {
+  if (!dev) return false;
+  const mine = ensureSigKey(dev).sigPk;
+  return joinCodes.some((j) => { try { const c = decode(j, 'JOIN'); return c.sigPk instanceof Uint8Array && c.sigPk.length === mine.length && Z.S.memcmp(c.sigPk, mine); } catch { return false; } });
+}
+export function markBackedUp(dev, now) { dev.backupAt = now; dev.backupAccounts = dev.enrollments.map((e) => e.account + ':' + e.epoch); }
+export function backupStatus(dev) {
+  const n = dev.enrollments.length;
+  if (!n) return { needed: false, missing: 0, total: 0 };
+  if (!dev.backupAt) return { needed: true, never: true, missing: n, total: n };
+  const have = new Set(dev.backupAccounts || []);
+  const missing = dev.enrollments.filter((e) => !have.has(e.account + ':' + e.epoch)).length;
+  return { needed: missing > 0, never: false, missing, total: n, at: dev.backupAt };
+}
+export const walletsGuarded = (dev) => dev.enrollments.map((e) => ({ owner: e.ownerLabel, account: e.account, heir: e.heir?.label || null }));

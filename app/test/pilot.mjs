@@ -196,5 +196,30 @@ check('wrong code type is named', /is a JOIN code/.test(throwsMsg(() => P.decode
   check('heir shows as optional, not scored', P.readiness({ ...rec, heir: { label: 'Kid' } }, now).optional[0].ok === true && P.readiness({ ...rec, heir: { label: 'Kid' } }, now).score === 3);
 }
 
+
+// One person, several wallets.
+{
+  const anaPhone = P.newGuardianDevice('Ana');
+  const others = ['A', 'B', 'C', 'D'].map((n) => P.newGuardianDevice(n));
+  const joins1 = [anaPhone, ...others].map(P.joinCode);
+  check("owner's own guardian phone is detected among the 5", P.joinIsFrom(anaPhone, joins1) && !P.joinIsFrom(P.newGuardianDevice('X'), joins1));
+  check('backup status: no pieces, nothing needed', P.backupStatus(anaPhone).needed === false);
+  const w1 = P.ownerSetup({ joinCodes: joins1, ownerLabel: 'Dad' });
+  P.acceptInvite(anaPhone, w1.invites[0].code);
+  check('backup status: one piece, never backed up', P.backupStatus(anaPhone).never === true && P.backupStatus(anaPhone).missing === 1);
+  const b1 = P.exportGuardianBackup(anaPhone, 1_800_000_000);
+  check('after a backup: up to date', P.backupStatus(anaPhone).needed === false && P.backupStatus(anaPhone).total === 1);
+  const more = ['E', 'F', 'G', 'H'].map((n) => P.newGuardianDevice(n));
+  const w2 = P.ownerSetup({ joinCodes: [anaPhone, ...more].map(P.joinCode), ownerLabel: 'Aunt' });
+  P.acceptInvite(anaPhone, w2.invites[0].code);
+  const st = P.backupStatus(anaPhone);
+  check('a second wallet makes the old backup stale (1 missing of 2)', st.needed && st.missing === 1 && st.total === 2);
+  check('guardian lists both wallets', P.walletsGuarded(anaPhone).map((w) => w.owner).join(',') === 'Dad,Aunt');
+  const restored = P.importGuardianBackup(b1.file, b1.code);
+  check('the old backup restores only the first wallet and knows it', restored.enrollments.length === 1 && P.backupStatus(restored).needed === false);
+  P.exportGuardianBackup(anaPhone, 1_800_000_100);
+  check('a new backup covers both wallets', P.backupStatus(anaPhone).needed === false && P.backupStatus(anaPhone).total === 2);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

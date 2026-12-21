@@ -127,6 +127,7 @@ footer{padding:40px 0 60px;color:var(--dim);font-size:14.5px;border-top:1px soli
     <div class="card"><h3>Family mode <span class="v">v0.11</span></h3><p>Name an heir with their own 6 words. After your chosen silence (3 to 24 months), they can inherit, with a 7-day wait you can cancel.</p></div>
     <div class="card"><h3>Guardian cards and heir letter <span class="v">new</span></h3><p>Printable instructions for each guardian and for your heir. No secrets on paper. Plus a yearly recovery-drill reminder and a larger-text mode.</p></div>
     <div class="card"><h3>Recovery v2 preview <span class="v">draft</span></h3><p>Guardians hold pieces of a key, not of your wallet: 3 working together still need your words, and each guardian limits and reports every request. Try it in the app.</p></div>
+    <div class="card"><h3>Guardian families <span class="v">new</span></h3><p>One person can protect several wallets: the app lists them and warns when a backup is missing a newer piece. Nobody can hold two pieces of one wallet or guard their own. A readiness score shows each owner what to do next.</p></div>
     <div class="card"><h3>Verifiable and open <span class="v">new</span></h3><p>Rebuild the live app from source and check it matches byte for byte. Every security fix is listed in a public <a href="https://github.com/zkguardian/zk-guardian/blob/main/SECURITY-LOG.md">security log</a>; the <a href="https://github.com/zkguardian/zk-guardian/blob/main/ROADMAP.md">2027 roadmap</a> is public too.</p></div>
   </div>
 </section>
@@ -136,8 +137,8 @@ footer{padding:40px 0 60px;color:var(--dim);font-size:14.5px;border-top:1px soli
   <p class="sub">Two independent implementations that agree byte for byte, tested in the open.</p>
   <div class="grid">
     <div class="card"><div class="num">264</div><p>automated checks in the C++ reference implementation, plus fuzzing and memory/thread sanitizers</p></div>
-    <div class="card"><div class="num">165</div><p>checks in the independent JavaScript implementation, cross-checked against the C++ one</p></div>
-    <div class="card"><div class="num">6</div><p>browser tests of full real-phone stories: setup, recovery, QR camera scan, invite links, backups, inheritance</p></div>
+    <div class="card"><div class="num">173</div><p>checks in the independent JavaScript implementation, cross-checked against the C++ one</p></div>
+    <div class="card"><div class="num">7</div><p>browser tests of full real-phone stories: setup, recovery, QR camera scan, invite links, backups, inheritance, one guardian for two wallets</p></div>
     <div class="card"><div class="num">✓</div><p>a recovered wallet spent on a live Bitcoin Core test node</p></div>
   </div>
   <div class="grid" style="margin-top:16px">

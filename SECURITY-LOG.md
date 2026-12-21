@@ -5,6 +5,7 @@ Report problems privately via [SECURITY.md](SECURITY.md). A small bug bounty, pa
 
 | Date | Version | Change | Why |
 |---|---|---|---|
+| 2026-12-21 | v0.11+ | Guardians of several wallets: stale-backup warning; an owner's own phone can't guard their own wallet; readiness score | One phone can hold pieces of several wallets, and a backup made before the newest piece would silently miss it. |
 | 2026-12-21 | v0.11+ | Draft v2 recovery (threshold OPRF) with per-guardian request limits and owner alerts, browser preview only | Removes offline guessing by a single guardian and makes 3 colluding guardians still need the passphrase. Not yet in the real-phone pilot. |
 | 2026-12-21 | v0.11 | Reviewer guide, reproducible-build check (`tools/verify_build.sh`), tests no longer depend on one machine's paths | Lets outside reviewers verify exactly what runs. |
 | 2026-12-20 | v0.11 | Family mode: heir path only after long owner silence plus a 7-day cancellable wait; owner activity re-checked at release | Inheritance without weakening the owner's path. |

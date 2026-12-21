@@ -164,6 +164,16 @@ Purpose: a wallet should not die with its owner. The heir path adds a second way
 - **Set-and-forget owners.** Missing check-ins never locks the owner out; it only lets the heir path open. Long-term holders should pick 12 or 24 months and send an "I'm still here" code once a year.
 - **Residual:** an owner who is alive but out of contact for the whole period and also misses the 7-day window could see the heir recover. That is the trade-off the owner chooses with the period length.
 
+## Guardians of several wallets (December 2026)
+
+One person often protects more than one wallet: a parent, a sibling, a friend. That is good for adoption and creates three risks:
+
+- **Correlated loss.** One phone holds several pieces. Losing or wiping it hurts every wallet at once. Mitigation: the app tracks what the guardian's encrypted backup covers and warns when a newer piece is missing from it.
+- **Concentration.** A popular guardian is a higher-value target, and inside a close family any 3 members could combine pieces of any family wallet. Mitigation (guidance, not enforced): mix in one or two guardians from outside the household; heirs should not also guard the same wallet.
+- **Cross-wallet linkability.** A guardian uses one signing key per phone, so owners of different wallets who compare guardian-key fingerprints can tell they share a guardian. Acceptable for the pilot; per-wallet guardian keys are on the roadmap.
+
+Enforced: one guardian key can't appear twice in one wallet, and an owner's phone can't use its own guardian code in its own wallet (losing that phone would lose that piece too).
+
 ## Related work and the main open design question (December 2026)
 
 ZK-Guardian is in the family of **password-protected secret sharing (PPSS)**: Bagherzandi, Jarecki, Saxena and Lu (2011); Jarecki, Kiayias and Krawczyk (2014); Jarecki, Kiayias, Krawczyk and Xu (2016, "How to Protect Your Bitcoin Wallet Online"; 2017, TOPPSS); deployed systems such as Juicebox (Trapp and Ongaro, 2025) and Signal's Secure Value Recovery; and contact-based recovery such as Kintsugi (2025).

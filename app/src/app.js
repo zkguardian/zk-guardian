@@ -382,7 +382,8 @@ function ownerView() {
       <p>If something happens to you, your heir can recover the wallet with their own 6 words and 3 of your guardians, but only after you've been silent for the period you choose. Missing a check-in never locks you out: it only lets the heir path open. Every heir release then waits 7 days, guardians are told to call you first, and your cancel code stops it.</p>
       <p class="dim">Your heir opens this page, taps <b>I'm recovering</b> and then <b>Become someone's heir</b>, writes down their own 6 words, and sends you their heir code. You never see their words.</p>
       <textarea class="code" id="heir" placeholder="Heir code (ZKG1-HEIR-…)">${esc(pst.prefill.heir || '')}</textarea><div class="acts"><button data-scan="heir">Scan QR</button>
-      <select id="hwait"><option value="90">after 3 months of silence</option><option value="180" selected>after 6 months of silence</option><option value="365">after 12 months of silence</option><option value="730">after 24 months of silence</option></select></div></details>
+      <select id="hwait"><option value="90">after 3 months of silence</option><option value="180" selected>after 6 months of silence</option><option value="365">after 12 months of silence</option><option value="730">after 24 months of silence</option></select></div>
+      <p class="dim" style="font-size:13px">Pick an heir who is not one of your 5 guardians, so the heir path still needs 3 other people to agree.</p></details>
     ${[0, 1, 2, 3, 4].map((i) => `<textarea class="code" id="join${i}" data-draft="${i}" placeholder="Join code from guardian ${i + 1}" style="margin-top:8px">${esc(draft.joins[i] || '')}</textarea><div class="acts"><button data-scan="join${i}">Scan QR</button></div>`).join('')}
     <div class="acts"><button class="go" data-p="owner-create">Create the test wallet and invites</button></div>${errLine()}</div>
     ${rec ? (() => { const r = P.readiness(rec, nowSec()); return `<div class="panel"><h2>Recovery readiness: ${r.score} of ${r.total}</h2>
@@ -438,7 +439,7 @@ function guardianView() {
     ${codeBox('Your join code: send it to the person setting up', P.joinCode(dev), 'jc')}
     <p class="dim">Your guardian key: <b class="mono">${esc(P.guardianKeyFp(dev).match(/.{4}/g).join(' '))}</b>. Every code you send is signed with it. If someone recovering ever asks, read it to them over a call.</p>
     ${pasteBox('inv', 'Got an invite? Paste it here', 'Accept invite', 'g-accept')}${errLine()}
-    ${dev.enrollments.length ? `<h3>Pieces you hold</h3>` + dev.enrollments.map((e, i) => `<div class="codebox"><b>${esc(e.ownerLabel)}'s wallet</b>
+    ${dev.enrollments.length ? `<h3>Pieces you hold</h3>` + (dev.enrollments.length > 1 ? `<div class="note"><b>You protect ${dev.enrollments.length} wallets:</b> ${P.walletsGuarded(dev).map((w) => esc(w.owner)).join(', ')}. That's great for them, and it means this one phone holds ${dev.enrollments.length} pieces. Keep your backup file current and open the app every few months. Never move a piece from one wallet to another; each owner has their own codes.</div>` : '') + dev.enrollments.map((e, i) => `<div class="codebox"><b>${esc(e.ownerLabel)}'s wallet</b>
       <small class="dim">${esc(e.account)} · ${e.delaySec ? '72-hour delay' : 'no delay'}${e.heir ? ` · heir: ${esc(e.heir.label)}, opens after ${Math.round(e.heir.waitSec / 86400)} days of silence (earliest ${esc(new Date(P.heirOpensAt(e) * 1000).toLocaleDateString())})` : ''}</small>
       <div class="acts"><button data-p="g-chal" data-i="${i}">${esc(e.ownerLabel)} lost everything: make a challenge code</button><button data-p="g-alive" data-i="${i}">Send ${esc(e.ownerLabel)} a check-in</button><button data-p="g-card" data-i="${i}">Print guardian card</button>${e.heir ? `<button data-p="g-hchal" data-i="${i}">${esc(e.heir.label)} needs it: heir challenge</button>` : ''}</div>
       ${pst.out['hchal' + i] ? codeBox(`Heir challenge for ${e.heir.label}. Valid 15 minutes. Call ${e.ownerLabel} first on a number you know.`, pst.out['hchal' + i], 'hch' + i) : ''}
@@ -452,7 +453,10 @@ function guardianView() {
       <small class="dim" style="display:block;margin-top:6px">Call ${esc(p.owner)} on a number you already know. If it isn't them, they can send you a cancel code.</small>
       <div class="acts"> <button data-p="g-release" data-i="${p.idx}" data-id="${esc(p.id)}" data-heir="${p.heir ? 1 : ''}" ${t >= p.releaseAt ? '' : 'disabled'}>Release the piece</button></div></div>`).join('')
       + pasteBox('cancel', "Owner's cancel code", 'Cancel that recovery', 'g-cancel') : ''}
-    ${dev.enrollments.length ? `<h3>Back up your piece</h3>
+    ${dev.enrollments.length ? `<h3>Back up your piece${dev.enrollments.length > 1 ? 's' : ''}</h3>
+      ${(() => { const b = P.backupStatus(dev); return b.never ? `<div class="alert"><b>No backup yet.</b> If this phone is lost or wiped, ${b.total > 1 ? 'all ' + b.total + ' pieces' : 'your piece'} would be lost with it.</div>`
+        : b.needed ? `<div class="alert"><b>Your backup is out of date.</b> It's missing ${b.missing} piece${b.missing > 1 ? 's' : ''} you accepted after ${esc(new Date(b.at * 1000).toLocaleDateString())}. Make a new backup file now.</div>`
+        : `<p class="dim">Last backup ${esc(new Date(b.at * 1000).toLocaleDateString())}, covering all ${b.total} piece${b.total > 1 ? 's' : ''}.</p>`; })()}
       <p>Save an encrypted backup file (email it to yourself or put it in your cloud drive). If this phone is lost or its data is wiped, restore the file on any phone. It's locked with a 6-word backup code: write the code on paper and keep it apart from the file.</p>
       <div class="acts"><button data-p="g-backup">Make a backup file</button></div>
       ${pst.out.backup ? `<div class="result"><b>Your backup code</b> (write it down now; it won't be shown again):<div class="pp">${esc(pst.out.backup)}</div><small class="dim">The file was downloaded as zk-guardian-backup.json.</small></div>` : ''}` : ''}
@@ -499,6 +503,7 @@ const PILOT = {
   'owner-create': () => {
     const joinCodes = [0, 1, 2, 3, 4].map((i) => val('join' + i));
     if (joinCodes.some((c) => !c)) throw new Error('Paste all 5 join codes first.');
+    if (P.joinIsFrom(load('guardian'), joinCodes)) throw new Error("One of these is this phone's own guardian code. Your guardians must be other people on their own phones: if you lose this phone, that piece would be lost with it.");
     pst.setup = P.ownerSetup({ joinCodes, ownerLabel: val('olabel') || 'Owner', delaySec: $('odelay')?.checked ? E.DELAY_SEC : 0,
       heirCode: val('heir') || null, heirWaitSec: (+($('hwait')?.value) || 180) * 86400 });
     save('draft', null);
@@ -517,7 +522,7 @@ const PILOT = {
   'owner-alive': () => { const rec = load('owner'); const r = P.ownerCheckIn(rec, val('alive'), nowSec()); save('owner', rec); setStatus(`${r.name} checked in.`); },
   'g-alive': (b) => { pst.out['alive' + b.dataset.i] = P.aliveCode(load('guardian'), +b.dataset.i, nowSec()); },
   'g-backup': () => {
-    const { code, file } = P.exportGuardianBackup(load('guardian'));
+    const dev = load('guardian'); const { code, file } = P.exportGuardianBackup(dev, nowSec()); save('guardian', dev);
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([file], { type: 'application/json' })); a.download = 'zk-guardian-backup.json';
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     pst.out.backup = code;
@@ -607,6 +612,17 @@ function aboutView() {
     <li><b>Family mode.</b> Name an heir who can recover after a long silence from you, plus a 7-day wait you can cancel.</li>
   </ol>
   <div class="row"><button class="go" id="pilotbtn">Try it on real phones</button><button data-a="about-back">Back to the step-by-step demo</button></div></section>
+
+  <section class="panel"><h2>Guardian families</h2>
+  <p>Picture a family where everyone protects someone. Parents guard each other's wallets, grown children guard their parents', and every wallet names an heir. Kids grow up knowing how recovery works, the way they know where the spare house key is. Nobody's savings depend on one piece of paper.</p>
+  <ul class="howto">
+    <li><b>One person can guard several wallets.</b> The app lists them all and warns when their backup file is missing a newer piece.</li>
+    <li><b>Nobody holds two pieces of the same wallet,</b> and your own phone can't guard your own wallet. The app refuses both.</li>
+    <li><b>Mix in one or two people from outside your household.</b> Then no single household, and no single argument, can open a wallet on its own.</li>
+    <li><b>Heirs shouldn't also be guardians</b> of the same wallet, so the heir path still needs 3 other people.</li>
+    <li><b>Guardians should be adults you trust.</b> Kids can learn with the step-by-step demo above, which only uses pretend test money.</li>
+    <li><b>Do a family drill once a year:</b> practice your words, send check-ins, and make sure everyone's backup is current.</li>
+  </ul></section>
 
   <section class="panel"><h2>Preview: recovery v2 <span class="dim" style="font-size:14px">(draft, simulated guardians)</span></h2>
   <p>In v2, guardians never hold pieces of your wallet. Each holds a piece of a key that only works together with your 6 words. Fewer than 3 guardians can't even test guesses, and 3 guardians working together still need your words. This preview runs the real v2 math in your browser with 5 pretend guardians.</p>
