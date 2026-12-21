@@ -4,6 +4,8 @@
 
 **Mission:** stop bitcoin from being lost forever, by helping as many people as possible keep their savings recoverable, without handing them to a company. (Coins that are already lost cannot be brought back; this is about protecting the coins people still have.)
 
+**Why I started this.** I'm intrigued by blockchain and Bitcoin. I think Bitcoin could be the future, or at least act like a gold standard for investing. If that's right, one of the worst things that can happen to someone's savings is losing the keys, and nobody should need a company to prevent that. I build this anonymously, as P. Rotter, so the work can speak for itself.
+
 **Why it's different.** We haven't found another project that combines all four:
 1. **Guardians release only to the real owner.** With plain split backups (SLIP-39 and similar), anyone who gathers 3 pieces gets the wallet. Here the owner must prove it's them with a zero-knowledge proof from their 6-word passphrase before any guardian releases anything; guardians learn nothing.
 2. **No company in the middle.** No custodian, no ID check, no server.
@@ -171,7 +173,7 @@ ctest --test-dir build-btc
 
 The Ethereum and Solana sources are left out of the build entirely, and the demo and tests run Bitcoin-only.
 
-## Tests (258 checks)
+## Tests (264 checks)
 
 | Suite | Checks | Covers |
 |---|---|---|
@@ -181,14 +183,14 @@ The Ethereum and Solana sources are left out of the build entirely, and the demo
 | `test_part4` | 31 | Real DLEQ proof: soundness, forgery, domains, races |
 | `test_part5` | 38 | BIP-39, BIP-32/86/44, SLIP-10, Keccak-256, Base58, Bech32m (vs bip_utils, python-mnemonic) |
 | `test_part6` | 32 | BIP-341 official vectors; Ethereum and Solana byte-exact vs eth-account and solders; multi-chain recovery |
-| `test_part7` | 25 | 72-hour time-lock and veto (no owner lockout), durable replay records, challenge rate limit, uniform errors, recovery around a bad share |
-| `test_part8` | 20 | Recovery passphrase: normalization, generator, Argon2id bounds, guardian-served parameters (fake for unknown accounts), end-to-end recovery from only the account id and passphrase |
+| `test_part7` | 36 | 72-hour time-lock and veto (no owner lockout), durable replay records, per-source challenge limits and protected owner challenges, signed guardian replies, uniform errors, recovery around a bad share |
+| `test_part8` | 22 | Recovery passphrase: normalization, generator, Argon2id bounds, guardian-served parameters (fake for unknown accounts), end-to-end recovery from only the account id and passphrase |
 | `test_regtest_live` | 7 | Real Bitcoin Core regtest spend by a recovered wallet |
 
 `ctest` also runs `zkg_cli --auto`, which fails if any demo step or attack misbehaves.
 All suites pass with zero warnings and under ASan/UBSan and TSan (re-checked Dec 16, 2026).
 The wire protocol is fuzzed with libFuzzer (`fuzz/fuzz_protocol.cpp`): 3.5 million inputs, 0 crashes, every decoder round-trips.
-The browser demo has its own 87 checks: 20 cross-checks against this C++ build (including the passphrase derivation), 36 protocol and attack-lab checks, and 31 real-phone pilot checks, where every device is saved and reloaded between steps. A browser test also runs the pilot across 7 separate browser profiles.
+The browser app has its own 133 checks: 20 cross-checks against this C++ build (including the passphrase derivation), 39 protocol and attack-lab checks, and 74 real-phone pilot checks (signed codes, check-ins, practice, backups and family mode), where every device is saved and reloaded between steps. Six browser tests run the full pilot across separate browser profiles, including QR scanning, invite links and family mode.
 
 ## Directory tree
 
