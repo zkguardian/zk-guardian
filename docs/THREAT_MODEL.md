@@ -142,3 +142,7 @@ The three gaps that most change the threat picture are guardian authentication, 
 
 Every guardian reply is signed with the guardian's Ed25519 identity key and bound to the request it answers (SPEC 6.2). With the identity key pinned at enrollment, a network attacker can no longer fake a Denied, TimeLocked or Pending status or replay an old reply. Residual: a client that does not pin the key (first contact, tests) only strips the signature; a compromised guardian can still sign false statuses about itself, which the 3-of-5 threshold tolerates.
 
+## Browser storage eviction (found Dec 20, 2026)
+
+Safari deletes a website's script-writable storage (localStorage, IndexedDB) after 7 days of Safari use without the site being opened, unless it is installed as a Home Screen web app. A guardian using the pilot in plain Safari could silently lose their piece. Mitigations now: the app requests persistent storage, and the guardian screen shows a prominent warning on iPhone until the app is installed. Planned: an encrypted guardian backup file, and a periodic "still there?" check-in so the owner can re-share while 3 guardians remain.
+

@@ -381,6 +381,19 @@ function ownerView() {
       ${pst.out.cancel ? codeBox('Cancel code: send it to that guardian', pst.out.cancel, 'cc') : ''}</div>` : ''}`;
 }
 
+// Browsers may delete a website's storage. Safari deletes it after 7 days of
+// Safari use without visiting the site, unless the site is installed to the
+// Home Screen. A guardian piece must outlive that, so ask for persistent storage
+// and warn loudly until the app is installed.
+async function askPersist() {
+  try { if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch { /* not supported */ }
+}
+const storageWarning = () => {
+  if (standalone()) return '';
+  if (isIOS()) return `<div class="err"><b>Important on iPhone:</b> Safari deletes this page's data if you don't open it for about a week, and your guardian piece would be lost. Install the app now: tap Share, then <b>Add to Home Screen</b>, and open ZK-Guardian from there from now on.</div>`;
+  return `<div class="note">Keep your guardian piece safe: install the app (button above) and don't clear this browser's data. Open it every few months so the owner knows you're still there.</div>`;
+};
+
 function guardianView() {
   const dev = load('guardian');
   if (!dev) {
@@ -389,7 +402,8 @@ function guardianView() {
   }
   const pend = P.pendingOf(dev);
   const t = nowSec();
-  return `<div class="panel"><h2>Guardian: ${esc(dev.name)}</h2>
+  askPersist();
+  return `<div class="panel"><h2>Guardian: ${esc(dev.name)}</h2>${storageWarning()}
     ${codeBox('Your join code: send it to the person setting up', P.joinCode(dev), 'jc')}
     <p class="dim">Your guardian key: <b class="mono">${esc(P.guardianKeyFp(dev).match(/.{4}/g).join(' '))}</b>. Every code you send is signed with it. If someone recovering ever asks, read it to them over a call.</p>
     ${pasteBox('inv', 'Got an invite? Paste it here', 'Accept invite', 'g-accept')}${errLine()}
@@ -445,7 +459,7 @@ const PILOT = {
   },
   'owner-finish': () => { pst.setup = null; },
   'owner-cancel': () => { const rec = load('owner'); if (!rec) throw new Error('No wallet set up on this phone.'); const id = val('cid'); if (!/^[0-9a-f]{16}$/.test(id)) throw new Error('The request number is 16 characters (0-9, a-f).'); pst.out.cancel = P.ownerCancelCode(rec, id); },
-  'g-create': () => save('guardian', P.newGuardianDevice(val('gname') || 'Guardian')),
+  'g-create': () => { save('guardian', P.newGuardianDevice(val('gname') || 'Guardian')); askPersist(); },
   'g-accept': () => { const dev = load('guardian'); const e = P.acceptInvite(dev, val('inv')); save('guardian', dev); setStatus(`You now hold a sealed piece of ${e.ownerLabel}'s wallet.`); },
   'g-chal': (b) => { const dev = load('guardian'); pst.out['chal' + b.dataset.i] = P.guardianChallenge(dev, +b.dataset.i, nowSec()); save('guardian', dev); },
   'g-proof': () => {
