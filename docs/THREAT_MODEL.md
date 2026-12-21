@@ -164,3 +164,9 @@ Purpose: a wallet should not die with its owner. The heir path adds a second way
 - **Set-and-forget owners.** Missing check-ins never locks the owner out; it only lets the heir path open. Long-term holders should pick 12 or 24 months and send an "I'm still here" code once a year.
 - **Residual:** an owner who is alive but out of contact for the whole period and also misses the 7-day window could see the heir recover. That is the trade-off the owner chooses with the period length.
 
+## Related work and the main open design question (December 2026)
+
+ZK-Guardian is in the family of **password-protected secret sharing (PPSS)**: Bagherzandi, Jarecki, Saxena and Lu (2011); Jarecki, Kiayias and Krawczyk (2014); Jarecki, Kiayias, Krawczyk and Xu (2016, "How to Protect Your Bitcoin Wallet Online"; 2017, TOPPSS); deployed systems such as Juicebox (Trapp and Ongaro, 2025) and Signal's Secure Value Recovery; and contact-based recovery such as Kintsugi (2025).
+
+Key difference: PPSS schemes built on a threshold OPRF guarantee that up to t compromised servers learn nothing about the secret **or the password**, so there is no offline guessing. In ZK-Guardian today each guardian stores the identity commitment C, so one compromised guardian (or anyone holding a CHAL code, see v0.9) can test passphrase guesses offline; this is tolerable only because passphrases are generated (66 bits) and hardened with Argon2id. The leading candidate fix is to replace the commitment-plus-DLEQ owner proof with a threshold OPRF (for example 2HashDH with DLEQ-verified evaluations, as in TOPPSS and Juicebox), keeping ZK-Guardian's guardian-phone model, cancel window and family mode. This is the first question for outside cryptographic review.
+

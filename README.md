@@ -8,6 +8,8 @@
 3. **A 72-hour "that's not me" button.** The owner's other devices can cancel a recovery they didn't start.
 4. **Works with any normal Bitcoin wallet.** It recovers a standard BIP-39 phrase, so no wallet has to adopt anything.
 
+Related research: this belongs to the password-protected secret sharing family (Jarecki et al., 2014-2017; Juicebox, 2025). Whether to move the owner proof to a threshold OPRF, as those systems do, is our main open design question (see the threat model).
+
 Same honest limit as any 3-of-5 scheme: 3 colluding guardians can rebuild the secret. Prototype, test networks only, not audited.
 
 **Overview for funders, partners and reviewers:** https://zkguardian.github.io/zk-guardian/overview.html

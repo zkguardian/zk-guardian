@@ -107,6 +107,7 @@ footer{padding:40px 0 60px;color:var(--dim);font-size:14.5px;border-top:1px soli
     <tr><td>Heir can inherit</td><td class="n">If they find 3 pieces</td><td class="y">Paid plans</td><td class="y">With a heir key</td><td class="y">Family mode</td></tr>
   </table></div>
   <p class="sub" style="margin-top:16px">Same honest limit as any 3-of-5 scheme: 3 guardians who conspire together can rebuild the secret. Pick guardians in different households.</p>
+  <div class="card" style="margin-top:8px"><h3>Related research we build on</h3><p>The core idea, recovering a shared secret with only a password, is a known research area: <b>password-protected secret sharing</b> (Bagherzandi et al. 2011; Jarecki, Kiayias, Krawczyk and Xu 2014-2017, including a 2016 paper on protecting Bitcoin wallets), and production systems such as <b>Juicebox</b> (2025) and Signal's Secure Value Recovery. Those systems use a <i>threshold OPRF</i>, so even a compromised server cannot test password guesses offline; in ZK-Guardian's current design a compromised guardian can, which is why only generated 66-bit passphrases with Argon2id are allowed. Our contribution is the Bitcoin-specific system around it: guardians on people's own phones instead of servers, any BIP-39 wallet, a cancel window, family mode, and a working open app. <b>Evaluating a move to a threshold-OPRF design is on the roadmap</b>, and it is the first question we are asking cryptographers.</p></div>
 </section>
 
 <section id="built">
@@ -145,7 +146,7 @@ footer{padding:40px 0 60px;color:var(--dim);font-size:14.5px;border-top:1px soli
   <p class="sub">Versions stay below 1.0 until an independent audit. 1.0 will mean "reviewed and safe for real money," not "has more features."</p>
   <div class="time">
     <div class="t done"><b>Dec 2026: working prototype (v0.7 to v0.11)</b><span>Real-phone pilot, encryption, signing, QR and links, practice and backups, family mode.</span></div>
-    <div class="t next"><b>Jan 2027: quantum-safe key exchange, expert review</b><span>Hybrid X25519 + ML-KEM for released pieces; cryptographer review; OpenSats application.</span></div>
+    <div class="t next"><b>Jan 2027: expert review, threshold-OPRF evaluation, quantum-safe key exchange</b><span>Ask cryptographers whether to move the owner proof to a threshold OPRF (as in password-protected secret sharing and Juicebox); hybrid X25519 + ML-KEM; OpenSats application.</span></div>
     <div class="t"><b>Spring 2027: spec v1.0 and share standard</b><span>Frozen spec with test vectors, codex32 share encoding, guided guardian rotation.</span></div>
     <div class="t"><b>July 2027: 20-person public test pilot</b><span>Real people, real guardians, test networks. A written report on what worked and what didn't.</span></div>
     <div class="t"><b>Late 2027: independent audit, then v1.0</b><span>Findings fixed and published, bug bounty, then a small real-money trial.</span></div>
