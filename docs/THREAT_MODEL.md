@@ -155,3 +155,12 @@ The likeliest losses are human, not cryptographic. Now addressed in the pilot:
 
 Residual: a guardian backup file plus its code is equivalent to that guardian's piece, so the file and code must be kept apart (same as any backup). Practice checks, like any check of the passphrase, are offline-guessable by whoever holds the record or a CHAL; this is why passphrases are generated.
 
+## Family mode (v0.11, December 2026)
+
+Purpose: a wallet should not die with its owner. The heir path adds a second way to recover, so it adds risk; the design limits it:
+- **Thief pretends the owner is gone.** The path opens only after the owner's chosen silence (30 days minimum, 3 to 24 months in the app), any owner activity resets it, every heir release waits 7 days, guardians are told to call the owner first, and the owner's cancel code stops it.
+- **Heir and 3 guardians collude.** Same as any 3-of-5 collusion: they could already rebuild the secret without the heir path. The heir path adds no new collusion power beyond the timing gate.
+- **Heir's words stolen.** The thief still needs 3 guardians to cooperate after the silence period, then a 7-day wait. Heir words are offline-guessable from a heir challenge only as owner words are (66-bit generated, Argon2id).
+- **Set-and-forget owners.** Missing check-ins never locks the owner out; it only lets the heir path open. Long-term holders should pick 12 or 24 months and send an "I'm still here" code once a year.
+- **Residual:** an owner who is alive but out of contact for the whole period and also misses the 7-day window could see the heir recover. That is the trade-off the owner chooses with the period length.
+

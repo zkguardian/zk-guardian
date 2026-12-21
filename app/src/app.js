@@ -301,7 +301,7 @@ async function shareLink(url, text) {
   try { if (navigator.share) { await navigator.share({ text, url }); return 'Shared.'; } } catch (e) { if (e?.name === 'AbortError') return ''; }
   try { await navigator.clipboard.writeText(url); return 'Link copied. Paste it into a text, WhatsApp, Signal or email.'; } catch { return 'Copy this link: ' + url; }
 }
-const ROUTE = { JOIN: ['owner', null], INVITE: ['guardian', 'inv'], CHAL: ['phone', 'chal'], PROOF: ['guardian', 'proof'], SHARE: ['phone', 'share'], CANCEL: ['guardian', 'cancel'], ALIVE: ['owner', 'alive'] };
+const ROUTE = { JOIN: ['owner', null], INVITE: ['guardian', 'inv'], CHAL: ['phone', 'chal'], PROOF: ['guardian', 'proof'], SHARE: ['phone', 'share'], CANCEL: ['guardian', 'cancel'], ALIVE: ['owner', 'alive'], HEIR: ['owner', 'heir'], PULSE: ['guardian', 'pulse'] };
 function openFromHash() {
   const h = decodeURIComponent(location.hash || '');
   if (!h.startsWith('#pilot')) return;
@@ -376,6 +376,11 @@ function ownerView() {
     <div class="note">Just trying it alone? The solo demo runs 5 pretend guardians on one screen. To test the real flow on one computer, open each guardian in a different browser or browser profile (each one keeps its own storage).<div class="acts"><button data-p="exit">Open the solo demo</button></div></div>
     <div class="acts"><input id="olabel" placeholder="Your first name (guardians see it)" value="${esc(rec?.ownerLabel || '')}">
     <label><input type="checkbox" id="odelay" checked> 72-hour safety delay</label></div>
+    <details class="codebox"><summary><b>Family mode (optional): name an heir</b></summary>
+      <p>If something happens to you, your heir can recover the wallet with their own 6 words and 3 of your guardians, but only after you've been silent for the period you choose. Missing a check-in never locks you out: it only lets the heir path open. Every heir release then waits 7 days, guardians are told to call you first, and your cancel code stops it.</p>
+      <p class="dim">Your heir opens this page, taps <b>I'm recovering</b> and then <b>Become someone's heir</b>, writes down their own 6 words, and sends you their heir code. You never see their words.</p>
+      <textarea class="code" id="heir" placeholder="Heir code (ZKG1-HEIR-…)">${esc(pst.prefill.heir || '')}</textarea><div class="acts"><button data-scan="heir">Scan QR</button>
+      <select id="hwait"><option value="90">after 3 months of silence</option><option value="180" selected>after 6 months of silence</option><option value="365">after 12 months of silence</option><option value="730">after 24 months of silence</option></select></div></details>
     ${[0, 1, 2, 3, 4].map((i) => `<textarea class="code" id="join${i}" data-draft="${i}" placeholder="Join code from guardian ${i + 1}" style="margin-top:8px">${esc(draft.joins[i] || '')}</textarea><div class="acts"><button data-scan="join${i}">Scan QR</button></div>`).join('')}
     <div class="acts"><button class="go" data-p="owner-create">Create the test wallet and invites</button></div>${errLine()}</div>
     ${rec ? `<div class="panel"><h2>Practice your 6 words</h2>
@@ -386,6 +391,10 @@ function ownerView() {
       <p>Guardians lose phones and drift apart over the years. Ask them to send you a check-in now and then. If fewer than 4 respond, set up a new wallet with new guardians while 3 still can help, and move your funds to it.</p>
       <table class="cklist">${rec.guardians.map((n, i) => { const ts = rec.lastSeen?.['guardian-' + (i + 1)]; return `<tr><td>${esc(n)}</td><td>${ts ? 'checked in ' + esc(new Date(ts * 1000).toLocaleDateString()) : '<span class="dim">no check-in yet</span>'}</td></tr>`; }).join('')}</table>
       ${pasteBox('alive', 'Paste or scan a check-in code', 'Record check-in', 'owner-alive')}</div>
+    ${rec.heir ? `<div class="panel"><h2>Family mode: ${esc(rec.heir.label)} is your heir</h2>
+      <p>The heir path opens only after ${Math.round(rec.heir.waitSec / 86400)} days with no sign of you. Send your guardians an "I'm still here" code now and then (once a year is enough with a long period): each one restarts the clock. Any recovery you do yourself also counts. Missing one never locks you out.</p>
+      <div class="acts"><button class="go" data-p="owner-pulse">Make an "I'm still here" code</button></div>
+      ${pst.out.pulse ? codeBox("I'm still here: send it to each guardian", pst.out.pulse, 'pulse') : ''}</div>` : ''}
     <div class="panel"><h2>Stop a recovery you didn't start</h2>
       <p>If a guardian tells you someone is recovering your wallet (${esc(rec.account)}) and it isn't you, ask them for the request number and make a cancel code.</p>
       <div class="acts"><input id="cid" placeholder="Request number from the guardian"><button data-p="owner-cancel">Make cancel code</button></div>
@@ -421,16 +430,18 @@ function guardianView() {
     <p class="dim">Your guardian key: <b class="mono">${esc(P.guardianKeyFp(dev).match(/.{4}/g).join(' '))}</b>. Every code you send is signed with it. If someone recovering ever asks, read it to them over a call.</p>
     ${pasteBox('inv', 'Got an invite? Paste it here', 'Accept invite', 'g-accept')}${errLine()}
     ${dev.enrollments.length ? `<h3>Pieces you hold</h3>` + dev.enrollments.map((e, i) => `<div class="codebox"><b>${esc(e.ownerLabel)}'s wallet</b>
-      <small class="dim">${esc(e.account)} · ${e.delaySec ? '72-hour delay' : 'no delay'}</small>
-      <div class="acts"><button data-p="g-chal" data-i="${i}">${esc(e.ownerLabel)} lost everything: make a challenge code</button><button data-p="g-alive" data-i="${i}">Send ${esc(e.ownerLabel)} a check-in</button></div>
+      <small class="dim">${esc(e.account)} · ${e.delaySec ? '72-hour delay' : 'no delay'}${e.heir ? ` · heir: ${esc(e.heir.label)}, opens after ${Math.round(e.heir.waitSec / 86400)} days of silence (earliest ${esc(new Date(P.heirOpensAt(e) * 1000).toLocaleDateString())})` : ''}</small>
+      <div class="acts"><button data-p="g-chal" data-i="${i}">${esc(e.ownerLabel)} lost everything: make a challenge code</button><button data-p="g-alive" data-i="${i}">Send ${esc(e.ownerLabel)} a check-in</button>${e.heir ? `<button data-p="g-hchal" data-i="${i}">${esc(e.heir.label)} needs it: heir challenge</button>` : ''}</div>
+      ${pst.out['hchal' + i] ? codeBox(`Heir challenge for ${e.heir.label}. Valid 15 minutes. Call ${e.ownerLabel} first on a number you know.`, pst.out['hchal' + i], 'hch' + i) : ''}
       ${pst.out['alive' + i] ? codeBox(`Check-in for ${e.ownerLabel}: tells them you still hold your piece`, pst.out['alive' + i], 'al' + i) : ''}
       ${pst.out['chal' + i] ? codeBox('Challenge code: send it to their new phone. Valid 15 minutes.', pst.out['chal' + i], 'ch' + i) : ''}</div>`).join('')
-      + pasteBox('proof', 'Their answer (proof) code', 'Check the answer', 'g-proof') : '<p class="dim">No pieces yet. Send your join code to the person setting up, then paste their invite above.</p>'}
+      + pasteBox('proof', 'Their answer (proof) code', 'Check the answer', 'g-proof')
+      + (dev.enrollments.some((e) => e.heir) ? pasteBox('pulse', `The owner's "I'm still here" code`, 'Record it', 'g-pulse') : '') : '<p class="dim">No pieces yet. Send your join code to the person setting up, then paste their invite above.</p>'}
     ${pst.out.share ? codeBox('Answer correct. Send this piece code to their new phone (it only opens there)', pst.out.share, 'sh') : ''}
-    ${pend.length ? `<h3>Waiting out the safety delay</h3>` + pend.map((p) => `<div class="alert"><b>${esc(p.owner)}'s wallet: recovery requested</b> by device key <span class="mono">${esc(p.deviceFp)}</span>.
+    ${pend.length ? `<h3>Waiting out the safety delay</h3>` + pend.map((p) => `<div class="alert"><b>${esc(p.owner)}'s wallet: ${p.heir ? `HEIR recovery requested (${esc(p.heirLabel)})` : 'recovery requested'}</b> by device key <span class="mono">${esc(p.deviceFp)}</span>.
       Request number <span class="mono">${esc(p.id)}</span>. Can release ${t >= p.releaseAt ? '<span class="ok">now</span>' : 'at ' + esc(when(p.releaseAt))}.
       <small class="dim" style="display:block;margin-top:6px">Call ${esc(p.owner)} on a number you already know. If it isn't them, they can send you a cancel code.</small>
-      <div class="acts"><button data-p="g-release" data-i="${p.idx}" data-id="${esc(p.id)}" ${t >= p.releaseAt ? '' : 'disabled'}>Release the piece</button></div></div>`).join('')
+      <div class="acts"> <button data-p="g-release" data-i="${p.idx}" data-id="${esc(p.id)}" data-heir="${p.heir ? 1 : ''}" ${t >= p.releaseAt ? '' : 'disabled'}>Release the piece</button></div></div>`).join('')
       + pasteBox('cancel', "Owner's cancel code", 'Cancel that recovery', 'g-cancel') : ''}
     ${dev.enrollments.length ? `<h3>Back up your piece</h3>
       <p>Save an encrypted backup file (email it to yourself or put it in your cloud drive). If this phone is lost or its data is wiped, restore the file on any phone. It's locked with a 6-word backup code: write the code on paper and keep it apart from the file.</p>
@@ -445,6 +456,10 @@ function phoneView() {
   if (!ph) {
     return `<div class="panel"><h2>Recover your wallet</h2><p>You need your 6-word recovery passphrase and 3 of your 5 guardians. Ask each guardian to open this page, tap <b>I'm a guardian</b>, and send you a challenge code.</p>
       <div class="acts"><button class="go" data-p="p-start">Start recovery on this phone</button></div>
+      <h3>Become someone's heir (family mode)</h3>
+      <p class="dim">Make your own 6 heir words here, write them down, and send the heir code to the person whose wallet it is. They never see your words.</p>
+      <div class="acts"><input id="hname" placeholder="Your name (they see it)"><button data-p="h-setup">Make my heir words</button></div>
+      ${pst.out.heirSetup ? `<div class="result"><b>Your heir words</b> (write them down now; they won't be shown again, and nobody can recover them):<div class="pp">${esc(pst.out.heirSetup.phrase)}</div></div>${codeBox('Your heir code: send it to the owner', pst.out.heirSetup.code, 'hc')}` : ''}
       <h3>Just practicing?</h3>
       <p class="dim">Ask one guardian for a challenge code and check your 6 words, without starting a recovery. Nothing is released.</p>
       <textarea class="code" id="pchal" placeholder="Paste a guardian's challenge code, or scan it">${esc(pst.prefill.chal || '')}</textarea><div class="acts"><button data-scan="pchal">Scan QR</button></div>
@@ -475,7 +490,8 @@ const PILOT = {
   'owner-create': () => {
     const joinCodes = [0, 1, 2, 3, 4].map((i) => val('join' + i));
     if (joinCodes.some((c) => !c)) throw new Error('Paste all 5 join codes first.');
-    pst.setup = P.ownerSetup({ joinCodes, ownerLabel: val('olabel') || 'Owner', delaySec: $('odelay')?.checked ? E.DELAY_SEC : 0 });
+    pst.setup = P.ownerSetup({ joinCodes, ownerLabel: val('olabel') || 'Owner', delaySec: $('odelay')?.checked ? E.DELAY_SEC : 0,
+      heirCode: val('heir') || null, heirWaitSec: (+($('hwait')?.value) || 180) * 86400 });
     save('draft', null);
     Z.S.memzero(pst.setup.wallet.entropy);
     save('owner', pst.setup.record);
@@ -495,6 +511,10 @@ const PILOT = {
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     pst.out.backup = code;
   },
+  'owner-pulse': () => { pst.out.pulse = P.ownerPulseCode(load('owner'), nowSec()); },
+  'g-hchal': (b) => { const dev = load('guardian'); pst.out['hchal' + b.dataset.i] = P.guardianHeirChallenge(dev, +b.dataset.i, nowSec()); save('guardian', dev); },
+  'g-pulse': () => { const dev = load('guardian'); const r = P.guardianPulse(dev, val('pulse'), nowSec()); save('guardian', dev); setStatus(`${r.owner} is still here. The heir clock restarted.`); },
+  'h-setup': () => { pst.out.heirSetup = P.heirSetup(val('hname') || 'Heir'); },
   'p-practice': () => { pst.out.ppractice = P.practiceWithChallenge(val('pchal'), val('ppr')); },
   'owner-cancel': () => { const rec = load('owner'); if (!rec) throw new Error('No wallet set up on this phone.'); const id = val('cid'); if (!/^[0-9a-f]{16}$/.test(id)) throw new Error('The request number is 16 characters (0-9, a-f).'); pst.out.cancel = P.ownerCancelCode(rec, id); },
   'g-create': () => { save('guardian', P.newGuardianDevice(val('gname') || 'Guardian')); askPersist(); },
@@ -515,7 +535,7 @@ const PILOT = {
     if (r.kind === 'error') throw new Error(`Not released: ${r.error}${r.detail ? ' (' + r.detail + ')' : ''}`);
     if (r.kind === 'share') pst.out.share = r.code; else setStatus('Answer correct. The safety delay has started.');
   },
-  'g-release': (b) => { const dev = load('guardian'); const r = P.guardianRelease(dev, +b.dataset.i, b.dataset.id, nowSec()); save('guardian', dev); if (r.kind === 'error') throw new Error(`Not released: ${r.error}`); pst.out.share = r.code; },
+  'g-release': (b) => { const dev = load('guardian'); const r = P.guardianRelease(dev, +b.dataset.i, b.dataset.id, nowSec(), !!b.dataset.heir); save('guardian', dev); if (r.kind === 'error') throw new Error(r.error === 'OwnerActive' ? 'Not released: the owner has been active, so the heir path closed.' : `Not released: ${r.error}`); pst.out.share = r.code; },
   'g-cancel': () => { const dev = load('guardian'); const ok = P.guardianCancel(dev, val('cancel')); save('guardian', dev); if (!ok) throw new Error('That cancel code is not valid for any waiting recovery.'); setStatus('Recovery cancelled.'); },
   'g-reset': () => { if (confirmReset()) save('guardian', null); },
   'p-start': () => save('phone', P.newPhone()),

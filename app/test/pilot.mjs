@@ -120,6 +120,63 @@ for (const delay of [0, 72 * 3600]) {
   const weak = JSON.parse(b.file); weak.kdf.memKiB = 1024;
   check('a backup file with weakened settings is refused', /unusual settings/.test(throwsMsg(() => P.importGuardianBackup(JSON.stringify(weak), b.code))));
 }
+
+{
+  console.log('--- family mode: heir path (v0.11) ---');
+  const DAY = 86400, t0 = Math.floor(Date.now() / 1000);
+  const mk = () => ['Mom', 'Dad', 'Sam', 'Ana', 'Leo'].map((n) => P.newGuardianDevice(n));
+  check('heir waiting period under 30 days is refused', /at least 30 days/.test(throwsMsg(() => P.ownerSetup({ joinCodes: mk().map(P.joinCode), heirCode: P.heirSetup('Kid').code, heirWaitSec: 7 * DAY }))));
+  const gs = mk();
+  const heir = P.heirSetup('Kid');
+  { const h = P.decode(heir.code, 'HEIR'); check('the heir code holds only public values (label, commitment, KDF params)', Object.keys(h).sort().join() === 'C,label,params,type' && !('att' in h.params) && !JSON.stringify(P.pack(h)).includes(heir.phrase)); }
+  const setup = P.ownerSetup({ joinCodes: gs.map(P.joinCode), ownerLabel: 'Maya', heirCode: heir.code, heirWaitSec: 30 * DAY, now: t0 });
+  gs.forEach((g, i) => P.acceptInvite(g, setup.invites[i].code));
+  const rec = setup.record, ownerPhrase = setup.identity.phrase;
+  const addrs = rec.addresses.map((a) => a.address);
+  check('heir path is closed while the owner is active', /active recently/.test(throwsMsg(() => P.guardianHeirChallenge(gs[0], 0, t0 + 10 * DAY))));
+  // A pulse at day 20 restarts the clock.
+  const pulse = P.ownerPulseCode(rec, t0 + 20 * DAY);
+  gs.forEach((g) => P.guardianPulse(g, pulse, t0 + 20 * DAY));
+  check("owner's 'I'm still here' code restarts the heir clock", /active recently/.test(throwsMsg(() => P.guardianHeirChallenge(gs[0], 0, t0 + 35 * DAY))));
+  const fakeRec = { ...rec, vetoSk: Z.S.crypto_sign_keypair().privateKey };
+  check('a forged pulse (not the owner key) is refused', /not signed by the owner/.test(throwsMsg(() => P.guardianPulse(gs[0], P.ownerPulseCode(fakeRec, t0 + 40 * DAY), t0 + 40 * DAY))));
+  // Owner silent from day 20; heir opens at day 50.
+  const T = t0 + 51 * DAY;
+  const hc = P.guardianHeirChallenge(gs[0], 0, T);
+  check("the owner's own words do not work on the heir path", /does not belong/.test(throwsMsg(() => P.phoneProof(P.newPhone(), hc, ownerPhrase, T))));
+  check("the heir's words do not work on the owner path", /does not belong/.test(throwsMsg(() => P.phoneProof(P.newPhone(), P.guardianChallenge(gs[0], 0, T), heir.phrase, T))));
+  const hb = P.decode(hc, 'CHAL'); const { type: _a, sig: _b, ...hbody } = hb;
+  check('a heir challenge re-pointed at another wallet is refused', /not signed/.test(throwsMsg(() => P.phoneProof(P.newPhone(), P.encode('CHAL', { ...hbody, ownerAccount: 'acct-other', sig: hb.sig }), heir.phrase, T))));
+  // Heir recovers with 3 guardians; every release waits 72 h.
+  const phone = P.newPhone();
+  const pend = [0, 2, 4].map((k) => { const pr = P.phoneProof(phone, P.guardianHeirChallenge(gs[k], 0, T), heir.phrase, T); return { k, r: P.guardianHandleProof(gs[k], pr, T) }; });
+  check('heir requests always wait 7 days (even with the owner delay off)', pend.every((x) => x.r.kind === 'pending' && x.r.heir && x.r.releaseAt - T === 7 * 86400));
+  check('guardians see the heir request as a heir request', P.pendingOf(gs[0]).some((p) => p.heir && p.heirLabel === 'Kid'));
+  check('release refused before the 7 days pass', P.guardianRelease(gs[0], 0, pend[0].r.id, T + 6 * 86400, true).error === 'TimeLocked');
+  const T2 = T + 7 * 86400 + 3600;
+  pend.forEach((x) => P.phoneAcceptShare(phone, P.guardianRelease(gs[x.k], 0, x.r.id, T2, true).code));
+  const w = P.phoneRebuild(phone);
+  check('the heir rebuilds the same wallet (same addresses)', w.accounts.every((a, i) => a.address === addrs[i]));
+  // The owner can stop a heir recovery: cancel, or come back during the delay.
+  const gs2 = mk(); const heir2 = P.heirSetup('Kid');
+  const s2 = P.ownerSetup({ joinCodes: gs2.map(P.joinCode), ownerLabel: 'Maya', heirCode: heir2.code, heirWaitSec: 30 * DAY, now: t0 });
+  gs2.forEach((g, i) => P.acceptInvite(g, s2.invites[i].code));
+  const U = t0 + 31 * DAY;
+  const r1 = P.guardianHandleProof(gs2[1], P.phoneProof(P.newPhone(), P.guardianHeirChallenge(gs2[1], 0, U), heir2.phrase, U), U);
+  check("the owner's cancel code stops a heir recovery", P.guardianCancel(gs2[1], P.ownerCancelCode(s2.record, r1.id)) && P.guardianRelease(gs2[1], 0, r1.id, U + 8 * 86400, true).error);
+  const r2 = P.guardianHandleProof(gs2[3], P.phoneProof(P.newPhone(), P.guardianHeirChallenge(gs2[3], 0, U), heir2.phrase, U), U);
+  P.guardianPulse(gs2[3], P.ownerPulseCode(s2.record, U + DAY), U + DAY);
+  check('if the owner shows up during the delay, the heir release is refused', P.guardianRelease(gs2[3], 0, r2.id, U + 8 * 86400, true).error === 'OwnerActive');
+  // A real owner recovery also counts as 'alive'.
+  const gs3 = mk(); const s3 = P.ownerSetup({ joinCodes: gs3.map(P.joinCode), ownerLabel: 'Maya', heirCode: P.heirSetup('Kid').code, heirWaitSec: 30 * DAY, now: t0 });
+  gs3.forEach((g, i) => P.acceptInvite(g, s3.invites[i].code));
+  const V = t0 + 40 * DAY;
+  P.guardianHandleProof(gs3[0], P.phoneProof(P.newPhone(), P.guardianChallenge(gs3[0], 0, V), s3.identity.phrase, V), V);
+  check("the owner's own recovery restarts the heir clock", /active recently/.test(throwsMsg(() => P.guardianHeirChallenge(gs3[0], 0, V + DAY))));
+  const gs4 = mk(); const s4 = P.ownerSetup({ joinCodes: gs4.map(P.joinCode), ownerLabel: 'Maya', now: t0 });
+  gs4.forEach((g, i) => P.acceptInvite(g, s4.invites[i].code));
+  check('a wallet without an heir has no heir path', /no heir/.test(throwsMsg(() => P.guardianHeirChallenge(gs4[0], 0, t0 + 400 * DAY))));
+}
 check('garbage is rejected with a clear message', /not a ZK-Guardian code/.test(throwsMsg(() => P.decode('hello', 'CHAL'))));
 check('wrong code type is named', /is a JOIN code/.test(throwsMsg(() => P.decode(P.joinCode(P.newGuardianDevice('x')), 'CHAL'))));
 console.log(`\n${pass} passed, ${fail} failed`);

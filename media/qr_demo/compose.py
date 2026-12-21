@@ -34,7 +34,7 @@ def frame(name, draw):
 
 PW, PY = 370, 690
 L, R = 150, 560
-frame('s1', lambda c: (text(c, 'Lost your phone?', 420, 88), text(c, 'Get your Bitcoin back with\n3 of 5 friends. No company.', 525, 46, (0.75, 0.85, 1), cairo.FONT_WEIGHT_NORMAL),
+frame('s1', lambda c: (text(c, 'Lost your phone?', 420, 88), text(c, "Don't lose your Bitcoin too.\nBack it up with 5 friends. No company.", 525, 46, (0.75, 0.85, 1), cairo.FONT_WEIGHT_NORMAL),
                        phone(c, 'p_recovered.png', 330, PY + 10, 420, 450)))
 frame('s2', lambda c: (text(c, 'Your friend shows a QR', 450, 66), text(c, 'their guardian code', 535, 44, ACC, cairo.FONT_WEIGHT_NORMAL),
                        phone(c, 'g_qr.png', L, PY, PW, 420), phone(c, 'o_scanning.png', R, PY, PW, 260)))

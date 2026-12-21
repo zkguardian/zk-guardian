@@ -78,6 +78,18 @@ export function accountFor(C, roster) {
   let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
   return 'acct-' + Z.fp(all);
 }
+const HEIR_TAG = 'zk-guardian:pilot-heir:v1';
+// The heir's id is bound to the heir's own identity commitment, the roster and the
+// owner's account, so a heir passphrase only ever opens this one wallet.
+export function heirAccountFor(Ch, roster, ownerAccount) {
+  const parts = [Z.utf8(HEIR_TAG), Ch, ...roster, Z.utf8(ownerAccount)];
+  const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+  return 'heir-' + Z.fp(all);
+}
+export const HEIR_MIN_WAIT = 30 * 86400;          // at least 30 days of owner silence
+export const HEIR_DEFAULT_WAIT = 180 * 86400;     // default 6 months
+export const HEIR_DELAY = 7 * 86400;               // heir releases always wait 7 days (owner can cancel; guardians call first)
 const rosterIndex = (guardianId) => { const m = /^guardian-([1-9])$/.exec(guardianId); return m ? +m[1] - 1 : -1; };
 const sameRoster = (a, b) => a.length === b.length && a.every((k, i) => Z.S.memcmp(k, b[i]));
 export const guardianKeyFp = (dev) => Z.fp(ensureSigKey(dev).sigPk);
@@ -101,6 +113,18 @@ function guardianFor(dev, e) {
   return g;
 }
 
+function guardianForHeir(dev, e) {
+  const g = new Z.Guardian(e.guardianId, dev.name);
+  g.enroll({ account: e.heir.account, epoch: e.epoch, C: e.heir.C, sealed: e.sealed, storageKey: e.storageKey, vetoPk: e.vetoPk,
+    delaySec: Math.max(e.delaySec || 0, HEIR_DELAY), params: e.heir.params });
+  g.freshness = PILOT_FRESHNESS;
+  if (!e.heirState) e.heirState = { challenges: new Map(), spent: new Set(), pending: new Map() };
+  g.challenges = e.heirState.challenges; g.spent = e.heirState.spent; g.pending = e.heirState.pending;
+  return g;
+}
+const ownerQuietFor = (e, now) => now - (e.lastOwnerSeen || 0);
+export const heirOpensAt = (e) => (e.lastOwnerSeen || 0) + (e.heir?.waitSec || 0);
+
 export function acceptInvite(dev, code) {
   const c = decode(code, 'INVITE');
   if (!Z.S.memcmp(c.to, dev.boxPk)) throw new Error('This invite was made for a different guardian phone.');
@@ -122,41 +146,99 @@ export function guardianChallenge(dev, idx, now) {
     nonce, ts: now, params: e.params, secretCommitment: e.secretCommitment, delaySec: e.delaySec, roster: e.roster }, dev.sigSk);
 }
 
+// Family mode: a challenge for the owner's named heir. Refused while the owner has
+// been active recently; the heir path opens only after the owner's chosen silence.
+export function guardianHeirChallenge(dev, idx, now) {
+  const e = dev.enrollments[idx];
+  if (!e.heir) throw new Error('This wallet has no heir.');
+  if (ownerQuietFor(e, now) < e.heir.waitSec) {
+    throw new Error(`${e.ownerLabel} was active recently. The heir path opens on ${new Date(heirOpensAt(e) * 1000).toLocaleDateString()} if ${e.ownerLabel} stays silent until then.`);
+  }
+  const g = guardianForHeir(dev, e);
+  for (const [k, t] of g.challenges) if (now - t > PILOT_FRESHNESS) g.challenges.delete(k);
+  const nonce = g.issueChallenge(now);
+  return signed('CHAL', { role: 'heir', account: e.heir.account, ownerAccount: e.account, epoch: e.epoch, guardianId: e.guardianId, guardianName: dev.name,
+    owner: e.ownerLabel, heir: e.heir.label, nonce, ts: now, params: e.heir.params, secretCommitment: e.secretCommitment,
+    delaySec: Math.max(e.delaySec || 0, HEIR_DELAY), roster: e.roster }, dev.sigSk);
+}
+
+// The owner's "I'm still here" code, signed with the owner's cancel key. Guardians
+// that receive it restart the heir waiting period.
+export function ownerPulseCode(record, now) {
+  const sig = S.crypto_sign_detached(Z.utf8(`zk-guardian:pulse:v1:${record.account}:${now}`), record.vetoSk);
+  return encode('PULSE', { account: record.account, ts: now, sig });
+}
+export function guardianPulse(dev, code, now) {
+  const c = decode(code, 'PULSE');
+  const e = dev.enrollments.find((x) => x.account === c.account);
+  if (!e) throw new Error('You hold no piece for this wallet.');
+  if (!Number.isFinite(c.ts) || c.ts > now + 86400) throw new Error('This code has an impossible date.');
+  if (!S.crypto_sign_verify_detached(c.sig, Z.utf8(`zk-guardian:pulse:v1:${c.account}:${c.ts}`), e.vetoPk)) throw new Error("This code is not signed by the owner's cancel key.");
+  if (!(e.lastOwnerSeen >= c.ts)) e.lastOwnerSeen = c.ts;
+  return { owner: e.ownerLabel, ts: c.ts };
+}
+
 // Returns { kind: 'share', code } | { kind: 'pending', id, releaseAt, deviceFp } | { kind: 'error', error, detail }
 export function guardianHandleProof(dev, code, now) {
   const c = decode(code, 'PROOF');
-  const idx = dev.enrollments.findIndex((x) => x.account === c.account && x.guardianId === c.guardianId);
+  let idx = dev.enrollments.findIndex((x) => x.account === c.account && x.guardianId === c.guardianId);
+  let heir = false;
+  if (idx < 0) {
+    idx = dev.enrollments.findIndex((x) => x.heir && x.heir.account === c.account && x.guardianId === c.guardianId);
+    heir = idx >= 0;
+  }
   if (idx < 0) return { kind: 'error', error: 'Denied', detail: 'not the enrolled owner (uniform answer)' };
   const e = dev.enrollments[idx];
-  const g = guardianFor(dev, e);
+  if (heir && ownerQuietFor(e, now) < e.heir.waitSec) return { kind: 'error', error: 'OwnerActive', detail: 'the owner was active recently; the heir path is closed' };
+  const g = heir ? guardianForHeir(dev, e) : guardianFor(dev, e);
   const r = g.handleRecovery({ guardian: c.guardianId, account: c.account, requesterPk: c.requesterPk,
     proof: { C: c.C, N: c.N, nonce: c.nonce, ts: c.ts, ctx: c.requesterPk, proof: c.proof } }, now);
   if (r.error) return { kind: 'error', error: r.error, detail: r.detail };
-  if (r.pending) return { kind: 'pending', idx, id: r.id, releaseAt: r.releaseAt, deviceFp: r.deviceFp };
-  return { kind: 'share', code: shareCode(dev, e, r) };
+  if (!heir) e.lastOwnerSeen = Math.max(e.lastOwnerSeen || 0, now); // a proven owner is alive: restart the heir clock
+  if (r.pending) return { kind: 'pending', idx, heir, id: r.id, releaseAt: r.releaseAt, deviceFp: r.deviceFp };
+  return { kind: 'share', code: shareCode(dev, e, r, heir) };
 }
 
-export function guardianRelease(dev, idx, id, now) {
+export function guardianRelease(dev, idx, id, now, heir = false) {
   const e = dev.enrollments[idx];
-  const r = guardianFor(dev, e).claimPending(id, now);
+  // The owner may have come back while the heir request waited: refuse then too.
+  if (heir && ownerQuietFor(e, now) < e.heir.waitSec) return { kind: 'error', error: 'OwnerActive', detail: 'the owner was active recently; the heir path is closed' };
+  const r = (heir ? guardianForHeir(dev, e) : guardianFor(dev, e)).claimPending(id, now);
   if (r.error) return { kind: 'error', error: r.error, detail: r.detail };
-  return { kind: 'share', code: shareCode(dev, e, r) };
+  return { kind: 'share', code: shareCode(dev, e, r, heir) };
 }
 
 export function guardianCancel(dev, code) {
   const c = decode(code, 'CANCEL');
-  for (const e of dev.enrollments) if (e.account === c.account && guardianFor(dev, e).cancel(c.id, c.sig)) return true;
+  for (const e of dev.enrollments) {
+    if (e.account !== c.account) continue;
+    if (guardianFor(dev, e).cancel(c.id, c.sig)) return true;
+    if (e.heir && guardianForHeir(dev, e).cancel(c.id, c.sig)) { e.lastOwnerSeen = Math.max(e.lastOwnerSeen || 0, Math.floor(Date.now() / 1000)); return true; }
+  }
   return false;
 }
 
-export const pendingOf = (dev) => dev.enrollments.flatMap((e, idx) => [...e.state.pending.values()].map((p) => ({ idx, account: e.account, owner: e.ownerLabel, ...p })));
+export const pendingOf = (dev) => dev.enrollments.flatMap((e, idx) => [
+  ...[...e.state.pending.values()].map((p) => ({ idx, account: e.account, owner: e.ownerLabel, heir: false, ...p })),
+  ...[...(e.heirState?.pending?.values() || [])].map((p) => ({ idx, account: e.account, owner: e.ownerLabel, heir: true, heirLabel: e.heir.label, ...p })),
+]);
 
-const shareCode = (dev, e, r) => signed('SHARE', { account: e.account, guardianId: e.guardianId, sealed: r.sealed, guardianPk: r.guardianPk }, ensureSigKey(dev).sigSk);
+const shareCode = (dev, e, r, heir = false) => signed('SHARE', { account: heir ? e.heir.account : e.account, guardianId: e.guardianId, sealed: r.sealed, guardianPk: r.guardianPk }, ensureSigKey(dev).sigSk);
 
 // ---------------------------------------------------------------- owner
 // Five JOIN codes in, five INVITE codes out. The wallet secret is wiped at the end;
 // the returned record holds only public data and the owner's cancel key.
-export function ownerSetup({ joinCodes, ownerLabel = 'Owner', delaySec = 0, wallet = E.createWallet(), identity = E.newIdentity() }) {
+// Family mode: the heir makes their own 6 words on their own phone and sends this
+// code. It holds only public values, so the owner never learns the heir's words.
+export function heirSetup(label) {
+  const identity = E.newIdentity();
+  const C = Z.commitment(identity.att, identity.salt);
+  S.memzero(identity.att);
+  return { phrase: identity.phrase, code: encode('HEIR', { label: String(label || 'Heir').slice(0, 40), C, params: identity.params }) };
+}
+
+export function ownerSetup({ joinCodes, ownerLabel = 'Owner', delaySec = 0, wallet = E.createWallet(), identity = E.newIdentity(),
+  heirCode = null, heirWaitSec = HEIR_DEFAULT_WAIT, now = Math.floor(Date.now() / 1000) }) {
   const joins = joinCodes.map((j) => decode(j, 'JOIN'));
   if (joins.length !== E.N) throw new Error(`Need exactly ${E.N} guardian codes.`);
   const keys = new Set(joins.map((j) => Z.hex(j.pk)));
@@ -167,6 +249,14 @@ export function ownerSetup({ joinCodes, ownerLabel = 'Owner', delaySec = 0, wall
   const veto = S.crypto_sign_keypair();
   const C = Z.commitment(identity.att, identity.salt);
   const account = accountFor(C, roster);
+  let heir = null;
+  if (heirCode) {
+    const h = decode(heirCode, 'HEIR');
+    if (!(h.C instanceof Uint8Array) || h.C.length !== 32 || !h.params) throw new Error('That heir code is damaged.');
+    if (Z.S.memcmp(h.C, C)) throw new Error('The heir must use their own 6 words, not yours.');
+    if (!(heirWaitSec >= HEIR_MIN_WAIT)) throw new Error('The heir waiting period must be at least 30 days.');
+    heir = { label: h.label, C: h.C, params: h.params, waitSec: heirWaitSec, account: heirAccountFor(h.C, roster, account) };
+  }
   const epoch = 1;
   const shares = Z.shamirSplit(wallet.entropy, E.T, E.N);
   const invites = joins.map((j, i) => {
@@ -174,13 +264,13 @@ export function ownerSetup({ joinCodes, ownerLabel = 'Owner', delaySec = 0, wall
     const storageKey = S.randombytes_buf(32);
     const sealed = Z.seal(shares[i], storageKey, { account, guardian: guardianId, index: i + 1, epoch });
     const e = { account, epoch, guardianId, ownerLabel: String(ownerLabel).slice(0, 40), C, sealed, storageKey,
-      params: identity.params, vetoPk: veto.publicKey, delaySec, secretCommitment: wallet.commitment, roster };
+      params: identity.params, vetoPk: veto.publicKey, delaySec, secretCommitment: wallet.commitment, roster, heir, lastOwnerSeen: now };
     const code = encode('INVITE', { name: j.name, to: j.pk, box: S.crypto_box_seal(Z.utf8(pack(e)), j.pk) });
     S.memzero(storageKey);
     return { guardian: j.name, code };
   });
   shares.forEach((s) => S.memzero(s));
-  const record = { account, epoch, ownerLabel, guardians: joins.map((j) => j.name), roster, params: identity.params, lastSeen: {}, vetoPk: veto.publicKey, vetoSk: veto.privateKey,
+  const record = { account, epoch, ownerLabel, guardians: joins.map((j) => j.name), roster, params: identity.params, lastSeen: {}, heir: heir && { label: heir.label, waitSec: heir.waitSec }, vetoPk: veto.publicKey, vetoSk: veto.privateKey,
     addresses: wallet.accounts.map((a) => ({ chain: a.chain.name, address: a.address })), secretCommitment: wallet.commitment };
   return { wallet, identity, record, invites };
 }
@@ -202,10 +292,11 @@ export function phoneProof(phone, chalCode, passphrase, now) {
   if (phone.roster && !sameRoster(phone.roster, roster)) throw new Error('This challenge lists different guardians than the earlier ones. It may be fake.');
   const id = E.identityFromPassphrase(passphrase, c.params);
   const C = Z.commitment(id.att, id.salt);
-  if (accountFor(C, roster) !== c.account) { S.memzero(id.att); throw new Error('This challenge does not belong to your wallet, or the passphrase is wrong. Check the passphrase; if it is right, the challenge may be fake.'); }
+  if (bindingOf(c, C, roster) !== c.account) { S.memzero(id.att); throw new Error('This challenge does not belong to your wallet, or the passphrase is wrong. Check the passphrase; if it is right, the challenge may be fake.'); }
   const pr = Z.makeProof(id.att, id.salt, Z.recoveryDomain(c.account, c.epoch), c.nonce, now, phone.kpPk);
   S.memzero(id.att);
   phone.account = c.account; phone.secretCommitment = c.secretCommitment; phone.roster = roster;
+  phone.walletAccount = c.role === 'heir' ? String(c.ownerAccount) : c.account; // the wallet the pieces were sealed for
   return encode('PROOF', { account: c.account, guardianId: c.guardianId, requesterPk: phone.kpPk, C: pr.C, N: pr.N, nonce: pr.nonce, ts: pr.ts, proof: pr.proof });
 }
 
@@ -216,7 +307,7 @@ export function phoneAcceptShare(phone, code) {
   if (!phone.roster || gi < 0 || !verifySigned(c, phone.roster[gi])) throw new Error('This piece is not signed by that guardian. Do not use it.');
   const share = Z.openReleased({ sealed: c.sealed, guardianPk: c.guardianPk }, { publicKey: phone.kpPk, privateKey: phone.kpSk });
   if (!share) throw new Error('This piece was not made for this phone. Ask the guardian again from this phone.');
-  if (c.sealed.meta.account !== phone.account || c.sealed.meta.guardian !== c.guardianId) throw new Error('This piece does not match the wallet.');
+  if (c.sealed.meta.account !== (phone.walletAccount || phone.account) || c.sealed.meta.guardian !== c.guardianId) throw new Error('This piece does not match the wallet.');
   phone.shares[c.guardianId] = share;
   return Object.keys(phone.shares).length;
 }
@@ -244,15 +335,17 @@ export function ownerPracticeCheck(record, passphrase) {
   S.memzero(id.att);
   return ok;
 }
+const bindingOf = (c, C, roster) => (c.role === 'heir' ? heirAccountFor(C, roster, String(c.ownerAccount || '')) : accountFor(C, roster));
+
 export function practiceWithChallenge(chalCode, passphrase) {
   const c = decode(chalCode, 'CHAL');
   const roster = Array.isArray(c.roster) ? c.roster : [];
   const gi = rosterIndex(c.guardianId);
   if (roster.length !== E.N || gi < 0 || !verifySigned(c, roster[gi])) throw new Error('This challenge is not signed by a guardian. Do not use it.');
   const id = E.identityFromPassphrase(passphrase, c.params);
-  const ok = accountFor(Z.commitment(id.att, id.salt), roster) === c.account;
+  const ok = bindingOf(c, Z.commitment(id.att, id.salt), roster) === c.account;
   S.memzero(id.att);
-  return { ok, owner: c.owner, guardian: c.guardianName };
+  return { ok, owner: c.owner, guardian: c.guardianName, heir: c.role === 'heir' };
 }
 
 // ---------------------------------------------------------------- guardian check-ins (v0.10)
