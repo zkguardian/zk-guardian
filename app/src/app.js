@@ -5,6 +5,7 @@ import * as E from './engine.js';
 import * as P from './pilot.js';
 import * as S from './store.js';
 import * as Q from './qr.js';
+import * as V2 from './toprf.js';
 import MARK from './mark.b64';
 
 const $ = (id) => document.getElementById(id);
@@ -73,7 +74,8 @@ function nav() {
 }
 function go(step) { st.step = step; render(); }
 function render() {
-  document.body.classList.toggle('pilot', st.mode === 'pilot');
+  document.body.classList.toggle('pilot', st.mode === 'pilot' || st.mode === 'about');
+  if (st.mode === 'about') { $('view').innerHTML = aboutView(); return; }
   if (st.mode === 'pilot') { $('view').innerHTML = pilotView(); return; }
   nav(); drawRing(); $('view').innerHTML = VIEWS[st.step]();
 }
@@ -546,9 +548,79 @@ const PILOT = {
 };
 const confirmReset = () => { pst.armed = !pst.armed; if (pst.armed) { setStatus('Tap the same button again to confirm.'); return false; } return true; };
 
+// ---------------------------------------------------------------- About, v2 preview, contact
+const ab = { out: null, busy: false };
+const V2_WORDS = 'orbit velvet harbor pencil meadow tiger';
+function aboutView() {
+  const o = ab.out;
+  return `<section class="panel"><h2>How ZK-Guardian works</h2>
+  <ol class="howto">
+    <li><b>Pick 5 guardians.</b> Friends or family, each on their own phone. No company and no server in the middle.</li>
+    <li><b>Split the backup.</b> Your wallet backup is cut into 5 sealed pieces. Any 3 can rebuild it; 1 or 2 learn nothing.</li>
+    <li><b>Keep 6 secret words.</b> They prove it's you. Guardians release a piece only after a zero-knowledge proof made from them.</li>
+    <li><b>Lose your phone?</b> Get 3 guardians to help on a new phone. A 72-hour window lets your other devices say "that's not me".</li>
+    <li><b>Family mode.</b> Name an heir who can recover after a long silence from you, plus a 7-day wait you can cancel.</li>
+  </ol>
+  <div class="row"><button class="go" id="pilotbtn">Try it on real phones</button><button data-a="about-back">Back to the step-by-step demo</button></div></section>
+
+  <section class="panel"><h2>Preview: recovery v2 <span class="dim" style="font-size:14px">(draft, simulated guardians)</span></h2>
+  <p>In v2, guardians never hold pieces of your wallet. Each holds a piece of a key that only works together with your 6 words. Fewer than 3 guardians can't even test guesses, and 3 guardians working together still need your words. This preview runs the real v2 math in your browser with 5 pretend guardians.</p>
+  <label class="dim" for="v2pw">Your 6 words for this test</label>
+  <input id="v2pw" class="code" style="width:100%;padding:10px;margin:6px 0 10px" value="${esc(ab.pw ?? V2_WORDS)}" autocomplete="off">
+  <div class="row">
+    <button class="go" data-a="v2-run" ${ab.busy ? 'disabled' : ''}>Set up and recover</button>
+    <button data-a="v2-wrong" ${ab.busy ? 'disabled' : ''}>Try wrong words</button>
+    <button data-a="v2-liar" ${ab.busy ? 'disabled' : ''}>One guardian lies</button>
+    <button data-a="v2-two" ${ab.busy ? 'disabled' : ''}>Only 2 guardians</button>
+  </div>
+  ${ab.busy ? '<p class="dim">Working…</p>' : ''}
+  ${o ? `<div class="result">${o.lines.map((l) => `<div>${l}</div>`).join('')}</div>` : ''}
+  <p class="dim" style="font-size:13px">Draft under expert review (docs/DESIGN_TOPRF.md). The real-phone pilot still uses v1 until reviewers sign off. Test only, not audited.</p></section>
+
+  <section class="panel"><h2>Questions, testing or partnerships</h2>
+  <p>We read everything. Pick what fits:</p>
+  <div class="row">
+    <a class="btn go" href="mailto:rotterpenny@gmail.com?subject=ZK-Guardian%20inquiry">Email us</a>
+    <a class="btn" href="https://github.com/zkguardian/zk-guardian/issues/new?template=tester-signup.yml" target="_blank" rel="noopener">Volunteer as a tester</a>
+    <a class="btn" href="https://github.com/zkguardian/zk-guardian/blob/main/REVIEW.md" target="_blank" rel="noopener">Reviewer guide</a>
+    <a class="btn" href="https://github.com/zkguardian/zk-guardian/security/advisories/new" target="_blank" rel="noopener">Report a security issue privately</a>
+    <a class="btn" href="overview.html">Project overview</a>
+  </div>
+  <p class="dim" style="font-size:13px">Prototype on test networks only. Not audited. Not financial advice. Never type a real seed phrase into a prototype.</p></section>`;
+}
+function v2Run(kind) {
+  const pw = ($('v2pw')?.value || V2_WORDS); ab.pw = pw;
+  const lines = []; const t0 = performance.now();
+  const salt = Z.S.randombytes_buf(16);
+  const harden = (p) => V2.hardenPassphrase(p, salt, 2, 16 * 1024 * 1024); // light settings for the preview
+  const pwP = harden(pw);
+  const entropy = Z.S.randombytes_buf(32);
+  const { pub, guardians } = V2.setup({ pwPrime: pwP, entropy, account: 'acct-preview', epoch: 1 });
+  lines.push('✓ Set up: 5 guardians each got one key piece. Nobody holds a piece of the wallet itself.');
+  const tryPw = kind === 'wrong' ? harden(pw + ' extra') : pwP;
+  if (kind === 'wrong') lines.push('… Recovering with the wrong words.');
+  const { r, B } = V2.blind(tryPw);
+  const ctx = Z.S.randombytes_buf(32);
+  const ids = kind === 'two' ? [1, 2] : kind === 'liar' ? [1, 2, 3, 4] : [1, 3, 5];
+  const evals = ids.map((i) => V2.evaluate(guardians[i - 1], pub.K[i - 1], B, ctx));
+  lines.push(`✓ Guardians ${ids.join(', ')} answered a blinded request (they can't see your words).`);
+  if (kind === 'liar') { evals[0].Z = Z.S.crypto_core_ristretto255_random(); lines.push('⚠ Guardian 1 sent a fake answer.'); }
+  let res;
+  try { res = V2.finish({ pub, pwPrime: tryPw, r, B, ctx, evals }); }
+  catch (e) { lines.push(`<span class="bad">✗ Refused: ${esc(e.message)}.</span> 1 or 2 guardians can never open anything.`); }
+  if (kind === 'liar' && res !== undefined) lines.push('✓ The fake answer failed its proof check and was skipped.');
+  if (res === null) lines.push('<span class="bad">✗ Wrong words: the guardians answered, but the wallet stays locked.</span> No guardian learns whether a guess was right.');
+  else if (res) lines.push(Z.S.memcmp(res, entropy) ? '<span class="ok">✓ Recovered: the rebuilt wallet backup matches exactly.</span>' : '<span class="bad">✗ Mismatch</span>');
+  lines.push(`<span class="dim">Took ${Math.round(performance.now() - t0)} ms in your browser.</span>`);
+  ab.out = { lines };
+}
+
 document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('button'); if (!b || b.disabled) return;
   if (b.id === 'pilotbtn') { st.mode = 'pilot'; render(); window.scrollTo(0, 0); return; }
+  if (b.id === 'aboutbtn') { st.mode = 'about'; render(); window.scrollTo(0, 0); return; }
+  if (b.dataset.a === 'about-back') { st.mode = 'demo'; render(); window.scrollTo(0, 0); return; }
+  if (b.dataset.a && b.dataset.a.startsWith('v2-')) { const kind = b.dataset.a.slice(3); ab.pw = $('v2pw')?.value; ab.busy = true; render(); setTimeout(() => { try { v2Run(kind); } catch (e) { ab.out = { lines: ['Error: ' + esc(e.message)] }; } ab.busy = false; render(); }, 30); return; }
   if (b.dataset.qr) { const q = $(b.dataset.qr + '-qr'); q.hidden = !q.hidden; b.textContent = q.hidden ? 'Show QR' : 'Hide QR'; return; }
   if (b.dataset.install) {
     if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); installEvt = null; pst.install = r?.outcome === 'accepted' ? 'Installed. Open ZK-Guardian from your home screen.' : ''; }
@@ -571,7 +643,7 @@ document.addEventListener('input', (ev) => {
   if (ev.target.id === 'phrase') st.typed = ev.target.value;
   if (ev.target.dataset?.draft != null && S.isReady()) { const d = load('draft') || { joins: [] }; d.joins[+ev.target.dataset.draft] = ev.target.value.trim(); save('draft', d); }
 });
-window.addEventListener('hashchange', () => { if (S.isReady() && location.hash.startsWith('#pilot/')) { openFromHash(); render(); } });
+window.addEventListener('hashchange', () => { if (location.hash === '#about') { st.mode = 'about'; render(); return; } if (S.isReady() && location.hash.startsWith('#pilot/')) { openFromHash(); render(); } });
 
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b || b.disabled) return;
@@ -626,4 +698,4 @@ async function autoplay() {
 
 // ------------------------------------------------------------ boot
 $('mark').src = 'data:image/svg+xml;base64,' + MARK;
-Z.ready().then(async () => { fresh(); if (location.hash.startsWith('#pilot')) st.mode = 'pilot'; render(); document.body.dataset.store = await S.init(Object.values(LS)); openFromHash(); if (st.mode === 'pilot') render(); }).catch((e) => { $('view').textContent = 'Could not start the crypto library: ' + e.message; });
+Z.ready().then(async () => { fresh(); if (location.hash.startsWith('#pilot')) st.mode = 'pilot'; else if (location.hash === '#about') st.mode = 'about'; render(); document.body.dataset.store = await S.init(Object.values(LS)); openFromHash(); if (st.mode === 'pilot') render(); }).catch((e) => { $('view').textContent = 'Could not start the crypto library: ' + e.message; });

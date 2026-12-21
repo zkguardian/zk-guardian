@@ -82,7 +82,7 @@ nav.steps button.done::after{content:" ✓";color:var(--mint)}
 <section class="hero">
   <h1>Get a crypto wallet back from 3 of your 5 guardians</h1>
   <p>Create a test wallet, split it across five people, lose it, then prove it's you and rebuild it. Every step below runs the real protocol: the same proofs, encryption and key derivation as the C++ reference, cross-checked byte for byte.</p>
-  <div class="row"><button class="go" id="auto">Run the whole demo</button><button id="reset">Start over</button><button id="pilotbtn">Use real phones (pilot)</button></div>
+  <div class="row"><button class="go" id="auto">Run the whole demo</button><button id="reset">Start over</button><button id="pilotbtn">Use real phones (pilot)</button><button id="aboutbtn">How it works · v2 · contact</button></div>
 </section>
     <nav class="steps" id="steps"></nav>
     <div id="view"></div>
@@ -96,6 +96,9 @@ body.pilot main{grid-template-columns:minmax(0,1fr)}
 .roles button{min-height:72px;text-align:left;padding:12px 14px}
 .roles button small{display:block;color:var(--soft);font-weight:400;margin-top:4px}
 .roles button.go small{color:#06263a}
+ol.howto li{margin:6px 0}
+a.btn{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none}
+a.btn.go{background:var(--cyan);color:#06263a;border-color:var(--cyan);font-weight:600}
 textarea.code{width:100%;min-height:76px;font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;background:#0a1322;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical;word-break:break-all}
 .codebox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:#0c1626}
 .codebox b{display:block;margin-bottom:6px}

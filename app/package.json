@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node test/flows.mjs && node test/pilot.mjs && node test/xcheck.mjs"
+    "test": "node test/flows.mjs && node test/pilot.mjs && node test/toprf.mjs && node test/xcheck.mjs"
   },
   "keywords": [],
   "author": "ZK-Guardian contributors",
