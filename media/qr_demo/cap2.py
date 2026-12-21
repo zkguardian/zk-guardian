@@ -4,7 +4,7 @@ URL='file:///home/claude/zkg-app/dist/index.html#pilot'
 async def main():
     async with async_playwright() as p:
         cam = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-video-capture=/tmp/jc2.y4m'])
-        c = await cam.new_context(viewport={'width':390,'height':844}, device_scale_factor=2, permissions=['camera'])
+        c = await cam.new_context(viewport={'width': 320, 'height': 760}, device_scale_factor=2, permissions=['camera'])
         o = await c.new_page(); await o.goto(URL); await o.wait_for_selector('body[data-store]', state='attached')
         await o.click('button[data-p="role-owner"]')
         await o.locator('#join0').scroll_into_view_if_needed()
