@@ -109,5 +109,46 @@ check('public values hold no secret scalars', Object.keys(pub).join(',') === 'ac
   check('old attempts expire after 7 days', !ask(now + 8 * 86400).refused);
 }
 
+
+// Hardening (docs/DESIGN_HARDENING.md, section 2).
+{
+  // 2.1: an envelope opens only with the key set it was made for.
+  const { r, B } = V2.blind(pwP);
+  const evals = [1, 2, 3].map((i) => V2.evaluate(guardians[i - 1], pub.K[i - 1], B, ctx));
+  const swapped = { ...pub, K: [...pub.K.slice(0, 4), S.crypto_core_ristretto255_random()] };
+  let threwOrNull = false; try { threwOrNull = V2.finish({ pub: swapped, pwPrime: pwP, r, B, ctx, evals }) === null; } catch { threwOrNull = true; }
+  check('envelope refuses a swapped key set', threwOrNull);
+  check('key-set hash is stable and order-sensitive', S.memcmp(V2.keysetHash(pub.K), V2.keysetHash([...pub.K])) && !S.memcmp(V2.keysetHash(pub.K), V2.keysetHash([...pub.K].reverse())));
+  // 2.2: guardian-derived context differs per guardian, epoch and session.
+  const base = { account: 'acct-test', epoch: 1, i: 1, sessionPk: new Uint8Array(32).fill(7), nonce: new Uint8Array(32).fill(9) };
+  const c0 = V2.evalContext(base);
+  check('context changes with guardian, epoch, session and nonce', [{ i: 2 }, { epoch: 2 }, { sessionPk: new Uint8Array(32).fill(8) }, { nonce: new Uint8Array(32).fill(1) }].every((d) => !S.memcmp(c0, V2.evalContext({ ...base, ...d }))));
+  const e = V2.evaluate(guardians[0], pub.K[0], B, c0);
+  check('proof made for one guardian context fails for another', V2.verifyEval(e, pub.K[0], B, c0) && !V2.verifyEval(e, pub.K[0], B, V2.evalContext({ ...base, i: 2 })));
+  // 2.3: unknown accounts get stable fake keys: same shape, deterministic, different per account.
+  const gsec = S.randombytes_buf(32);
+  const f1 = V2.fakeGuardian(gsec, 'acct-nobody'), f2 = V2.fakeGuardian(gsec, 'acct-nobody'), f3 = V2.fakeGuardian(gsec, 'acct-other');
+  const fe = V2.evaluate(f1, S.crypto_scalarmult_ristretto255_base(f1.k), B, c0);
+  check('fake key is stable per account and differs across accounts', S.memcmp(f1.k, f2.k) && !S.memcmp(f1.k, f3.k));
+  check('a fake answer is a valid, verifiable answer (no existence oracle)', V2.verifyEval(fe, S.crypto_scalarmult_ristretto255_base(f1.k), B, c0) && fe.Z.length === 32);
+  const st = {}; const t0 = 1_900_000_000;
+  const asks = [0, 1, 2, 3].map((d) => V2.evaluateLimited(f1, S.crypto_scalarmult_ristretto255_base(f1.k), B, c0, st, 'acct-nobody', t0 + d).refused);
+  check('unknown accounts are rate-limited exactly like real ones', asks.join() === 'false,false,false,true');
+  // 2.4: moving the clock back doesn't reset waits.
+  const st2 = {}; const g = guardians[0];
+  [0, 1, 2].forEach((d) => V2.evaluateLimited(g, pub.K[0], B, c0, st2, 'acct-test', t0 + d));
+  check('setting the clock back a day still waits', V2.evaluateLimited(g, pub.K[0], B, c0, st2, 'acct-test', t0 - 86400).refused);
+  // 2.5: restored guardians wait 7 days, unless the owner lifts it.
+  const st3 = {}; V2.startRestoreCooldown(st3, t0);
+  const rc = V2.evaluateLimited(g, pub.K[0], B, c0, st3, 'acct-test', t0 + 3600);
+  check('a restored guardian refuses during the 7-day cooldown', rc.refused && /cooldown/.test(rc.reason));
+  check('after 7 days it answers again', !V2.evaluateLimited(g, pub.K[0], B, c0, st3, 'acct-test', t0 + 7 * 86400 + 1).refused);
+  const st4 = {}; V2.startRestoreCooldown(st4, t0); V2.liftCooldown(st4);
+  check('the owner can lift the cooldown', !V2.evaluateLimited(g, pub.K[0], B, c0, st4, 'acct-test', t0 + 60).refused);
+  // 2.7: invalid blinded elements are refused.
+  let bad = false; try { V2.evaluate(guardians[0], pub.K[0], new Uint8Array(32), c0); } catch { bad = true; }
+  check('identity point as a blinded element is refused', bad);
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

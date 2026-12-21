@@ -5,6 +5,7 @@ Report problems privately via [SECURITY.md](SECURITY.md). A small bug bounty, pa
 
 | Date | Version | Change | Why |
 |---|---|---|---|
+| 2026-12-21 | v2 draft | Hardening from a worst-case review: envelope bound to the guardians' key set, guardian-derived evaluation context, fake keys for unknown accounts, limiter immune to clock changes, 7-day cooldown after restoring a guardian from backup | See docs/DESIGN_HARDENING.md, section 2. Not yet in the real-phone pilot. |
 | 2026-12-21 | v0.11+ | Guardians of several wallets: stale-backup warning; an owner's own phone can't guard their own wallet; readiness score | One phone can hold pieces of several wallets, and a backup made before the newest piece would silently miss it. |
 | 2026-12-21 | v0.11+ | Draft v2 recovery (threshold OPRF) with per-guardian request limits and owner alerts, browser preview only | Removes offline guessing by a single guardian and makes 3 colluding guardians still need the passphrase. Not yet in the real-phone pilot. |
 | 2026-12-21 | v0.11 | Reviewer guide, reproducible-build check (`tools/verify_build.sh`), tests no longer depend on one machine's paths | Lets outside reviewers verify exactly what runs. |

@@ -16,6 +16,9 @@ const TAG = {
   ad: 'zk-guardian:toprf:envelope-ad:v1',
   dleq: 'zk-guardian:toprf:dleq:v1',
   pw: 'zk-guardian:toprf:passphrase:v1',
+  ctx: 'zk-guardian:toprf:ctx:v1',
+  keys: 'zk-guardian:toprf:keyset:v1',
+  fake: 'zk-guardian:toprf:fake-key:v1',
 };
 
 const u64be = (n) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(n)); return b; };
@@ -61,16 +64,21 @@ export function hardenPassphrase(phrase, salt, ops, memBytes) {
 export const H1 = (pwPrime) => S.crypto_core_ristretto255_from_hash(T(64, TAG.h1, pwPrime));
 const H2 = (pwPrime, y) => T(32, TAG.h2, pwPrime, y);
 const envKey = (rwd) => T(32, TAG.env, rwd);
-const envAd = (account, epoch) => T(32, TAG.ad, account, u64be(epoch));
+export const keysetHash = (K) => T(32, TAG.keys, ...K);
+const envAd = (account, epoch, K) => T(32, TAG.ad, account, u64be(epoch), keysetHash(K)); // 2.1/2.8: envelope bound to the key set
+// 2.2: guardians derive the evaluation context themselves from known values, never from a client-chosen blob.
+export const evalContext = ({ account, epoch, i, sessionPk, nonce }) => T(32, TAG.ctx, account, u64be(epoch), Uint8Array.of(i), sessionPk, nonce);
+// 2.3: unknown accounts get a stable fake key so answers look the same and leak nothing about enrollment.
+export const fakeGuardian = (guardianSecret, account, i = 1) => ({ i, k: S.crypto_core_ristretto255_scalar_reduce(T(64, TAG.fake, guardianSecret, account)) });
 
 // Setup on the owner's phone. Returns one package per guardian plus public values; k and rwd are wiped.
 export function setup({ pwPrime, entropy, account, epoch, t = 3, n = 5 }) {
   const k = sRand();
   const shares = splitScalar(k, t, n);
-  const K = shares.map((s) => mulG(s.k));
   const rwd = H2(pwPrime, mul(k, H1(pwPrime)));
   const nonce = S.randombytes_buf(24);
-  const ct = S.crypto_aead_xchacha20poly1305_ietf_encrypt(entropy, envAd(account, epoch), null, nonce, envKey(rwd));
+  const K = shares.map((s) => mulG(s.k));
+  const ct = S.crypto_aead_xchacha20poly1305_ietf_encrypt(entropy, envAd(account, epoch, K), null, nonce, envKey(rwd));
   S.memzero(k); S.memzero(rwd);
   const pub = { account, epoch, t, n, K, envelope: { nonce, ct } };
   return { pub, guardians: shares.map((s) => ({ i: s.i, k: s.k })) };
@@ -110,7 +118,7 @@ export function finish({ pub, pwPrime, r, B, ctx, evals }) {
   const y = mul(sInv(r), kB);
   const rwd = H2(pwPrime, y);
   try {
-    return S.crypto_aead_xchacha20poly1305_ietf_decrypt(null, pub.envelope.ct, envAd(pub.account, pub.epoch), pub.envelope.nonce, envKey(rwd));
+    return S.crypto_aead_xchacha20poly1305_ietf_decrypt(null, pub.envelope.ct, envAd(pub.account, pub.epoch, pub.K), pub.envelope.nonce, envKey(rwd));
   } catch { return null; } finally { S.memzero(rwd); }
 }
 
@@ -125,6 +133,8 @@ export function finish({ pub, pwPrime, r, B, ctx, evals }) {
 // and they still need the passphrase (they would only remove their own limits).
 export const LIMITS = { FREE: 3, DAY: 86400, WEEK: 7 * 86400, BASE_WAIT: 3600, WEEK_CAP: 10 };
 export function limitCheck(state, account, now, L = LIMITS) {
+  now = Math.max(now, state.__last || 0); // 2.4: time never goes backwards for the limiter
+  if (state.__cooldownUntil && now < state.__cooldownUntil) return { ok: false, waitSec: state.__cooldownUntil - now, reason: 'restored from backup: 7-day cooldown' };
   const log = (state[account] ||= []).filter((t) => now - t < L.WEEK);
   state[account] = log;
   if (log.length >= L.WEEK_CAP) return { ok: false, waitSec: L.WEEK - (now - log[0]), reason: 'weekly cap' };
@@ -139,7 +149,13 @@ export function limitCheck(state, account, now, L = LIMITS) {
 export function evaluateLimited(g, Ki, B, ctx, state, account, now, L = LIMITS) {
   const c = limitCheck(state, account, now, L);
   if (!c.ok) return { refused: true, waitSec: c.waitSec, reason: c.reason };
+  now = Math.max(now, state.__last || 0); state.__last = now;
   state[account].push(now);
   const ev = evaluate(g, Ki, B, ctx);
   return { refused: false, eval: ev, alert: { account, guardian: g.i, at: now, attemptsThisWeek: state[account].length } };
 }
+
+// 2.5: a guardian restored from a backup can't answer evaluations for 7 days (unless the owner signs a fresh allowance),
+// so restoring an old backup can't be used to reset its limits.
+export function startRestoreCooldown(state, now, L = LIMITS) { state.__last = Math.max(now, state.__last || 0); state.__cooldownUntil = state.__last + L.WEEK; }
+export function liftCooldown(state) { delete state.__cooldownUntil; }

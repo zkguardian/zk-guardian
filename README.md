@@ -18,7 +18,7 @@ Same honest limit as any 3-of-5 scheme: 3 colluding guardians can rebuild the se
 
 **Overview for funders, partners and reviewers:** https://zkguardian.github.io/zk-guardian/overview.html
 
-**Roadmap:** [ROADMAP.md](ROADMAP.md) · **Security log:** [SECURITY-LOG.md](SECURITY-LOG.md) · **Verify the live app is this code:** `tools/verify_build.sh`
+**Hardening design (worst-case review, 2027):** [docs/DESIGN_HARDENING.md](docs/DESIGN_HARDENING.md) · **Roadmap:** [ROADMAP.md](ROADMAP.md) · **Security log:** [SECURITY-LOG.md](SECURITY-LOG.md) · **Verify the live app is this code:** `tools/verify_build.sh`
 
 **Cryptographers and security reviewers:** start with [REVIEW.md](REVIEW.md): claims, code map, tests and the questions we most want answered.
 
@@ -194,7 +194,7 @@ The Ethereum and Solana sources are left out of the build entirely, and the demo
 `ctest` also runs `zkg_cli --auto`, which fails if any demo step or attack misbehaves.
 All suites pass with zero warnings and under ASan/UBSan and TSan (re-checked Dec 16, 2026).
 The wire protocol is fuzzed with libFuzzer (`fuzz/fuzz_protocol.cpp`): 3.5 million inputs, 0 crashes, every decoder round-trips.
-The browser app has its own 173 checks: 20 cross-checks against this C++ build (including the passphrase derivation), 39 protocol and attack-lab checks, 87 real-phone pilot checks (signed codes, check-ins, practice, backups, family mode, readiness and guardians of several wallets), and 27 checks for the draft v2 recovery and its guardian request limits, where every device is saved and reloaded between steps. Seven browser tests run the full pilot across separate browser profiles, including QR scanning, invite links, family mode and one guardian protecting two wallets.
+The browser app has its own 185 checks: 20 cross-checks against this C++ build (including the passphrase derivation), 39 protocol and attack-lab checks, 87 real-phone pilot checks (signed codes, check-ins, practice, backups, family mode, readiness and guardians of several wallets), and 39 checks for the draft v2 recovery, its guardian request limits and its hardening fixes, where every device is saved and reloaded between steps. Seven browser tests run the full pilot across separate browser profiles, including QR scanning, invite links, family mode and one guardian protecting two wallets.
 
 ## Directory tree
 

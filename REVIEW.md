@@ -31,7 +31,7 @@ Full table: [docs/SPEC.md](docs/SPEC.md) section 8. Adversaries and assumptions:
 3. **Nullifier rule.** Is a nullifier fixed per (owner, account, epoch) and spent only on release the right rule, or should guardians keep only rate limits?
 4. **Pilot codes (SPEC 6.5).** Codes are signed by a per-guardian roster key and the account id is `"acct-" || fp(tag || C || roster)`. Does binding the roster into the account id close substitution attacks between guardians, or is something missing?
 5. **Family mode timing.** The heir path opens after owner silence measured by each guardian's own clock, plus `HEIR_DELAY` = 7 days, with owner activity re-checked at release. What attacks on guardian clocks or on "silence" should we model?
-6. **The v2 design** ([docs/DESIGN_TOPRF.md](docs/DESIGN_TOPRF.md)): a 2HashDH threshold OPRF with a Shamir-split key and DLEQ-verified evaluations, so fewer than 3 guardians cannot test guesses and 3 colluders still need the passphrase. Its section 5 lists six open questions (rate limiting on phones that are rarely online, failure counting, envelope placement, rotation, post-quantum, Argon2id before the OPRF).
+6. **The v2 design** ([docs/DESIGN_TOPRF.md](docs/DESIGN_TOPRF.md)): a 2HashDH threshold OPRF with a Shamir-split key and DLEQ-verified evaluations, so fewer than 3 guardians cannot test guesses and 3 colluders still need the passphrase. Its section 5 lists six open questions; [docs/DESIGN_HARDENING.md](docs/DESIGN_HARDENING.md) adds a worst-case review of rotation, v2 edge cases, the relay, passkeys and the audit boundary (rate limiting on phones that are rarely online, failure counting, envelope placement, rotation, post-quantum, Argon2id before the OPRF).
 7. **Bitcoin-specific direction.** Long term, should this move from rebuilding one BIP-39 secret toward miniscript time-locked recovery paths or FROST threshold signing?
 
 Even a one-line answer to any of these helps.
@@ -65,7 +65,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
 cd build && ctest            # 8 suites, 264 checks, plus CLI and theft demos
 
 # JavaScript app
-cd app && npm install && npm run build && npm test   # 173 checks (xcheck needs the C++ build)
+cd app && npm install && npm run build && npm test   # 185 checks (xcheck needs the C++ build)
 ```
 
 Live demo with no install: https://zkguardian.github.io/zk-guardian/ (the "Real phones" tab is the pilot; the attack lab runs 9 attacks).
