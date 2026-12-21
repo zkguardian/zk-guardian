@@ -4,6 +4,8 @@ Status: draft, December 21, 2026. We will fill in the frozen commit hash when th
 
 Contact: rotterpenny@gmail.com, or GitHub private vulnerability reporting.
 
+Everything we hand over, with what is ready and what is not yet: [AUDITOR_AND_FUNDER_KIT.md](AUDITOR_AND_FUNDER_KIT.md).
+
 ## 1. What we want reviewed
 The v2 recovery core: a 2HashDH threshold OPRF over ristretto255 that gates an encrypted wallet envelope, plus the state machine that rotates guardians. About 1,500 lines of JavaScript when complete. The C++ reference build is a test-vector oracle only.
 

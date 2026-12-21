@@ -4,41 +4,51 @@ Mission: stop bitcoin from being lost forever, by helping as many people as poss
 
 We stay below 1.0 until an independent audit. Dates are goals, not promises.
 
-## Now to end of January: get it reviewed, get it used
-- [x] Reviewer guide, review brief and exact-source release (v0.11.0)
-- [x] Draft v2 recovery (threshold OPRF) with per-guardian request limits and owner alerts, plus a browser preview
-- [x] Printable guardian cards and an heir letter (no secrets on either); yearly recovery-drill reminder; larger-text mode
-- [x] Recovery readiness score: a checklist on the owner's screen (recent practice, guardians checked in) with the next step to take
-- [x] Reproducible-build check and a public security log
-- [ ] Expert feedback on the v2 design and its open questions
-- [ ] First real family tests on test networks; measure setup time (goal: under 10 minutes)
-- [ ] v0.12: v2 in the real-phone pilot behind an opt-in switch, after review
+## The 2027 plan in five phases
+Each phase has one main goal. Within a phase we keep to about one build task, one outreach task and one hands-on test per week, so nothing important gets rushed.
 
-## Hardening plan (see docs/DESIGN_HARDENING.md)
-- [x] v2 fixes: key-set binding, guardian-derived context, fake keys for unknown accounts, clock-proof limiter, restore cooldown
+### Phase 1, wind-up (Dec 22, 2026 to Jan 3, 2027): finish the core, test with a real family
+- [x] Reviewer guide, review brief and exact-source release (v0.11.0, v0.12.0)
+- [x] Draft v2 recovery (threshold OPRF) with per-guardian request limits, owner alerts and hardening fixes 2.1 to 2.5
 - [x] Guardian replacement as a pure state machine: commit after 4 of 5 and owner finalization after the 72-hour window, min_epoch, signed deletion receipts, sweep advice
-- [x] One shared limiter budget per account across owner factors; uniformity tests for unknown accounts and unenrolled factors
-- [ ] Freeze the v2 core (about 1,500 lines) behind an abstract transport interface, publish test vectors, send docs/AUDIT_SCOPE.md for fixed quotes
-- [ ] Trademark search for the ZK-Guardian name, then a permanent domain (zkguardian.org or .app), then a passkey (WebAuthn PRF) owner factor behind a flag
-- [ ] Minimal blind relay (pairwise mailboxes, padded sealed messages, two relays, opaque wake-up pushes, optional email alerts for cancels)
+- [x] One shared guess budget per account across owner factors; uniformity tests for unknown accounts and unenrolled factors
+- [x] Printable guardian cards, heir letter, readiness score, yearly drill reminder, larger-text mode, guardians of several wallets
+- [ ] One message layer behind an abstract transport interface, plus published test vectors (docs/test-vectors/)
+- [ ] First real family test on test networks; measure setup time (goal: under 10 minutes)
+- [ ] Trademark check for the name, then a permanent domain (zkguardian.org or .app)
 
-## February to April: make it Bitcoin-native and easy
-- **Miniscript mode:** coins carry their own time-locked recovery path (the approach Liana uses); guardians help only if the normal path fails.
-- **Starter mode:** 2-of-3 for people with fewer trusted contacts, with the trade-off explained plainly.
-- **Spanish** and other languages; accessibility review aimed at older parents.
-- **Hardware support:** guardians can keep their piece on a hardware signing device.
-- **Wallet conversations:** open-source wallets focused on self-custody.
+### Phase 2, review and freeze (January to March): outside eyes, then lock the core
+- [ ] January: expert follow-ups, one forum post, grant applications and follow-ups (OpenSats, OTF, Spiral, HRF)
+- [ ] January: app moves to the permanent domain; v0.13 release with the core-freeze candidate and test vectors
+- [ ] January: send [docs/AUDIT_SCOPE.md](docs/AUDIT_SCOPE.md) to the OTF Security Lab and three audit firms for fixed quotes
+- [ ] February: passkey (Face ID / fingerprint) owner factor behind a switch, printed words as the fallback
+- [ ] February: guardian succession in the pilot (uses the replacement state machine), family circle view, per-wallet guardian keys
+- [ ] February: second family test; fuzzing and timing tests on the v2 core
+- [ ] March: freeze the core and tag it for the audit (v0.14-audit); hand over the auditor kit
+- [ ] March: research note on Miniscript mode (coins carry their own time-locked recovery path)
 
-## May to August: earn trust at scale
-- Independent security audit, then a small bug bounty paid in bitcoin.
-- A written, implementable standard (BIP-style) so any wallet can adopt guardian recovery.
-- Talks and demos at Bitcoin meetups and conferences.
+### Phase 3, audit (April to June): auditors review the frozen core while we build around it
+- [ ] Independent audit of the v2 core (depends on funding; the OTF Security Lab is our first choice)
+- [ ] Minimal blind relay outside the audited core: pairwise mailboxes, padded sealed messages, two relays, opaque wake-up pushes, optional email alerts for cancels
+- [ ] Starter mode (2-of-3) with the trade-off explained plainly; Spanish translation; accessibility review aimed at older parents
+- [ ] Guardians can keep their piece on a hardware signing device (research and prototype)
+
+### Phase 4, pilot (July to September): real families, test networks only
+- [ ] Every audit finding fixed and published in [SECURITY-LOG.md](SECURITY-LOG.md); public audit report
+- [ ] A small bug bounty paid in bitcoin
+- [ ] 20-family pilot on signet with a written report (setup time, guardians still active, drills passed)
+
+### Phase 5, standard and v1.0 (October to December)
+- [ ] A written, implementable standard (BIP-style) with test vectors, so any wallet can adopt guardian recovery
+- [ ] Conversations with open-source self-custody wallets about adopting it
+- [ ] Talks and demos at meetups and conferences
+- [ ] v1.0 on test networks. A small real-money trial only after a clean audit, with low limits and clear warnings
 
 ## Guardian families
 The long-term picture: families where everyone protects someone, and children grow up knowing how recovery works.
 - [x] One person can guard several wallets, with a stale-backup warning; nobody can guard their own wallet or hold two pieces of one
 - [ ] Family circle view: who protects whom, at a glance, without revealing anything secret
-- [ ] Guardian succession: replace a guardian (new epoch) when someone moves away, ages, or passes, guided by the readiness score
+- [ ] Guardian succession: replace a guardian (new epoch) when someone moves away, ages, or passes, guided by the readiness score (the state machine underneath is done; the screens come in Phase 2)
 - [ ] Per-wallet guardian keys, so owners of different wallets can't tell they share a guardian
 - [ ] Family drill mode: a yearly practice run with pretend test money that kids can join
 

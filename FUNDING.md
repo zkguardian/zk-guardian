@@ -16,7 +16,7 @@ anyone to read, run and audit.
 | OTF Security Lab | A free independent security audit | Requested | 2026-12-16 |
 | HRF Bitcoin Development Fund | $60,000 | Applied | 2026-12-16 |
 | Spiral | $100,000 over 12 months | Applied (pitch video to follow) | 2026-12-16 |
-| OpenSats | $60,000 | Next application window (January 2027) | |
+| OpenSats | $60,000 | Application planned for January 2027 | |
 
 ## Received
 
@@ -37,12 +37,16 @@ any conditions attached.
 | Conferences and user research | $3,000 | Presenting results and interviewing guardians |
 | **Total** | **$100,000** | |
 
-What each quarter delivers, so funders can check progress:
+What each quarter of 2027 delivers, so funders can check progress (details in [ROADMAP.md](ROADMAP.md)):
 
-1. **Months 1-3:** expert review from the [Delving Bitcoin thread](https://delvingbitcoin.org/t/zk-guardian-server-less-seed-recovery-with-guardians-and-a-dleq-proof-design-review-request/3750) folded into spec v1.0.
-2. **Months 4-6:** guardian storage encrypted at rest (a first version already shipped in v0.8, December 2026), PSBT hand-off to hardware wallets, and a 20-person signet pilot with a written report.
-3. **Months 7-9:** an independent security audit, with all findings fixed and published.
-4. **Months 10-12:** v1.0 on signet and testnet, a comparison with miniscript and FROST-based recovery, and a post-quantum migration plan.
+1. **January to March (review and freeze):** expert feedback folded into the design, a permanent domain, passkeys behind a switch, two family tests, and the v2 core frozen and tagged for the audit with published test vectors.
+2. **April to June (audit):** an independent audit of the frozen core. In parallel, outside the audited core: a minimal blind relay, a 2-of-3 starter mode and a Spanish translation.
+3. **July to September (pilot):** every audit finding fixed and published, a small bug bounty, and a 20-family pilot on signet with a written report.
+4. **October to December (standard and v1.0):** a BIP-style standard with test vectors, conversations with open-source wallets, and v1.0 on test networks.
+
+Already done before any funding (December 2026): draft v2 recovery with per-guardian guess limits and five hardening fixes, guardian replacement with signed deletion receipts, one shared guess budget across sign-in methods, a reproducible-build check, a public security log, and 245 browser checks plus 264 C++ checks.
+
+Everything a funder or reviewer needs is listed in one place: [docs/AUDITOR_AND_FUNDER_KIT.md](docs/AUDITOR_AND_FUNDER_KIT.md).
 
 ## Spent
 

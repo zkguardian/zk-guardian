@@ -18,7 +18,7 @@ Same honest limit as any 3-of-5 scheme: 3 colluding guardians can rebuild the se
 
 **Overview for funders, partners and reviewers:** https://zkguardian.github.io/zk-guardian/overview.html
 
-**Hardening design (worst-case review, 2027):** [docs/DESIGN_HARDENING.md](docs/DESIGN_HARDENING.md) · **Roadmap:** [ROADMAP.md](ROADMAP.md) · **Security log:** [SECURITY-LOG.md](SECURITY-LOG.md) · **Verify the live app is this code:** `tools/verify_build.sh`
+**Hardening design (worst-case review, 2027):** [docs/DESIGN_HARDENING.md](docs/DESIGN_HARDENING.md) · **Roadmap:** [ROADMAP.md](ROADMAP.md) · **Security log:** [SECURITY-LOG.md](SECURITY-LOG.md) · **Verify the live app is this code:** `tools/verify_build.sh` · **Auditors and funders:** [docs/AUDITOR_AND_FUNDER_KIT.md](docs/AUDITOR_AND_FUNDER_KIT.md)
 
 **Cryptographers and security reviewers:** start with [REVIEW.md](REVIEW.md): claims, code map, tests and the questions we most want answered.
 

@@ -172,8 +172,8 @@ Out of scope for the first audit: user interface, relay, chain and address code 
 
 ## 7. Order of work
 1. Draft v2 fixes 2.1 to 2.5 (**done Dec 21, in the draft code with tests**).
-2. Epoch rotation state machine as a pure, transport-independent module, with owner finalization after the 72-hour window, `min_epoch`, receipts and sweep advice; tests for rollback, offline guardians and early-commit races.
-3. Shared per-account limiter across owner factors; uniformity tests (known vs unknown accounts, across guardians).
+2. (**Done Dec 21:** `app/src/rotation.js`, 48 checks.) Epoch rotation state machine as a pure, transport-independent module, with owner finalization after the 72-hour window, `min_epoch`, receipts and sweep advice; tests for rollback, offline guardians and early-commit races.
+3. (**Done Dec 21:** `setupFactors` / `evaluateFactor` in `app/src/toprf.js`.) Shared per-account limiter across owner factors; uniformity tests (known vs unknown accounts, across guardians).
 4. Freeze the core behind an abstract transport interface; publish test vectors; send [AUDIT_SCOPE.md](AUDIT_SCOPE.md) for fixed quotes.
 5. New name and permanent domain, then the passkey factor behind a flag.
 6. Minimal relay with two operators, opaque wake-up pushes and optional email alerts for cancels.
