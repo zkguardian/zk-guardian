@@ -1,0 +1,115 @@
+// DRAFT: Proof-of-Owner Recovery v2 (threshold OPRF), see docs/DESIGN_TOPRF.md.
+// Not wired into the app. For expert review only. Test networks only, not audited.
+//
+// 2HashDH OPRF over ristretto255 with the key k Shamir-split 3-of-5 over the scalar field:
+//   y = k·H1(pw'),  rwd = H2(pw', y),  envelope = AEAD_{KDF(rwd)}(wallet entropy).
+// A guardian i holds k_i and answers a blinded request B = r·H1(pw') with Z_i = k_i·B plus a
+// Chaum-Pedersen proof that log_G(K_i) = log_B(Z_i). The phone checks every proof, combines any
+// 3 answers in the exponent, unblinds and opens the envelope. Fewer than 3 guardians learn nothing
+// and cannot test passphrase guesses; 3 colluding guardians still need the passphrase.
+import { S, utf8, concat, normalizePassphrase } from './core.js';
+
+const TAG = {
+  h1: 'zk-guardian:toprf:h1:v1',
+  h2: 'zk-guardian:toprf:h2:v1',
+  env: 'zk-guardian:toprf:envelope-key:v1',
+  ad: 'zk-guardian:toprf:envelope-ad:v1',
+  dleq: 'zk-guardian:toprf:dleq:v1',
+  pw: 'zk-guardian:toprf:passphrase:v1',
+};
+
+const u64be = (n) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(n)); return b; };
+function T(outlen, ...fields) { // length-prefixed transcript, same construction as core.js
+  const st = S.crypto_generichash_init(null, outlen);
+  for (let f of fields) { if (typeof f === 'string') f = utf8(f); S.crypto_generichash_update(st, u64be(f.length)); if (f.length) S.crypto_generichash_update(st, f); }
+  return S.crypto_generichash_final(st, outlen);
+}
+
+// ---------------------------------------------------------------- scalar helpers
+const scalarOf = (n) => { const b = new Uint8Array(32); b[0] = n; return b; }; // small ints 1..255
+const sAdd = (a, b) => S.crypto_core_ristretto255_scalar_add(a, b);
+const sSub = (a, b) => S.crypto_core_ristretto255_scalar_sub(a, b);
+const sMul = (a, b) => S.crypto_core_ristretto255_scalar_mul(a, b);
+const sInv = (a) => S.crypto_core_ristretto255_scalar_invert(a);
+const sRand = () => S.crypto_core_ristretto255_scalar_random();
+const mulG = (s) => S.crypto_scalarmult_ristretto255_base(s);
+const mul = (s, P) => S.crypto_scalarmult_ristretto255(s, P);
+const add = (P, Q) => S.crypto_core_ristretto255_add(P, Q);
+const sub = (P, Q) => S.crypto_core_ristretto255_sub(P, Q);
+const eq = (a, b) => a.length === b.length && S.memcmp(a, b);
+
+// Shamir over the ristretto255 scalar field: t-of-n shares of k at x = 1..n.
+export function splitScalar(k, t, n) {
+  const coeffs = [k, ...Array.from({ length: t - 1 }, sRand)];
+  return Array.from({ length: n }, (_, j) => {
+    const x = scalarOf(j + 1); let y = new Uint8Array(32), xp = scalarOf(1);
+    for (const c of coeffs) { y = sAdd(y, sMul(c, xp)); xp = sMul(xp, x); }
+    return { i: j + 1, k: y };
+  });
+}
+export function lagrangeAtZero(ids) { // λ_i = Π_{j≠i} x_j / (x_j − x_i)
+  if (new Set(ids).size !== ids.length) throw new Error('duplicate guardian index');
+  return ids.map((i) => ids.reduce((acc, j) => (j === i ? acc : sMul(acc, sMul(scalarOf(j), sInv(sSub(scalarOf(j), scalarOf(i)))))), scalarOf(1)));
+}
+
+// ---------------------------------------------------------------- OPRF pieces
+// pw' : client-side hardening (Argon2id). Kept even with the OPRF: it is what slows down 3 colluders.
+export function hardenPassphrase(phrase, salt, ops, memBytes) {
+  const pw = concat(utf8(TAG.pw), Uint8Array.of(0), utf8(normalizePassphrase(phrase)));
+  return S.crypto_pwhash(32, pw, salt, ops, memBytes, S.crypto_pwhash_ALG_ARGON2ID13);
+}
+export const H1 = (pwPrime) => S.crypto_core_ristretto255_from_hash(T(64, TAG.h1, pwPrime));
+const H2 = (pwPrime, y) => T(32, TAG.h2, pwPrime, y);
+const envKey = (rwd) => T(32, TAG.env, rwd);
+const envAd = (account, epoch) => T(32, TAG.ad, account, u64be(epoch));
+
+// Setup on the owner's phone. Returns one package per guardian plus public values; k and rwd are wiped.
+export function setup({ pwPrime, entropy, account, epoch, t = 3, n = 5 }) {
+  const k = sRand();
+  const shares = splitScalar(k, t, n);
+  const K = shares.map((s) => mulG(s.k));
+  const rwd = H2(pwPrime, mul(k, H1(pwPrime)));
+  const nonce = S.randombytes_buf(24);
+  const ct = S.crypto_aead_xchacha20poly1305_ietf_encrypt(entropy, envAd(account, epoch), null, nonce, envKey(rwd));
+  S.memzero(k); S.memzero(rwd);
+  const pub = { account, epoch, t, n, K, envelope: { nonce, ct } };
+  return { pub, guardians: shares.map((s) => ({ i: s.i, k: s.k })) };
+}
+
+// Recovering phone, step 1: blind.
+export function blind(pwPrime) { const r = sRand(); return { r, B: mul(r, H1(pwPrime)) }; }
+
+// Guardian: evaluate on a blinded element, with a DLEQ proof bound to the request context.
+// (Rate limits, the 72-hour delay, veto checks and reply signing wrap this, as in v1.)
+export function evaluate(g, Ki, B, ctx) {
+  if (!S.crypto_core_ristretto255_is_valid_point(B)) throw new Error('bad blinded element');
+  const Z = mul(g.k, B);
+  const w = sRand(), A1 = mulG(w), A2 = mul(w, B);
+  const c = S.crypto_core_ristretto255_scalar_reduce(T(64, TAG.dleq, Ki, B, Z, A1, A2, ctx));
+  const s = sAdd(w, sMul(c, g.k));
+  return { i: g.i, Z, c, s };
+}
+export function verifyEval(e, Ki, B, ctx) {
+  try {
+    if (!S.crypto_core_ristretto255_is_valid_point(e.Z)) return false;
+    const A1 = sub(mulG(e.s), mul(e.c, Ki));
+    const A2 = sub(mul(e.s, B), mul(e.c, e.Z));
+    return eq(e.c, S.crypto_core_ristretto255_scalar_reduce(T(64, TAG.dleq, Ki, B, e.Z, A1, A2, ctx)));
+  } catch { return false; }
+}
+
+// Recovering phone, step 2: verify, combine any t valid answers, unblind, open the envelope.
+// Returns the entropy, or null if the passphrase is wrong. Throws if fewer than t answers verify.
+export function finish({ pub, pwPrime, r, B, ctx, evals }) {
+  const good = evals.filter((e) => e.i >= 1 && e.i <= pub.n && verifyEval(e, pub.K[e.i - 1], B, ctx));
+  const uniq = [...new Map(good.map((e) => [e.i, e])).values()].slice(0, pub.t);
+  if (uniq.length < pub.t) throw new Error(`only ${uniq.length} valid guardian answers, need ${pub.t}`);
+  const lam = lagrangeAtZero(uniq.map((e) => e.i));
+  let kB = mul(lam[0], uniq[0].Z);
+  for (let j = 1; j < uniq.length; j++) kB = add(kB, mul(lam[j], uniq[j].Z));
+  const y = mul(sInv(r), kB);
+  const rwd = H2(pwPrime, y);
+  try {
+    return S.crypto_aead_xchacha20poly1305_ietf_decrypt(null, pub.envelope.ct, envAd(pub.account, pub.epoch), pub.envelope.nonce, envKey(rwd));
+  } catch { return null; } finally { S.memzero(rwd); }
+}

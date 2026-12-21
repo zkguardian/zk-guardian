@@ -54,7 +54,11 @@ Notation: `G` ristretto255 base point; `H1` hash-to-group; `H2`, `KDF` hash func
 5. **Post-quantum.** The 2HashDH OPRF is discrete-log based. Recent work (for example BeaverDam, 2026) gives post-quantum threshold key recovery; is a hybrid worth it at this stage?
 6. **Argon2id before the OPRF.** Is client-side hardening before `H1` still useful, given the OPRF already prevents offline guessing below the threshold? We keep it because it is what slows down 3 colluding guardians.
 
-## 6. Plan
+## 6. Prototype (draft branch)
+
+A first implementation of section 3 lives on the `v2-toprf-draft` branch: `app/src/toprf.js` (setup, blinding, guardian evaluation with a DLEQ proof bound to the request, verification, Lagrange combination in the exponent, unblinding and the envelope) and `app/test/toprf.mjs` (18 checks: every 3-of-5 subset recovers, a wrong passphrase opens nothing, 2 guardians are refused, a lying guardian is caught and routed around, proofs are bound to context, key and blinded element, envelopes are bound to account and epoch). It is not wired into the app and has no rate limiting yet (question 5.1).
+
+## 7. Plan
 
 1. Expert feedback on sections 3 and 5 (emails sent December 2026; Delving thread).
 2. Implement in the JavaScript pilot behind a version flag, with test vectors, then mirror in the C++ reference and cross-check byte for byte, as with v0.x.
