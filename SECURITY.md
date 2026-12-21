@@ -12,7 +12,7 @@ Helpful details:
 - steps or a test case that reproduces it;
 - what an attacker gains.
 
-We aim to acknowledge reports within 7 days and to fix or publish a clear explanation within 90 days. We will credit you unless you ask us not to. There is no paid bug bounty yet.
+We aim to acknowledge reports within 7 days and to fix or publish a clear explanation within 90 days. We will credit you unless you ask us not to. There is no paid bug bounty yet; a small one, paid in bitcoin, is planned once the project is funded. Every security-relevant change is listed in [SECURITY-LOG.md](SECURITY-LOG.md).
 
 ## In scope
 

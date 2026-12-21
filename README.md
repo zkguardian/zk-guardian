@@ -18,6 +18,8 @@ Same honest limit as any 3-of-5 scheme: 3 colluding guardians can rebuild the se
 
 **Overview for funders, partners and reviewers:** https://zkguardian.github.io/zk-guardian/overview.html
 
+**Roadmap:** [ROADMAP.md](ROADMAP.md) · **Security log:** [SECURITY-LOG.md](SECURITY-LOG.md) · **Verify the live app is this code:** `tools/verify_build.sh`
+
 **Cryptographers and security reviewers:** start with [REVIEW.md](REVIEW.md): claims, code map, tests and the questions we most want answered.
 
 **Want to help test?** [Sign up as a tester](https://github.com/zkguardian/zk-guardian/issues/new?template=tester-signup.yml) (test networks only, a nickname is fine).
@@ -192,7 +194,7 @@ The Ethereum and Solana sources are left out of the build entirely, and the demo
 `ctest` also runs `zkg_cli --auto`, which fails if any demo step or attack misbehaves.
 All suites pass with zero warnings and under ASan/UBSan and TSan (re-checked Dec 16, 2026).
 The wire protocol is fuzzed with libFuzzer (`fuzz/fuzz_protocol.cpp`): 3.5 million inputs, 0 crashes, every decoder round-trips.
-The browser app has its own 133 checks: 20 cross-checks against this C++ build (including the passphrase derivation), 39 protocol and attack-lab checks, and 74 real-phone pilot checks (signed codes, check-ins, practice, backups and family mode), where every device is saved and reloaded between steps. Six browser tests run the full pilot across separate browser profiles, including QR scanning, invite links and family mode.
+The browser app has its own 160 checks: 20 cross-checks against this C++ build (including the passphrase derivation), 39 protocol and attack-lab checks, 74 real-phone pilot checks (signed codes, check-ins, practice, backups and family mode), and 27 checks for the draft v2 recovery and its guardian request limits, where every device is saved and reloaded between steps. Six browser tests run the full pilot across separate browser profiles, including QR scanning, invite links and family mode.
 
 ## Directory tree
 

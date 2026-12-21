@@ -78,11 +78,12 @@ nav.steps button.done::after{content:" ✓";color:var(--mint)}
 .real h3{font-size:16px;margin-bottom:6px}.real ul{margin:0;padding-left:18px;color:var(--soft);font-size:14px}
 </style>
 <main>
+<script>try{if(localStorage.getItem('zkg-big'))document.body.classList.add('big')}catch(e){}</script>
   <div>
 <section class="hero">
   <h1>Get a crypto wallet back from 3 of your 5 guardians</h1>
   <p>Create a test wallet, split it across five people, lose it, then prove it's you and rebuild it. Every step below runs the real protocol: the same proofs, encryption and key derivation as the C++ reference, cross-checked byte for byte.</p>
-  <div class="row"><button class="go" id="auto">Run the whole demo</button><button id="reset">Start over</button><button id="pilotbtn">Use real phones (pilot)</button><button id="aboutbtn">How it works · v2 · contact</button></div>
+  <div class="row"><button class="go" id="auto">Run the whole demo</button><button id="reset">Start over</button><button id="pilotbtn">Use real phones (pilot)</button><button id="aboutbtn">How it works · v2 · contact</button><button id="bigtext">Larger text</button></div>
 </section>
     <nav class="steps" id="steps"></nav>
     <div id="view"></div>
@@ -97,6 +98,7 @@ body.pilot main{grid-template-columns:minmax(0,1fr)}
 .roles button small{display:block;color:var(--soft);font-weight:400;margin-top:4px}
 .roles button.go small{color:#06263a}
 ol.howto li{margin:6px 0}
+body.big{font-size:19px}body.big button,body.big input,body.big textarea{font-size:18px}body.big .dim,body.big small{font-size:16px!important}
 a.btn{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none}
 a.btn.go{background:var(--cyan);color:#06263a;border-color:var(--cyan);font-weight:600}
 textarea.code{width:100%;min-height:76px;font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;background:#0a1322;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical;word-break:break-all}

@@ -36,6 +36,16 @@ async def main():
         await o.click('button[data-p="owner-finish"]')
         family_panel = 'Kid is your heir' in await o.inner_text('body')
         guardian_sees = 'heir: Kid' in await gs[0].inner_text('body')
+        # Extras: drill reminder, heir letter, guardian card (no secrets on either), larger text.
+        drill_due = "haven't practiced yet" in await o.inner_text('body')
+        owner_words = None
+        await o.click('button[data-p="owner-letter"]'); await o.wait_for_timeout(300)
+        letter = await o.evaluate("document.querySelector('iframe') ? document.querySelector('iframe').srcdoc : ''")
+        await gs[0].click('button[data-p="g-card"][data-i="0"]'); await gs[0].wait_for_timeout(300)
+        card = await gs[0].evaluate("document.querySelector('iframe') ? document.querySelector('iframe').srcdoc : ''")
+        letter_ok = 'For Kid' in letter and 'Mom' in letter and heir_words not in letter and '90 days' in letter
+        card_ok = "Maya's wallet" in card and 'Held by <b>Mom</b>' in card and 'ZKG1-' not in card
+        await o.click('#bigtext'); big = await o.evaluate("document.body.classList.contains('big')")
         # Too early: the heir path is closed.
         await gs[0].click('button[data-p="g-hchal"][data-i="0"]')
         early_refused = 'active recently' in await gs[0].inner_text('.err')
@@ -63,6 +73,6 @@ async def main():
         await gs[1].click('button[data-p="g-hchal"][data-i="0"]')
         closed = 'active recently' in await gs[1].inner_text('.err')
         print('family panel:', family_panel, '| guardian sees heir:', guardian_sees, '| early refused:', early_refused,
-              '| heir request flagged:', flagged, '| heir recovered:', recovered, '| pulse closes path:', closed, '| errors', errs)
+              '| heir request flagged:', flagged, '| heir recovered:', recovered, '| pulse closes path:', closed, '| drill reminder:', drill_due, '| heir letter ok:', letter_ok, '| guardian card ok:', card_ok, '| larger text:', big, '| errors', errs)
         await b.close()
 asyncio.run(main())

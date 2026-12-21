@@ -113,3 +113,33 @@ export function finish({ pub, pwPrime, r, B, ctx, evals }) {
     return S.crypto_aead_xchacha20poly1305_ietf_decrypt(null, pub.envelope.ct, envAd(pub.account, pub.epoch), pub.envelope.nonce, envKey(rwd));
   } catch { return null; } finally { S.memzero(rwd); }
 }
+
+// ---------------------------------------------------------------- guardian request limits (draft answer to DESIGN_TOPRF 5.1)
+// Guardians are phones that are rarely online and share no state, so each one limits on its own,
+// per account. A guardian can't tell a right guess from a wrong one, so every evaluation counts.
+//  - Up to FREE evaluations in any rolling 24 hours answer immediately (a real owner needs 1 to 3 tries).
+//  - Each evaluation beyond that inside 7 days must wait twice as long as the last: 1 h, 2 h, 4 h, ...
+//  - At most WEEK_CAP evaluations in any rolling 7 days, no matter what.
+//  - Every evaluation creates an owner alert, so the owner's devices see each attempt and can veto.
+// With 5 guardians each enforcing this, 3 colluding guardians are still the only way past the limit,
+// and they still need the passphrase (they would only remove their own limits).
+export const LIMITS = { FREE: 3, DAY: 86400, WEEK: 7 * 86400, BASE_WAIT: 3600, WEEK_CAP: 10 };
+export function limitCheck(state, account, now, L = LIMITS) {
+  const log = (state[account] ||= []).filter((t) => now - t < L.WEEK);
+  state[account] = log;
+  if (log.length >= L.WEEK_CAP) return { ok: false, waitSec: L.WEEK - (now - log[0]), reason: 'weekly cap' };
+  const day = log.filter((t) => now - t < L.DAY).length;
+  if (day < L.FREE && log.length < L.FREE) return { ok: true, waitSec: 0 };
+  const extra = Math.max(1, log.length - L.FREE + 1);
+  const need = L.BASE_WAIT * 2 ** (extra - 1);
+  const since = now - log[log.length - 1];
+  return since >= need ? { ok: true, waitSec: 0 } : { ok: false, waitSec: need - since, reason: 'slow down' };
+}
+// Limited evaluation: checks the limit, records the attempt, and returns the answer plus an owner alert.
+export function evaluateLimited(g, Ki, B, ctx, state, account, now, L = LIMITS) {
+  const c = limitCheck(state, account, now, L);
+  if (!c.ok) return { refused: true, waitSec: c.waitSec, reason: c.reason };
+  state[account].push(now);
+  const ev = evaluate(g, Ki, B, ctx);
+  return { refused: false, eval: ev, alert: { account, guardian: g.i, at: now, attemptsThisWeek: state[account].length } };
+}

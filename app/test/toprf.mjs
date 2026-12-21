@@ -87,5 +87,27 @@ check('duplicate guardian answers do not count twice', threw);
 // Setup wipes nothing the guardians need and never stores k or rwd in pub.
 check('public values hold no secret scalars', Object.keys(pub).join(',') === 'account,epoch,t,n,K,envelope');
 
+
+// Guardian request limits.
+{
+  const st = {}; const acct = 'acct-test'; const g = guardians[0]; const t0 = 1_800_000_000;
+  const ask = (now) => V2.evaluateLimited(g, pub.K[0], V2.blind(pwP).B, ctx, st, acct, now);
+  const first = [0, 60, 120].map((d) => ask(t0 + d));
+  check('3 quick requests answered', first.every((r) => !r.refused));
+  check('every answer comes with an owner alert', first.every((r, i) => r.alert && r.alert.guardian === 1 && r.alert.attemptsThisWeek === i + 1));
+  const fourth = ask(t0 + 180);
+  check('4th request right away must wait about 1 hour', fourth.refused && fourth.waitSec > 3000 && fourth.waitSec <= 3600);
+  check('after 1 hour the 4th is answered', !ask(t0 + 120 + 3600).refused);
+  const fifth = ask(t0 + 120 + 3600 + 60);
+  check('5th must wait about 2 hours', fifth.refused && fifth.waitSec > 7000);
+  // Keep asking at exactly the allowed pace until the weekly cap.
+  let now = t0 + 120 + 3600, n = 4, waited = 3600;
+  while (now - t0 < 7 * 86400) { waited *= 2; now += waited; if (now - t0 >= 7 * 86400) break; if (!ask(now).refused) n++; }
+  check('at most 10 answers in the first week, even at the fastest allowed pace', n <= 10);
+  check('a day of guessing allows only a handful of tries', (() => { const s2 = {}; let ok = 0; for (let m = 0; m < 1440; m++) if (!V2.evaluateLimited(g, pub.K[0], V2.blind(pwP).B, ctx, s2, 'x', t0 + m * 60).refused) ok++; return ok <= 7; })());
+  check('limits are per account', !V2.evaluateLimited(g, pub.K[0], V2.blind(pwP).B, ctx, st, 'other-acct', now).refused);
+  check('old attempts expire after 7 days', !ask(now + 8 * 86400).refused);
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

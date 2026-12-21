@@ -8,6 +8,7 @@ A single-page browser app that runs the ZK-Guardian protocol: create a test wall
 - `test/xcheck.mjs`: cross-checks against the C++ build (`build/zkg_xcheck`): 20 checks, including each side verifying the other's proofs.
 - `src/pilot.js`: the real-phone pilot (invites, signed codes, check-ins, practice, backups, family mode).
 - `test/pilot.mjs`: the pilot protocol end to end, including family mode (74 checks).
+- `test/toprf.mjs`: the draft v2 threshold-OPRF recovery and its guardian request limits (27 checks).
 - `test/flows.mjs`: recovery with and without the delay, all 9 attacks, and the no-lockout rules after a veto (39 checks).
 
 ```

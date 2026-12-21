@@ -4,6 +4,7 @@
   "description": "ZK-Guardian browser app: guardian-based Bitcoin wallet recovery prototype (test networks only, not audited)",
   "main": "index.js",
   "scripts": {
+    "postinstall": "node fix-libsodium-esm.mjs",
     "build": "node build.mjs",
     "test": "node test/flows.mjs && node test/pilot.mjs && node test/toprf.mjs && node test/xcheck.mjs"
   },

@@ -387,6 +387,10 @@ function ownerView() {
     <div class="acts"><button class="go" data-p="owner-create">Create the test wallet and invites</button></div>${errLine()}</div>
     ${rec ? `<div class="panel"><h2>Practice your 6 words</h2>
       <p>Check you still remember them. Nothing is sent and nothing is used up. Do it every few months.</p>
+      ${(() => { const last = rec.lastPractice, due = last ? last + 365 * 86400 : 0, t = nowSec();
+        return !last ? '<div class="alert"><b>Recovery drill:</b> you haven\'t practiced yet. Do one now; it takes a minute.</div>'
+          : t >= due ? `<div class="alert"><b>Recovery drill due.</b> Your last check was ${esc(new Date(last * 1000).toLocaleDateString())}. Do your yearly drill now.</div>`
+          : `<p class="dim">Last drill: ${esc(new Date(last * 1000).toLocaleDateString())}. Next yearly drill: ${esc(new Date(due * 1000).toLocaleDateString())}.</p>`; })()}
       <div class="acts"><input id="practice" class="mono" type="password" autocomplete="off" placeholder="your 6 words" style="flex:1;min-width:220px"><button class="go" data-p="owner-practice">Check my words</button></div>
       ${pst.out.practice ? `<div class="${pst.out.practice.ok ? 'result' : 'err'}">${pst.out.practice.ok ? '<span class="ok">Correct.</span> These words would recover your wallet.' : 'Those words do not match this wallet. Find your paper copy now, while your guardians and this phone still work.'}</div>` : ''}</div>
     <div class="panel"><h2>Are your guardians still there?</h2>
@@ -395,7 +399,7 @@ function ownerView() {
       ${pasteBox('alive', 'Paste or scan a check-in code', 'Record check-in', 'owner-alive')}</div>
     ${rec.heir ? `<div class="panel"><h2>Family mode: ${esc(rec.heir.label)} is your heir</h2>
       <p>The heir path opens only after ${Math.round(rec.heir.waitSec / 86400)} days with no sign of you. Send your guardians an "I'm still here" code now and then (once a year is enough with a long period): each one restarts the clock. Any recovery you do yourself also counts. Missing one never locks you out.</p>
-      <div class="acts"><button class="go" data-p="owner-pulse">Make an "I'm still here" code</button></div>
+      <div class="acts"><button class="go" data-p="owner-pulse">Make an "I'm still here" code</button><button data-p="owner-letter">Print a letter for ${esc(rec.heir.label)}</button></div>
       ${pst.out.pulse ? codeBox("I'm still here: send it to each guardian", pst.out.pulse, 'pulse') : ''}</div>` : ''}
     <div class="panel"><h2>Stop a recovery you didn't start</h2>
       <p>If a guardian tells you someone is recovering your wallet (${esc(rec.account)}) and it isn't you, ask them for the request number and make a cancel code.</p>
@@ -433,7 +437,7 @@ function guardianView() {
     ${pasteBox('inv', 'Got an invite? Paste it here', 'Accept invite', 'g-accept')}${errLine()}
     ${dev.enrollments.length ? `<h3>Pieces you hold</h3>` + dev.enrollments.map((e, i) => `<div class="codebox"><b>${esc(e.ownerLabel)}'s wallet</b>
       <small class="dim">${esc(e.account)} · ${e.delaySec ? '72-hour delay' : 'no delay'}${e.heir ? ` · heir: ${esc(e.heir.label)}, opens after ${Math.round(e.heir.waitSec / 86400)} days of silence (earliest ${esc(new Date(P.heirOpensAt(e) * 1000).toLocaleDateString())})` : ''}</small>
-      <div class="acts"><button data-p="g-chal" data-i="${i}">${esc(e.ownerLabel)} lost everything: make a challenge code</button><button data-p="g-alive" data-i="${i}">Send ${esc(e.ownerLabel)} a check-in</button>${e.heir ? `<button data-p="g-hchal" data-i="${i}">${esc(e.heir.label)} needs it: heir challenge</button>` : ''}</div>
+      <div class="acts"><button data-p="g-chal" data-i="${i}">${esc(e.ownerLabel)} lost everything: make a challenge code</button><button data-p="g-alive" data-i="${i}">Send ${esc(e.ownerLabel)} a check-in</button><button data-p="g-card" data-i="${i}">Print guardian card</button>${e.heir ? `<button data-p="g-hchal" data-i="${i}">${esc(e.heir.label)} needs it: heir challenge</button>` : ''}</div>
       ${pst.out['hchal' + i] ? codeBox(`Heir challenge for ${e.heir.label}. Valid 15 minutes. Call ${e.ownerLabel} first on a number you know.`, pst.out['hchal' + i], 'hch' + i) : ''}
       ${pst.out['alive' + i] ? codeBox(`Check-in for ${e.ownerLabel}: tells them you still hold your piece`, pst.out['alive' + i], 'al' + i) : ''}
       ${pst.out['chal' + i] ? codeBox('Challenge code: send it to their new phone. Valid 15 minutes.', pst.out['chal' + i], 'ch' + i) : ''}</div>`).join('')
@@ -504,7 +508,9 @@ const PILOT = {
     if (typed !== Z.normalizePassphrase(pst.setup.identity.phrase)) throw new Error("Those words don't match. Check your paper copy, word by word.");
     pst.setup.confirmed = true;
   },
-  'owner-practice': () => { pst.out.practice = { ok: P.ownerPracticeCheck(load('owner'), val('practice')) }; $('practice').value = ''; },
+  'owner-practice': () => { const rec = load('owner'); const ok = P.ownerPracticeCheck(rec, val('practice')); pst.out.practice = { ok }; if (ok) { rec.lastPractice = nowSec(); save('owner', rec); } $('practice').value = ''; },
+  'owner-letter': () => { printDoc('Letter for your heir', heirLetter(load('owner'))); },
+  'g-card': (b) => { const dev = load('guardian'); printDoc('Guardian card', guardianCard(dev, dev.enrollments[+b.dataset.i])); },
   'owner-alive': () => { const rec = load('owner'); const r = P.ownerCheckIn(rec, val('alive'), nowSec()); save('owner', rec); setStatus(`${r.name} checked in.`); },
   'g-alive': (b) => { pst.out['alive' + b.dataset.i] = P.aliveCode(load('guardian'), +b.dataset.i, nowSec()); },
   'g-backup': () => {
@@ -548,6 +554,42 @@ const PILOT = {
 };
 const confirmReset = () => { pst.armed = !pst.armed; if (pst.armed) { setStatus('Tap the same button again to confirm.'); return false; } return true; };
 
+// ---------------------------------------------------------------- printable cards (no secrets on them)
+function printDoc(title, body) {
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+    body{font:15px/1.5 -apple-system,Segoe UI,Arial,sans-serif;color:#111;max-width:680px;margin:28px auto;padding:0 18px}
+    h1{font-size:22px;margin:0 0 4px} h2{font-size:16px;margin:18px 0 6px} .box{border:2px solid #111;border-radius:10px;padding:14px 16px;margin:12px 0}
+    .mono{font-family:ui-monospace,Menlo,Consolas,monospace} li{margin:5px 0} .small{font-size:12px;color:#444}
+    @media print{button{display:none}}</style></head><body>${body}
+    <p class="small">ZK-Guardian is an open-source prototype on test networks only, not audited. This page holds no secrets.</p>
+    <button onclick="print()">Print</button></body></html>`;
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+  f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch {} setTimeout(() => f.remove(), 60000); };
+  f.srcdoc = html; document.body.appendChild(f);
+  pst.out.printed = html; // kept so tests and the "show card" fallback can read it
+}
+function guardianCard(dev, e) {
+  const fpk = P.guardianKeyFp(dev).match(/.{4}/g).join(' ');
+  return `<h1>Guardian card: ${esc(e.ownerLabel)}'s wallet</h1><p>Held by <b>${esc(dev.name)}</b> on this phone's ZK-Guardian app.</p>
+  <div class="box"><b>Your guardian key:</b> <span class="mono">${esc(fpk)}</span><br><b>Wallet id:</b> <span class="mono">${esc(e.account)}</span></div>
+  <h2>If ${esc(e.ownerLabel)} loses their phone</h2><ol>
+  <li>Call ${esc(e.ownerLabel)} on a number you <b>already know</b>. Never trust a new number, email or message alone.</li>
+  <li>Open ZK-Guardian, tap <b>${esc(e.ownerLabel)} lost everything</b>, and send the challenge code to their new phone.</li>
+  <li>${e.delaySec ? 'The app waits 72 hours before releasing anything, so ' + esc(e.ownerLabel) + "'s other devices can stop a fake request." : 'Release only after you are sure it is really them.'}</li></ol>
+  <h2>Never</h2><ul><li>Never send codes to someone who contacts you first and claims to be ${esc(e.ownerLabel)}.</li><li>Never share your backup code or this phone's app data.</li></ul>
+  <h2>Keep it working</h2><ul><li>Keep the app on this phone and don't clear its browser data. Keep your encrypted backup file and its 6-word code apart.</li>
+  <li>Send ${esc(e.ownerLabel)} a check-in a couple of times a year.</li>${e.heir ? `<li>Family mode: ${esc(e.heir.label)} can ask for help only after a long silence from ${esc(e.ownerLabel)}. Call ${esc(e.ownerLabel)} first, always.</li>` : ''}</ul>`;
+}
+function heirLetter(rec) {
+  const days = Math.round(rec.heir.waitSec / 86400);
+  return `<h1>For ${esc(rec.heir.label)}: if something happens to ${esc(rec.ownerLabel)}</h1>
+  <p>${esc(rec.ownerLabel)}'s bitcoin backup is protected by ZK-Guardian. Nobody, not even these guardians, can take it alone. You were named as the heir.</p>
+  <div class="box"><b>Wallet id:</b> <span class="mono">${esc(rec.account)}</span><br><b>Guardians:</b> ${rec.guardians.map(esc).join(', ')}<br><b>Your path opens after:</b> ${days} days with no sign of ${esc(rec.ownerLabel)}, then a 7-day wait.</div>
+  <h2>What you'll need</h2><ul><li>The <b>6 heir words</b> you saved when you made your heir code. They are not on this letter; keep them somewhere separate and safe.</li><li>A phone with the ZK-Guardian app.</li><li>Help from at least 3 of the guardians listed above.</li></ul>
+  <h2>Steps</h2><ol><li>Contact the guardians and tell them what happened.</li><li>Each guardian makes an <b>heir challenge</b> in their app and sends it to you.</li><li>Answer each one in your app with your 6 heir words, and send the answers back.</li><li>After the 7-day wait, 3 guardians release their pieces and your app rebuilds the wallet.</li></ol>
+  <p class="small">If ${esc(rec.ownerLabel)} is actually fine, any check-in from them closes this path automatically. That is by design.</p>`;
+}
+
 // ---------------------------------------------------------------- About, v2 preview, contact
 const ab = { out: null, busy: false };
 const V2_WORDS = 'orbit velvet harbor pencil meadow tiger';
@@ -572,6 +614,7 @@ function aboutView() {
     <button data-a="v2-wrong" ${ab.busy ? 'disabled' : ''}>Try wrong words</button>
     <button data-a="v2-liar" ${ab.busy ? 'disabled' : ''}>One guardian lies</button>
     <button data-a="v2-two" ${ab.busy ? 'disabled' : ''}>Only 2 guardians</button>
+    <button data-a="v2-guess" ${ab.busy ? 'disabled' : ''}>Someone keeps guessing</button>
   </div>
   ${ab.busy ? '<p class="dim">Working…</p>' : ''}
   ${o ? `<div class="result">${o.lines.map((l) => `<div>${l}</div>`).join('')}</div>` : ''}
@@ -588,7 +631,19 @@ function aboutView() {
   </div>
   <p class="dim" style="font-size:13px">Prototype on test networks only. Not audited. Not financial advice. Never type a real seed phrase into a prototype.</p></section>`;
 }
+function v2Guess() {
+  const lines = []; const st = {}; const t0 = 1_800_000_000; let answered = 0, refused = 0;
+  const g = { i: 1, k: Z.S.crypto_core_ristretto255_scalar_random() }; const Ki = Z.S.crypto_scalarmult_ristretto255_base(g.k);
+  const B = Z.S.crypto_core_ristretto255_random(), ctx = Z.S.randombytes_buf(32);
+  for (let m = 0; m < 24 * 60; m++) { const r = V2.evaluateLimited(g, Ki, B, ctx, st, 'acct-preview', t0 + m * 60); r.refused ? refused++ : answered++; }
+  lines.push('… A thief asks guardian 1 once a minute for 24 hours (1,440 tries).');
+  lines.push(`✓ Guardian 1 answered only ${answered} times and refused ${refused}. Waits double after the first 3: 1 h, 2 h, 4 h…`);
+  lines.push(`✓ Your phones would get ${answered} alerts, one per answer, so you can hit "that's not me" right away.`);
+  lines.push('✓ Even those few answers can\'t be checked without 3 guardians, so a lone guardian or thief can\'t test guesses at all.');
+  ab.out = { lines };
+}
 function v2Run(kind) {
+  if (kind === 'guess') return v2Guess();
   const pw = ($('v2pw')?.value || V2_WORDS); ab.pw = pw;
   const lines = []; const t0 = performance.now();
   const salt = Z.S.randombytes_buf(16);
@@ -618,6 +673,7 @@ function v2Run(kind) {
 document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('button'); if (!b || b.disabled) return;
   if (b.id === 'pilotbtn') { st.mode = 'pilot'; render(); window.scrollTo(0, 0); return; }
+  if (b.id === 'bigtext') { const on = document.body.classList.toggle('big'); try { localStorage.setItem('zkg-big', on ? '1' : ''); } catch {} b.textContent = on ? 'Normal text' : 'Larger text'; return; }
   if (b.id === 'aboutbtn') { st.mode = 'about'; render(); window.scrollTo(0, 0); return; }
   if (b.dataset.a === 'about-back') { st.mode = 'demo'; render(); window.scrollTo(0, 0); return; }
   if (b.dataset.a && b.dataset.a.startsWith('v2-')) { const kind = b.dataset.a.slice(3); ab.pw = $('v2pw')?.value; ab.busy = true; render(); setTimeout(() => { try { v2Run(kind); } catch (e) { ab.out = { lines: ['Error: ' + esc(e.message)] }; } ab.busy = false; render(); }, 30); return; }
