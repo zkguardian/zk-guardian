@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZK-Guardian: overview</title>
+<meta name="description" content="Your friends can help you recover your Bitcoin, but they can never take it. Open-source, server-less wallet recovery. Prototype on test networks, not audited.">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#070d18;--bg2:#0c1626;--card:#0f1c30;--line:#1f3150;--ink:#e8eef8;--dim:#9db0cc;--acc:#38bdf8;--ok:#34d399;--warn:#fbbf24}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:linear-gradient(180deg,var(--bg),var(--bg2) 60%,var(--bg));color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--acc)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+nav{position:sticky;top:0;z-index:5;background:rgba(7,13,24,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;max-width:100%;gap:18px;align-items:center;height:58px;overflow-x:auto;white-space:nowrap}
+nav b{font-size:18px;margin-right:auto}
+nav a{color:var(--dim);text-decoration:none;font-size:15px}nav a:hover{color:var(--ink)}
+header{padding:84px 0 56px}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--dim);font-size:14px}
+h1{font-size:clamp(34px,5.4vw,58px);line-height:1.08;margin:18px 0 18px;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--acc)}
+.lead{font-size:20px;color:var(--dim);max-width:760px}
+.btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{display:inline-block;padding:12px 18px;border-radius:12px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+.btn.go{background:var(--acc);color:#04121f;border-color:var(--acc)}
+section{padding:56px 0;border-top:1px solid var(--line)}
+h2{font-size:30px;margin:0 0 8px;letter-spacing:-.01em}
+.sub{color:var(--dim);margin:0 0 28px;max-width:760px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{margin:0 0 8px;font-size:18px}.card p{margin:0;color:var(--dim);font-size:15.5px}
+.num{font-size:38px;font-weight:800;color:var(--acc);line-height:1}
+.steps{counter-reset:s;display:grid;gap:14px}
+.step{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start}
+.step:before{counter-increment:s;content:counter(s);width:44px;height:44px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-weight:800;color:var(--acc)}
+.step h3{margin:6px 0 2px;font-size:18px}.step p{margin:0;color:var(--dim)}
+.v{font-size:12px;font-weight:700;color:var(--ok);border:1px solid #1f5a46;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600}
+td.y{color:var(--ok);font-weight:700}td.n{color:var(--dim)}
+.time{display:grid;gap:0;border-left:2px solid var(--line);margin-left:8px}
+.t{position:relative;padding:0 0 22px 24px}
+.t:before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--line);border:2px solid var(--bg)}
+.t.done:before{background:var(--ok)}.t.next:before{background:var(--acc)}
+.t b{display:block}.t span{color:var(--dim);font-size:15.5px}
+.warn{border-color:#5a4a1f;background:#17150c}
+.warn h3{color:var(--warn)}
+footer{padding:40px 0 60px;color:var(--dim);font-size:14.5px;border-top:1px solid var(--line)}
+.diagram{display:flex;justify-content:center;margin:8px 0 26px}
+.diagram svg{max-width:640px;width:100%;height:auto}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><b>🛡️ ZK-Guardian</b><a href="#how">How it works</a><a href="#different">Why different</a><a href="#built">What's built</a><a href="#proof">Proof</a><a href="#roadmap">Roadmap</a><a href="#business">Business</a><a href="#help">Get involved</a></div></nav>
+
+<div class="wrap">
+<header>
+  <span class="tag">Open source · Apache-2.0 · Prototype v0.11 · test networks only · not audited</span>
+  <h1>Your friends can help you recover your Bitcoin, <em>but they can never take it.</em></h1>
+  <p class="lead">People lose bitcoin because one backup fails: a lost phone, a burned paper, forgotten words, an owner who passes away. ZK-Guardian spreads recovery across 5 people you trust, with no company and no server in the middle, and works with any normal Bitcoin wallet.</p>
+  <div class="btns"><a class="btn go" href="./#pilot">Try the live demo</a><a class="btn" href="https://github.com/zkguardian/zk-guardian">Code on GitHub</a><a class="btn" href="https://github.com/zkguardian/zk-guardian/blob/main/docs/SPEC.md">Read the spec</a></div>
+</header>
+
+<section id="how">
+  <h2>How it works</h2>
+  <p class="sub">Your wallet stays a standard 24-word Bitcoin phrase. ZK-Guardian adds a safety net around it.</p>
+  <div class="diagram"><svg viewBox="0 0 640 220" role="img" aria-label="A wallet split into 5 sealed pieces held by 5 guardians; any 3 rebuild it for the proven owner">
+    <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#34d399"/></linearGradient></defs>
+    <rect x="250" y="80" width="140" height="60" rx="14" fill="#0f1c30" stroke="url(#g)" stroke-width="2"/>
+    <text x="320" y="106" fill="#e8eef8" font-size="15" text-anchor="middle" font-weight="700">Your wallet</text>
+    <text x="320" y="126" fill="#9db0cc" font-size="12" text-anchor="middle">24-word phrase</text>
+    <g font-size="12" fill="#9db0cc" text-anchor="middle">
+      <circle cx="70" cy="40" r="26" fill="#0f1c30" stroke="#1f3150" stroke-width="2"/><text x="70" y="44">Mom</text>
+      <circle cx="70" cy="180" r="26" fill="#0f1c30" stroke="#1f3150" stroke-width="2"/><text x="70" y="184">Dad</text>
+      <circle cx="320" cy="200" r="0"/>
+      <circle cx="570" cy="40" r="26" fill="#0f1c30" stroke="#1f3150" stroke-width="2"/><text x="570" y="44">Sam</text>
+      <circle cx="570" cy="180" r="26" fill="#0f1c30" stroke="#1f3150" stroke-width="2"/><text x="570" y="184">Ana</text>
+      <circle cx="320" cy="20" r="0"/>
+    </g>
+    <g stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 5" fill="none" opacity=".8">
+      <path d="M250 100 L96 46"/><path d="M250 120 L96 174"/><path d="M390 100 L544 46"/><path d="M390 120 L544 174"/>
+    </g>
+    <circle cx="320" cy="30" r="22" fill="#0f1c30" stroke="#1f3150" stroke-width="2"/><text x="320" y="34" font-size="12" fill="#9db0cc" text-anchor="middle">Leo</text>
+    <path d="M320 52 L320 80" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 5"/>
+    <text x="320" y="214" fill="#34d399" font-size="13" text-anchor="middle">Any 3 of 5 rebuild it, only for you</text>
+  </svg></div>
+  <div class="steps">
+    <div class="step"><div><h3>Split</h3><p>The wallet's secret is split into 5 sealed pieces (Shamir 3-of-5). Each guardian holds one on their own phone. Any 2 together learn nothing.</p></div></div>
+    <div class="step"><div><h3>Remember 6 words</h3><p>You get a generated 6-word recovery passphrase. It never leaves your head or your paper, and it is the only thing you need if you lose every device.</p></div></div>
+    <div class="step"><div><h3>Prove it's you</h3><p>On a new phone, your 6 words produce a zero-knowledge proof. Guardians check it without learning anything, and release their piece only to that phone.</p></div></div>
+    <div class="step"><div><h3>Wait, or cancel</h3><p>An optional 72-hour delay lets you cancel a recovery you didn't start, from any of your other devices.</p></div></div>
+    <div class="step"><div><h3>Use any wallet</h3><p>3 pieces rebuild the standard 24-word phrase. It loads into any normal Bitcoin wallet. No wallet has to adopt anything.</p></div></div>
+  </div>
+</section>
+
+<section id="different">
+  <h2>Why it's different</h2>
+  <p class="sub">The building blocks exist elsewhere. We haven't found another project that combines all of them.</p>
+  <div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="min-width:680px">
+    <tr><th></th><th>Split backups (SLIP-39)</th><th>Company-assisted</th><th>Time-locked wallets (Liana)</th><th>ZK-Guardian</th></tr>
+    <tr><td>Releases only to the proven owner</td><td class="n">No: any 3 pieces</td><td class="y">Yes, via the company</td><td class="n">Recovery key after timelock</td><td class="y">Yes: zero-knowledge proof</td></tr>
+    <tr><td>No company or server</td><td class="y">Yes</td><td class="n">No</td><td class="y">Yes</td><td class="y">Yes</td></tr>
+    <tr><td>Cancel a thief's attempt</td><td class="n">No</td><td class="n">Depends</td><td class="y">Until the timelock</td><td class="y">72-hour cancel</td></tr>
+    <tr><td>Works with any wallet</td><td class="n">SLIP-39 wallets</td><td class="n">Their app</td><td class="n">Miniscript wallets</td><td class="y">Any BIP-39 wallet</td></tr>
+    <tr><td>Heir can inherit</td><td class="n">If they find 3 pieces</td><td class="y">Paid plans</td><td class="y">With a heir key</td><td class="y">Family mode</td></tr>
+  </table></div>
+  <p class="sub" style="margin-top:16px">Same honest limit as any 3-of-5 scheme: 3 guardians who conspire together can rebuild the secret. Pick guardians in different households.</p>
+</section>
+
+<section id="built">
+  <h2>What's built, and live today</h2>
+  <p class="sub">Every feature below is in the public code and covered by automated tests. Try them in the <a href="./#pilot">real-phone pilot</a>.</p>
+  <div class="grid">
+    <div class="card"><h3>Real phones, no server <span class="v">v0.7</span></h3><p>Each guardian holds their piece on their own phone. Codes travel by link, QR code or copy-paste.</p></div>
+    <div class="card"><h3>Generated passphrases only <span class="v">v0.8</span></h3><p>Only random 6-word passphrases (66 bits) are accepted. Human-made ones are guessable.</p></div>
+    <div class="card"><h3>Encrypted guardian storage <span class="v">v0.8</span></h3><p>Pieces are encrypted at rest with a key the page can use but never read out.</p></div>
+    <div class="card"><h3>Signed guardian codes <span class="v">v0.9</span></h3><p>Every guardian message is signed by that guardian's own key. Fake codes are refused.</p></div>
+    <div class="card"><h3>Flood resistance <span class="v">v0.9</span></h3><p>One attacker can't drown out everyone, and the owner's request survives a 5,000-request flood.</p></div>
+    <div class="card"><h3>QR codes and invite links <span class="v">v0.9</span></h3><p>Invite guardians with one link; scan codes phone to phone. Installable as an app.</p></div>
+    <div class="card"><h3>Practice your words <span class="v">v0.10</span></h3><p>Type them back at setup, and check them anytime without starting a recovery.</p></div>
+    <div class="card"><h3>Check-ins and backups <span class="v">v0.10</span></h3><p>Guardians send signed check-ins; an encrypted backup file restores a lost guardian phone.</p></div>
+    <div class="card"><h3>Family mode <span class="v">v0.11</span></h3><p>Name an heir with their own 6 words. After your chosen silence (3 to 24 months), they can inherit, with a 7-day wait you can cancel.</p></div>
+  </div>
+</section>
+
+<section id="proof">
+  <h2>Proof, not promises</h2>
+  <p class="sub">Two independent implementations that agree byte for byte, tested in the open.</p>
+  <div class="grid">
+    <div class="card"><div class="num">264</div><p>automated checks in the C++ reference implementation, plus fuzzing and memory/thread sanitizers</p></div>
+    <div class="card"><div class="num">133</div><p>checks in the independent JavaScript implementation, cross-checked against the C++ one</p></div>
+    <div class="card"><div class="num">6</div><p>browser tests of full real-phone stories: setup, recovery, QR camera scan, invite links, backups, inheritance</p></div>
+    <div class="card"><div class="num">✓</div><p>a recovered wallet spent on a live Bitcoin Core test node</p></div>
+  </div>
+  <div class="grid" style="margin-top:16px">
+    <div class="card warn"><h3>Honest status</h3><p>Prototype on test networks only (real money is blocked in the code). Not audited. Much of the code was written with an AI assistant, which is why it has two implementations, public specs and an open review. Not financial advice.</p></div>
+    <div class="card"><h3>Read it yourself</h3><p><a href="https://github.com/zkguardian/zk-guardian/blob/main/docs/SPEC.md">Byte-exact spec</a> · <a href="https://github.com/zkguardian/zk-guardian/blob/main/docs/THREAT_MODEL.md">Threat model</a> · <a href="https://delvingbitcoin.org/t/3750">Open design review</a> · <a href="https://github.com/zkguardian/zk-guardian/blob/main/FUNDING.md">Funding and spending</a></p></div>
+  </div>
+</section>
+
+<section id="roadmap">
+  <h2>Roadmap</h2>
+  <p class="sub">Versions stay below 1.0 until an independent audit. 1.0 will mean "reviewed and safe for real money," not "has more features."</p>
+  <div class="time">
+    <div class="t done"><b>Dec 2026: working prototype (v0.7 to v0.11)</b><span>Real-phone pilot, encryption, signing, QR and links, practice and backups, family mode.</span></div>
+    <div class="t next"><b>Jan 2027: quantum-safe key exchange, expert review</b><span>Hybrid X25519 + ML-KEM for released pieces; cryptographer review; OpenSats application.</span></div>
+    <div class="t"><b>Spring 2027: spec v1.0 and share standard</b><span>Frozen spec with test vectors, codex32 share encoding, guided guardian rotation.</span></div>
+    <div class="t"><b>July 2027: 20-person public test pilot</b><span>Real people, real guardians, test networks. A written report on what worked and what didn't.</span></div>
+    <div class="t"><b>Late 2027: independent audit, then v1.0</b><span>Findings fixed and published, bug bounty, then a small real-money trial.</span></div>
+  </div>
+</section>
+
+<section id="business">
+  <h2>The plan as a company</h2>
+  <p class="sub">The model that worked for SatoshiLabs (Trezor) and SLIP-39: write the open standard, keep it free, and be the most trusted company building on it.</p>
+  <div class="grid">
+    <div class="card"><h3>Free and open</h3><p>The recovery standard, the spec and the app stay free (Apache-2.0), so any wallet can adopt it.</p></div>
+    <div class="card"><h3>Paid guardian service</h3><p>For people without 5 trusted friends: ZK-Guardian holds one of the 5 pieces; the owner stays in control.</p></div>
+    <div class="card"><h3>Family and inheritance</h3><p>Guided family-mode setup and support for households building a Bitcoin nest egg.</p></div>
+    <div class="card"><h3>Wallet integrations</h3><p>Integration and support for wallet companies and businesses that want guardian recovery built in.</p></div>
+  </div>
+  <p class="sub" style="margin-top:16px">Funding so far: self-funded. Grant applications sent to HRF and Spiral; OTF Security Lab audit requested; OpenSats in January. A transparent $100,000 first-year plan is public in <a href="https://github.com/zkguardian/zk-guardian/blob/main/FUNDING.md">FUNDING.md</a>. Legal and regulatory review comes before any paid service.</p>
+</section>
+
+<section id="help">
+  <h2>Get involved</h2>
+  <p class="sub">The fastest way to move this forward is people who check the work.</p>
+  <div class="grid">
+    <div class="card"><h3>Cryptographers and Bitcoin developers</h3><p>Review the <a href="https://github.com/zkguardian/zk-guardian/blob/main/docs/SPEC.md">spec</a> or reply in the <a href="https://delvingbitcoin.org/t/3750">design review</a>. Critical feedback is the most welcome kind.</p></div>
+    <div class="card"><h3>Testers</h3><p><a href="https://github.com/zkguardian/zk-guardian/issues/new?template=tester-signup.yml">Sign up for the pilot</a>: test networks only, a nickname is fine, never a real seed phrase.</p></div>
+    <div class="card"><h3>Funders and partners</h3><p>Email <a href="mailto:rotterpenny@gmail.com">rotterpenny@gmail.com</a>. Founder: P. Rotter (pseudonym), USA.</p></div>
+  </div>
+</section>
+</div>
+
+<footer><div class="wrap">ZK-Guardian · open source (Apache-2.0) · <a href="https://github.com/zkguardian/zk-guardian">GitHub</a> · <a href="https://x.com/zkguardiann">X</a> · <a href="https://www.tiktok.com/@zkguardian">TikTok</a><br>Prototype on test networks only. Not audited. Not financial advice. Never type a real seed phrase into a prototype.</div></footer>
+</body>
+</html>

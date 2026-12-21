@@ -339,7 +339,7 @@ const errLine = () => (pst.err ? `<div class="err">${esc(pst.err)}</div>` : '');
 function pilotView() {
   const head = `<div class="panel"><h2>Use real phones (pilot)</h2>
     <p>Run ZK-Guardian across real, separate phones, with no server. Every phone opens this same page and picks its role. Phones swap short codes by copy and paste.</p>
-    <p class="dim">Want to help test it with real people? <a href="https://github.com/zkguardian/zk-guardian/issues/new?template=tester-signup.yml" target="_blank" rel="noopener">Sign up as a tester</a> (test networks only, a nickname is fine).</p>
+    <p class="dim">Want to help test it with real people? <a href="https://github.com/zkguardian/zk-guardian/issues/new?template=tester-signup.yml" target="_blank" rel="noopener">Sign up as a tester</a> (test networks only, a nickname is fine). · <a href="overview.html">Project overview</a></p>
     <div class="note">Pilot on test networks only. Test wallet, not audited, not financial advice. Each phone stores its part in this browser, encrypted with a key the page can use but never read out; clearing browser data deletes it.</div>
     <div class="roles">
       <button data-p="role-owner" ${pst.role === 'owner' ? 'class="go"' : ''}>I'm setting up<small>Create a wallet and invite 5 guardians</small></button>

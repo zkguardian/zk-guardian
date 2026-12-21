@@ -10,6 +10,8 @@
 
 Same honest limit as any 3-of-5 scheme: 3 colluding guardians can rebuild the secret. Prototype, test networks only, not audited.
 
+**Overview for funders, partners and reviewers:** https://zkguardian.github.io/zk-guardian/overview.html
+
 **Want to help test?** [Sign up as a tester](https://github.com/zkguardian/zk-guardian/issues/new?template=tester-signup.yml) (test networks only, a nickname is fine).
 
 
