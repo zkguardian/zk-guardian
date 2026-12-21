@@ -16,10 +16,11 @@ We stay below 1.0 until an independent audit. Dates are goals, not promises.
 
 ## Hardening plan (see docs/DESIGN_HARDENING.md)
 - [x] v2 fixes: key-set binding, guardian-derived context, fake keys for unknown accounts, clock-proof limiter, restore cooldown
-- [ ] Guardian replacement: epoch rotation with commit after 4 of 5, signed deletion receipts, rollback refusal, sweep advice
-- [ ] Permanent domain, then a passkey (WebAuthn PRF) owner factor behind a flag; printed words and optional hardware key as fallbacks
-- [ ] Minimal blind relay (pairwise mailboxes, padded sealed messages, two relays) so codes never need copy-paste
-- [ ] Freeze the v2 core (about 1,500 lines) with test vectors and request audit quotes
+- [ ] Guardian replacement as a pure state machine: commit after 4 of 5 and owner finalization after the 72-hour window, min_epoch, signed deletion receipts, sweep advice
+- [ ] One shared limiter budget per account across owner factors; uniformity tests for unknown accounts
+- [ ] Freeze the v2 core (about 1,500 lines) behind an abstract transport interface, publish test vectors, send docs/AUDIT_SCOPE.md for fixed quotes
+- [ ] New, non-"Guardian" name and a permanent domain, then a passkey (WebAuthn PRF) owner factor behind a flag
+- [ ] Minimal blind relay (pairwise mailboxes, padded sealed messages, two relays, opaque wake-up pushes, optional email alerts for cancels)
 
 ## February to April: make it Bitcoin-native and easy
 - **Miniscript mode:** coins carry their own time-locked recovery path (the approach Liana uses); guardians help only if the normal path fails.

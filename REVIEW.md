@@ -56,6 +56,8 @@ There are two independent implementations of the same protocol: a C++ reference 
 
 The group operations, AEADs, hashes, Argon2id and signatures come from libsodium (C++) or libsodium-wrappers-sumo and @noble (JavaScript); secp256k1 signing uses libsecp256k1. Hand-written code is limited to Shamir over GF(2^8), the DLEQ construction on top of libsodium's ristretto255 calls, and address encodings (BIP-39, Bech32m, Base58, and Keccak-256 in `src/crypto_util.cpp` for Ethereum addresses), all checked against official vectors or independent libraries.
 
+Planning an audit? See [docs/AUDIT_SCOPE.md](docs/AUDIT_SCOPE.md) for the scope we intend to freeze.
+
 ## 5. Build and run the tests
 
 ```bash

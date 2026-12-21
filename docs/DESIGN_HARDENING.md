@@ -157,9 +157,23 @@ Out of scope for the first audit: user interface, relay, chain and address code 
 
 ---
 
-## 6. Order of work
+## 6. Review round 2 (outside reviewer, Dec 21): what changed
+
+| Topic | Reviewer's position | Our decision |
+|---|---|---|
+| Commit rule | Keep a fixed 4 of 5; don't raise it to 5 of 5 when old pieces are unaccounted for (offline guardians would brick rotation). Block early-commit races with an explicit owner finalization after the 72-hour window. | **Adopted.** COMMIT is valid only after the window clears and is signed by the owner's veto key; staying guardians enforce a monotonic `min_epoch`. |
+| Revocation | Receipts show a claim at a point in time, not that nothing was copied. Don't use server-fetched wrapping keys. | **Adopted.** Re-split plus receipts for routine changes; an on-chain sweep is the only real guarantee after distrust or compromise. |
+| Rate limits across owner factors | One shared per-account budget for passkey, words and hardware key, with identical responses and alerts. | **Adopted.** Per-factor budgets would multiply an attacker's guesses and reveal which factors exist. |
+| Fake keys for unknown accounts | Per-guardian fake keys are right; error shapes, timing and limiter transitions must also be uniform. | **Adopted.** Uniformity becomes an audit invariant (section 5.1 and [AUDIT_SCOPE.md](AUDIT_SCOPE.md)). |
+| iOS background limits | Polling and decoys alone can miss a 72-hour window. | **Adopted.** Add an opaque wake-up push (no content, a per-mailbox token) and optional out-of-band alerts (email) for cancels. |
+| Domain and passkeys | Choose a distinct, non-"Guardian" name and a permanent domain before fixing the WebAuthn rpId. Don't buy zkguardian.com first. | **Adopted.** Passkeys wait for the new name. |
+| First audit | Independent applied cryptographers or a boutique firm; a fixed-quote scope with commit hash, file list, threat model, invariants and a 10-minute build. | **Adopted.** See [AUDIT_SCOPE.md](AUDIT_SCOPE.md). |
+| Build order | Freeze the rotation state machine and the core behind an abstract transport interface first; the relay comes after. | **Adopted.** Section 7 reordered. |
+
+## 7. Order of work
 1. Draft v2 fixes 2.1 to 2.5 (**done Dec 21, in the draft code with tests**).
-2. Epoch rotation in the pilot (section 1), with tests for rollback, offline guardians and early commit.
-3. Pick the permanent domain, then a passkey factor prototype behind a flag.
-4. Relay design review, then a minimal reference relay.
-5. Freeze the core spec and test vectors; request audit quotes for section 5.1.
+2. Epoch rotation state machine as a pure, transport-independent module, with owner finalization after the 72-hour window, `min_epoch`, receipts and sweep advice; tests for rollback, offline guardians and early-commit races.
+3. Shared per-account limiter across owner factors; uniformity tests (known vs unknown accounts, across guardians).
+4. Freeze the core behind an abstract transport interface; publish test vectors; send [AUDIT_SCOPE.md](AUDIT_SCOPE.md) for fixed quotes.
+5. New name and permanent domain, then the passkey factor behind a flag.
+6. Minimal relay with two operators, opaque wake-up pushes and optional email alerts for cancels.
