@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is your bitcoin recoverable? A 2-minute check · ZK-Guardian</title>
+<meta name="description" content="8 quick questions, a score out of 100, and the one thing to fix first. No wallet needed, and nothing you tap leaves your device.">
+<meta property="og:title" content="Is your bitcoin recoverable? A 2-minute check">
+<meta property="og:description" content="8 quick questions, a score out of 100, and the one thing to fix first. Nothing leaves your device.">
+<meta property="og:image" content="https://zkguardian.github.io/zk-guardian/icon-512.png">
+<meta name="theme-color" content="#070d18">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#070d18;--bg2:#0c1626;--card:#0f1c30;--card2:#13233b;--line:#1f3150;--ink:#e8eef8;--dim:#9db0cc;--acc:#38bdf8;--ok:#34d399;--warn:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;background:linear-gradient(180deg,var(--bg),var(--bg2) 70%,var(--bg));color:var(--ink);font:18px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body.big{font-size:21px}
+a{color:var(--acc)}
+.wrap{max-width:640px;margin:0 auto;padding:0 20px 48px}
+.top{display:flex;align-items:center;gap:10px;padding:16px 0}
+.top b{font-size:17px;margin-right:auto;display:flex;align-items:center;gap:8px}
+.top b svg{width:26px;height:26px}
+.top a,.top button{color:var(--dim);font-size:14px;text-decoration:none;background:none;border:1px solid var(--line);border-radius:999px;padding:5px 11px;cursor:pointer;font-family:inherit}
+.safe{display:flex;gap:10px;align-items:flex-start;background:#0b1a14;border:1px solid #1f5a46;border-radius:14px;padding:12px 14px;font-size:.84em;color:#b9e8d3;margin:4px 0 22px}
+.safe span{font-size:1.2em;line-height:1.2}
+h1{font-size:clamp(30px,7vw,42px);line-height:1.1;letter-spacing:-.02em;margin:10px 0 12px}
+h1 em{font-style:normal;color:var(--acc)}
+.lead{color:var(--dim);margin:0 0 24px}
+.go{display:inline-block;width:100%;padding:16px 18px;border-radius:14px;border:0;background:var(--acc);color:#04121f;font-family:inherit;font-size:1em;font-weight:700;cursor:pointer;text-align:center;text-decoration:none}
+.ghost{display:inline-block;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);font-family:inherit;font-size:.9em;font-weight:600;cursor:pointer;text-decoration:none;text-align:center}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0 6px}
+.facts div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;font-size:.8em;color:var(--dim)}
+.facts b{display:block;color:var(--ink);font-size:1.25em}
+.bar{height:8px;background:var(--card);border-radius:99px;overflow:hidden;margin:8px 0 6px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);border-radius:99px;transition:width .25s}
+.count{color:var(--dim);font-size:.8em;display:flex;justify-content:space-between}
+.q{font-size:clamp(23px,5.4vw,29px);line-height:1.2;font-weight:750;letter-spacing:-.01em;margin:20px 0 6px}
+.hint{color:var(--dim);font-size:.85em;margin:0 0 16px}
+.opts{display:grid;gap:10px}
+.opt{display:block;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);color:var(--ink);border-radius:14px;padding:15px 16px;font-family:inherit;font-size:.95em;font-weight:500;line-height:1.35;cursor:pointer;transition:border-color .12s,background .12s}
+.opt:hover,.opt:focus-visible{border-color:var(--acc);background:var(--card2);outline:none}
+.opt.on{border-color:var(--acc);background:#0d2a40}
+.nav{display:flex;justify-content:space-between;margin-top:18px}
+.res{text-align:center;padding-top:8px}
+.ring{position:relative;width:190px;height:190px;margin:8px auto 6px}
+.ring svg{transform:rotate(-90deg)}
+.ring .n{position:absolute;inset:0;display:grid;place-items:center;align-content:center}
+.ring .n b{font-size:56px;line-height:1;font-weight:800}
+.ring .n small{color:var(--dim);font-size:15px}
+.tier{display:inline-block;font-weight:800;font-size:1.05em;padding:4px 14px;border-radius:999px;margin:6px 0 4px}
+.tsum{color:var(--dim);margin:6px auto 0;max-width:500px}
+h2{font-size:1.15em;margin:30px 0 12px;text-align:left}
+.fix{display:grid;grid-template-columns:34px 1fr;gap:12px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.fix .k{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;background:var(--card2);color:var(--acc)}
+.fix h3{margin:2px 0 4px;font-size:1em}
+.fix p{margin:0;color:var(--dim);font-size:.9em}
+.fix.first{border-color:var(--acc)}
+.fix.first .k{background:var(--acc);color:#04121f}
+.good{color:var(--dim);text-align:left;font-size:.9em}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.row>*{flex:1 1 180px}
+.fits{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:28px}
+.fits h3{margin:0 0 6px;font-size:1.05em}
+.fits p{margin:0 0 12px;color:var(--dim);font-size:.9em}
+.fits .warnline{color:var(--warn);font-size:.85em;margin-bottom:12px}
+.copied{color:var(--ok);font-size:.85em;min-height:1.3em;margin-top:8px}
+footer{color:var(--dim);font-size:13.5px;border-top:1px solid var(--line);margin-top:34px;padding-top:16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <b><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 8 13v17c0 15 10 26 24 30 14-4 24-15 24-30V13Z" fill="none" stroke="#38bdf8" stroke-width="5" stroke-linejoin="round"/><circle cx="32" cy="34" r="4.5" fill="#e8eef8"/><g stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"><path d="M32 34V19M32 34l-10 8M32 34l10 8"/></g><circle cx="32" cy="18" r="3.5" fill="#38bdf8"/><circle cx="21" cy="43" r="3.5" fill="#38bdf8"/><circle cx="43" cy="43" r="3.5" fill="#38bdf8"/></svg>ZK-Guardian</b>
+    <button id="bigbtn" type="button" aria-pressed="false">Larger text</button>
+    <a href="overview.html">About</a>
+  </div>
+
+  <div class="safe" role="note"><span aria-hidden="true">🔒</span><div><b>This check never asks for your recovery words.</b> Never type them into any website, including this one. Nothing you tap here is saved or sent anywhere.</div></div>
+
+  <!-- Start -->
+  <section id="start">
+    <h1>Is your bitcoin <em>recoverable?</em></h1>
+    <p class="lead">8 quick questions. You get a score out of 100 and the one thing to fix first. No wallet, no sign-up, no email.</p>
+    <button class="go" id="begin" type="button">Start the 2-minute check</button>
+    <div class="facts" aria-hidden="true">
+      <div><b>8</b>questions</div>
+      <div><b>2</b>minutes</div>
+      <div><b>0</b>data sent</div>
+    </div>
+    <p class="hint" style="margin-top:16px">Most lost bitcoin isn't stolen. It's a lost phone, one paper copy, or a password nobody else knew. This check looks for exactly those gaps.</p>
+  </section>
+
+  <!-- Question -->
+  <section id="quiz" hidden aria-live="polite">
+    <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+    <div class="count"><span id="qnum"></span><span>No wrong answers, be honest</span></div>
+    <div class="q" id="qtext" tabindex="-1"></div>
+    <p class="hint" id="qhint"></p>
+    <div class="opts" id="opts" role="group"></div>
+    <div class="nav"><button class="ghost" id="back" type="button">← Back</button><span></span></div>
+  </section>
+
+  <!-- Result -->
+  <section id="result" hidden>
+    <div class="res">
+      <div class="ring" role="img" id="ringbox">
+        <svg width="190" height="190" viewBox="0 0 190 190" aria-hidden="true"><circle cx="95" cy="95" r="80" fill="none" stroke="#1f3150" stroke-width="14"/><circle id="arc" cx="95" cy="95" r="80" fill="none" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-dasharray="502.65" stroke-dashoffset="502.65"/></svg>
+        <div class="n"><b id="score">0</b><small>out of 100</small></div>
+      </div>
+      <div class="tier" id="tier"></div>
+      <p class="tsum" id="tsum"></p>
+    </div>
+
+    <h2 id="fixh">Fix these, in this order</h2>
+    <div id="fixes"></div>
+    <p class="good" id="good"></p>
+
+    <div class="row">
+      <button class="go" id="share" type="button">Share my score</button>
+      <button class="ghost" id="again" type="button">Take it again</button>
+    </div>
+    <div class="copied" id="copied" aria-live="polite"></div>
+
+    <div class="fits">
+      <h3>Where ZK-Guardian fits</h3>
+      <p>We're building a way for 3 of 5 people you trust to help you recover your wallet if your phone and backup are gone, without any of them being able to take it. A 72-hour window lets you cancel anything you didn't start.</p>
+      <p>ZK-Guardian is a company in the making with a simple deal: <b>protecting and recovering your own wallet is free, forever.</b> We plan to earn money from optional extras, like a backup guardian for people with fewer than 5 trusted contacts and guided family setup, and from wallet companies that build our recovery in. <a href="overview.html#business">How we make money</a></p>
+      <p class="warnline">⚠️ It's a prototype on test networks only and hasn't been audited. Don't use it with real money yet. The fixes above work with whatever wallet you have today.</p>
+      <div class="row">
+        <a class="ghost" href="./">Try the demo (test networks)</a>
+        <a class="ghost" href="overview.html">How it works</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>Educational only, not financial advice. General good practice for self-custody; your situation may differ. Open source: <a href="https://github.com/zkguardian/zk-guardian">github.com/zkguardian/zk-guardian</a>. Questions: <a href="mailto:rotterpenny@gmail.com">rotterpenny@gmail.com</a></footer>
+</div>
+
+<script>
+// Everything below runs in this tab only. No storage, no network requests, no analytics.
+const Q = [
+  { id:'backup', t:"Where is your wallet's backup (the 12 or 24 recovery words)?", h:'Pick the closest one.', o:[
+    ["I don't have one, or I'm not sure", 0, 'none'],
+    ['A screenshot, photo, or note on my phone or in the cloud', 0, 'digital'],
+    ['One copy on paper or metal', 1, 'one'],
+    ['Two or more copies, in different places', 2, 'two'],
+    ['Split so no single copy is enough (multisig, guardians or similar)', 3, 'split'] ] },
+  { id:'fire', t:'If a fire or flood destroyed your home tomorrow, would a backup survive?', h:'', o:[
+    ['Yes, a copy is kept somewhere else', 3], ['Not sure', 1], ['No, everything is at home', 0] ] },
+  { id:'phone', t:'If you lost your phone today, how fast could you get back into your wallet?', h:'', o:[
+    ['Within a day', 3], ['Within a week', 2], ['I honestly don’t know', 0], ['Never: the phone is the only copy', 0] ] },
+  { id:'practice', t:'Have you ever practiced restoring your wallet from the backup?', h:'On a spare device or with a small test wallet counts.', o:[
+    ['Yes, in the last 12 months', 3], ['Yes, but more than a year ago', 2], ['Never', 0] ] },
+  { id:'single', t:'Could one person take your coins by finding one thing?', h:'For example a paper in a drawer, or your unlocked phone.', o:[
+    ['No, they would need more than one thing', 3], ['Not sure', 1], ['Yes', 0] ] },
+  { id:'pass', t:'Do you use an extra passphrase (sometimes called the 25th word) or a PIN only you know?', h:'', o:[
+    ['No extra passphrase', 2], ['Yes, and it’s backed up safely, apart from the words', 3], ['Yes, but it’s only in my head', 0], ['I’m not sure what that is', 2] ] },
+  { id:'heir', t:'If something happened to you, could someone you trust reach your bitcoin?', h:'', o:[
+    ['Yes, and there are written instructions (with no secrets in them)', 3], ['They know it exists, but not how to reach it', 1], ['No one knows it exists', 0] ] },
+  { id:'standard', t:'Could you still recover if your wallet app or company disappeared?', h:'', o:[
+    ['Yes, my backup is a standard that other wallets can restore', 3], ['Not sure', 1], ['No, it only works with that company', 0] ] },
+];
+const FIX = {
+  backup: { none:['Make a backup today','Write your recovery words on paper (never a screenshot or cloud note), check every word, and keep it somewhere private. Without a backup, a lost or broken phone means the coins are gone.'],
+            digital:['Get your backup off your phone and cloud','Photos and notes get synced, hacked and leaked. Write the words on paper or metal, check them, then delete the digital copy.'],
+            one:['Add a second copy, in a different place','One copy is one fire, flood or house move away from gone. Keep a second copy somewhere else, or split the backup so no single copy is enough.'],
+            two:['Make sure no single copy is enough','Two full copies are safer from loss, but each one is also a way in for a thief. Consider a setup where one copy alone can’t move your coins, like multisig.'] },
+  fire:['Keep one copy outside your home','Somewhere you could still reach after a fire or flood: a trusted relative’s home, a safe deposit box, or a place only you know.'],
+  phone:['Write down your “lost phone” plan','Today, note exactly what you’d do: which wallet app to install, where the backup is, and how long it takes. If the answer is “never”, start with a backup.'],
+  practice:['Practice a restore this month','Restore on a spare device, or with a small test wallet, so you know the backup works before you need it. Most people find a mistake the first time.'],
+  single:['Make sure one find isn’t enough','Store the words where a visitor can’t stumble on them, lock your phone, and consider a passphrase kept separately, or splitting the backup between places or people.'],
+  pass:['Back up the passphrase that’s only in your head','A password only one brain knows is a single point of failure: people forget, or can’t be asked. Keep it somewhere safe, apart from the recovery words.'],
+  heir:['Write a short letter for someone you trust','Say that you own bitcoin, which wallet you use, and who can help. Never put the recovery words in the letter. It’s for the day you can’t explain it yourself.'],
+  standard:['Check your wallet uses a standard backup','Most self-custody wallets give you 12 or 24 standard words (BIP39) that other wallets can restore. If yours doesn’t, find out how you’d recover without the company.'],
+};
+const ORDER = ['backup','phone','practice','fire','single','pass','heir','standard'];
+const TIERS = [
+  [85,'Strong','#34d399','#0b2a20','You’ve covered the big ones. Keep practicing once a year and keep your plan up to date.'],
+  [65,'Getting there','#38bdf8','#0b2236','A solid start, with a few gaps that could still cost you everything on a bad day.'],
+  [40,'Fragile','#fbbf24','#2a2108','One unlucky day (a lost phone, a fire, a forgotten password) could lock you out.'],
+  [0,'At risk','#f87171','#2c1010','Right now your coins depend on one thing going right. The first fix below takes about 10 minutes.'],
+];
+let i = 0; const ans = new Array(Q.length).fill(null);
+const $ = (id) => document.getElementById(id);
+function show(id){ for (const s of ['start','quiz','result']) $(s).hidden = s !== id; window.scrollTo(0,0); }
+function render(){
+  const q = Q[i];
+  $('prog').style.width = (i / Q.length * 100) + '%';
+  $('qnum').textContent = 'Question ' + (i + 1) + ' of ' + Q.length;
+  $('qtext').textContent = q.t; $('qhint').textContent = q.h; $('qhint').hidden = !q.h;
+  $('opts').setAttribute('aria-label', q.t);
+  $('opts').innerHTML = '';
+  q.o.forEach((o, k) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'opt' + (ans[i] === k ? ' on' : ''); b.textContent = o[0];
+    b.addEventListener('click', () => { ans[i] = k; b.classList.add('on'); setTimeout(next, 140); });
+    $('opts').appendChild(b);
+  });
+  $('back').style.visibility = 'visible';
+  $('qtext').focus({ preventScroll: true });
+}
+function next(){ if (i < Q.length - 1) { i++; render(); } else result(); }
+function result(){
+  let got = 0, max = 0; const gaps = [];
+  Q.forEach((q, k) => { const o = q.o[ans[k]]; const top = Math.max(...q.o.map((x) => x[1])); got += o[1]; max += top;
+    if (o[1] < top) gaps.push({ id:q.id, loss:(top - o[1]) / top, opt:o[2] }); });
+  const score = Math.round(got / max * 100);
+  const t = TIERS.find((x) => score >= x[0]);
+  show('result');
+  $('ringbox').setAttribute('aria-label', 'Your score: ' + score + ' out of 100, ' + t[1]);
+  $('tier').textContent = t[1]; $('tier').style.color = t[2]; $('tier').style.background = t[3];
+  $('arc').style.stroke = t[2]; $('tsum').textContent = t[4];
+  const C = 502.65; let n = 0; const step = () => { n = Math.min(score, n + 2); $('score').textContent = n; $('arc').setAttribute('stroke-dashoffset', C * (1 - n / 100)); if (n < score) requestAnimationFrame(step); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { n = score - 2; } step();
+  gaps.sort((a, b) => (b.loss - a.loss) || (ORDER.indexOf(a.id) - ORDER.indexOf(b.id)));
+  const top = gaps.slice(0, 3);
+  $('fixes').innerHTML = '';
+  $('fixh').textContent = top.length ? 'Fix these, in this order' : 'Keep it that way';
+  if (!top.length) { $('fixes').innerHTML = '<div class="fix first"><div class="k">✓</div><div><h3>Nothing urgent</h3><p>Do a practice restore once a year, and update your letter when anything changes.</p></div></div>'; }
+  top.forEach((g, k) => {
+    const f = g.id === 'backup' ? FIX.backup[g.opt] : FIX[g.id];
+    const d = document.createElement('div'); d.className = 'fix' + (k === 0 ? ' first' : '');
+    d.innerHTML = '<div class="k">' + (k + 1) + '</div><div><h3></h3><p></p></div>';
+    d.querySelector('h3').textContent = f[0]; d.querySelector('p').textContent = f[1];
+    $('fixes').appendChild(d);
+  });
+  const more = gaps.length - top.length;
+  $('good').textContent = more > 0 ? 'After these, ' + more + ' smaller gap' + (more > 1 ? 's are' : ' is') + ' worth a look: take the check again once you’ve fixed the first three.' : '';
+  window._share = 'My bitcoin recovery score: ' + score + '/100 (' + t[1] + '). Check yours in 2 minutes, no wallet needed: ' + location.origin + location.pathname;
+}
+$('begin').addEventListener('click', () => { i = 0; show('quiz'); render(); });
+$('back').addEventListener('click', () => { if (i > 0) { i--; render(); } else show('start'); });
+$('again').addEventListener('click', () => { ans.fill(null); i = 0; $('copied').textContent = ''; show('quiz'); render(); });
+$('share').addEventListener('click', async () => {
+  const text = window._share;
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); $('copied').textContent = 'Copied. Paste it anywhere.'; }
+  catch { $('copied').textContent = text; }
+});
+$('bigbtn').addEventListener('click', () => { const on = document.body.classList.toggle('big'); $('bigbtn').setAttribute('aria-pressed', String(on)); });
+document.addEventListener('keydown', (e) => {
+  if ($('quiz').hidden) return;
+  const k = parseInt(e.key, 10); const q = Q[i];
+  if (k >= 1 && k <= q.o.length) { ans[i] = k - 1; render(); setTimeout(next, 140); }
+});
+</script>
+</body>
+</html>

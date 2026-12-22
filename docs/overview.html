@@ -62,7 +62,7 @@ footer{padding:40px 0 60px;color:var(--dim);font-size:14.5px;border-top:1px soli
   <p class="lead" style="color:var(--ink);font-weight:600">Our mission: stop bitcoin from being lost forever, by helping as many people as possible keep their savings recoverable, without handing them to a company.</p>
   <p class="lead">People lose bitcoin because one backup fails: a lost phone, a burned paper, forgotten words, an owner who passes away. ZK-Guardian spreads recovery across 5 people you trust, with no company and no server in the middle, and works with any normal Bitcoin wallet.</p>
   <blockquote class="founder" style="margin:18px 0;padding:14px 18px;border-left:3px solid var(--acc,#38bdf8);background:rgba(255,255,255,.03);border-radius:8px"><b>Why I started this.</b> I'm intrigued by blockchain and Bitcoin. I think Bitcoin could be the future, or at least act like a gold standard for investing. If that's right, one of the worst things that can happen to someone's savings is losing the keys, and nobody should need a company to prevent that. I build this anonymously, as P. Rotter, so the work can speak for itself.</blockquote>
-  <div class="btns"><a class="btn go" href="./#pilot">Try the live demo</a><a class="btn" href="https://github.com/zkguardian/zk-guardian">Code on GitHub</a><a class="btn" href="https://github.com/zkguardian/zk-guardian/blob/main/docs/SPEC.md">Read the spec</a></div>
+  <div class="btns"><a class="btn go" href="./#pilot">Try the live demo</a><a class="btn" href="quiz.html">Is your bitcoin recoverable? (2 min)</a><a class="btn" href="https://github.com/zkguardian/zk-guardian">Code on GitHub</a><a class="btn" href="https://github.com/zkguardian/zk-guardian/blob/main/docs/SPEC.md">Read the spec</a></div>
 </header>
 
 <section id="how">
@@ -161,22 +161,24 @@ footer{padding:40px 0 60px;color:var(--dim);font-size:14.5px;border-top:1px soli
 </section>
 
 <section id="business">
-  <h2>The plan as a company</h2>
-  <p class="sub">The model that worked for SatoshiLabs (Trezor) and SLIP-39: write the open standard, keep it free, and be the most trusted company building on it.</p>
+  <h2>The business: free for people, paid for by services</h2>
+  <p class="sub">ZK-Guardian is being built as a company with one promise at its center: <b>protecting and recovering your own wallet is free, forever.</b> No token, no custody, and never a charge to get your own money back. The company earns from what people and businesses choose to pay for, the model that worked for open standards like SLIP-39 and its makers: write the standard, keep it free, be the most trusted company building on it.</p>
   <div class="grid">
-    <div class="card"><h3>Free and open</h3><p>The recovery standard, the spec and the app stay free (Apache-2.0), so any wallet can adopt it.</p></div>
-    <div class="card"><h3>Paid guardian service</h3><p>For people without 5 trusted friends: ZK-Guardian holds one of the 5 pieces; the owner stays in control.</p></div>
-    <div class="card"><h3>Family and inheritance</h3><p>Guided family-mode setup and support for households building a Bitcoin nest egg.</p></div>
-    <div class="card"><h3>Wallet integrations</h3><p>Integration and support for wallet companies and businesses that want guardian recovery built in.</p></div>
+    <div class="card"><h3>Free forever</h3><p>Setup, being a guardian, recovery, the app, the code (Apache-2.0) and every security fix. The free product spreads itself: each owner invites up to 5 guardians who see how it works first-hand.</p></div>
+    <div class="card"><h3>Wallet integrations</h3><p>The SDK is free and open. Wallet companies pay for integration help, support contracts and compatibility testing, so their users get guardian recovery built in.</p></div>
+    <div class="card"><h3>Backup guardian</h3><p>Optional, for people with fewer than 5 trusted contacts: ZK-Guardian is one of the 5. It holds at most 1 piece, can never recover alone, and the owner can replace it any time.</p></div>
+    <div class="card"><h3>Family and inheritance setup</h3><p>Guided one-time setup for households, and training for estate planners and advisors who set it up for their clients.</p></div>
+    <div class="card"><h3>Small businesses</h3><p>Employees as guardians, guardian replacement when someone leaves, an activity log and support for companies that hold bitcoin.</p></div>
+    <div class="card"><h3>Why it lasts</h3><p>Trust you can check (open code, reproducible builds, a public security log, an independent audit), an open standard wallets can adopt, and a growing network of families protecting each other.</p></div>
   </div>
-  <p class="sub" style="margin-top:16px">Funding so far: self-funded. Grant applications sent to HRF and Spiral; OTF Security Lab audit requested; OpenSats in January. A transparent $100,000 first-year plan is public in <a href="https://github.com/zkguardian/zk-guardian/blob/main/FUNDING.md">FUNDING.md</a>. Legal and regulatory review comes before any paid service.</p>
+  <p class="sub" style="margin-top:16px">Funding so far: self-funded. Grant applications sent to HRF and Spiral; OTF Security Lab audit requested; OpenSats in January. Grants pay for the open core and audits; any company revenue will be reported separately in <a href="https://github.com/zkguardian/zk-guardian/blob/main/FUNDING.md">FUNDING.md</a>. Paid services start only after the audit, and after legal and regulatory review.</p>
 </section>
 
 <section id="help">
   <h2>Get involved</h2>
   <p class="sub">The fastest way to move this forward is people who check the work.</p>
   <div class="grid">
-    <div class="card"><h3>Cryptographers and Bitcoin developers</h3><p>Review the <a href="https://github.com/zkguardian/zk-guardian/blob/main/docs/SPEC.md">spec</a> or reply in the <a href="https://delvingbitcoin.org/t/3750">design review</a>. Critical feedback is the most welcome kind.</p></div>
+    <div class="card"><h3>Cryptographers and Bitcoin developers</h3><p>Review the <a href="https://github.com/zkguardian/zk-guardian/blob/main/docs/SPEC.md">spec</a> and the <a href="https://github.com/zkguardian/zk-guardian/blob/main/docs/AUDIT_SCOPE.md">audit scope</a>, or <a href="https://github.com/zkguardian/zk-guardian/issues">open an issue</a>. Critical feedback is the most welcome kind.</p></div>
     <div class="card"><h3>Testers</h3><p><a href="https://github.com/zkguardian/zk-guardian/issues/new?template=tester-signup.yml">Sign up for the pilot</a>: test networks only, a nickname is fine, never a real seed phrase.</p></div>
     <div class="card"><h3>Funders and partners</h3><p>Email <a href="mailto:rotterpenny@gmail.com">rotterpenny@gmail.com</a>. Founder: P. Rotter (pseudonym), USA.</p></div>
   </div>

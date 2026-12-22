@@ -44,6 +44,17 @@ Each phase has one main goal. Within a phase we keep to about one build task, on
 - [ ] Talks and demos at meetups and conferences
 - [ ] v1.0 on test networks. A small real-money trial only after a clean audit, with low limits and clear warnings
 
+## How ZK-Guardian stays free and still pays for itself
+The promise: protecting and recovering your own wallet is free, forever. No token, no custody, no charge to get your own money back.
+- [x] Public promise and business model (README, FUNDING.md, overview page)
+- [x] "Is your bitcoin recoverable?" 2-minute check on the website: free, no wallet needed, nothing leaves the device
+- [ ] Ten short interviews with people who hold bitcoin: "If you lost your phone tomorrow, what happens?" (Phase 1 and 2)
+- [ ] Bitcoin (Lightning) donations, listed openly in FUNDING.md (after the permanent domain)
+- [ ] Waitlist for guided family setup, to test whether people would pay for help (Phase 2)
+- [ ] Backup-guardian service design: holds at most 1 of 5, no signing, clear exit (after the audit)
+- [ ] First wallet-integration conversations, using the frozen core and the SDK (Phase 5)
+- [ ] Company formed with a trusted adult and a lawyer; later a foundation to hold the open standard and the free promise (Phase 5)
+
 ## Guardian families
 The long-term picture: families where everyone protects someone, and children grow up knowing how recovery works.
 - [x] One person can guard several wallets, with a stale-backup warning; nobody can guard their own wallet or hold two pieces of one
@@ -55,7 +66,7 @@ The long-term picture: families where everyone protects someone, and children gr
 ## Later
 - FROST threshold signing, so the wallet key never exists whole on any device.
 - Post-quantum upgrade path for the owner proof.
-- A guided family-setup service. Non-custodial by design: we never hold anyone's keys.
+- Paid optional services (guided family setup, backup guardian, business tools). Non-custodial by design: we never hold anyone's keys.
 
 ## What we measure
 Families set up · guardians still active after 6 and 12 months · successful practice drills · expert reviews · bugs found and fixed.

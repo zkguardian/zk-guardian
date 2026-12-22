@@ -32,6 +32,9 @@ Size today: about 350 lines for the v2 core (`toprf.js` and `rotation.js`) plus 
 | Mission, what exists, how to try it | [README.md](../README.md), [overview page](https://zkguardian.github.io/zk-guardian/overview.html) | ready |
 | Live demo (test networks only) | [zkguardian.github.io/zk-guardian](https://zkguardian.github.io/zk-guardian/) | ready |
 | What we asked for, what we received, how it's spent | [FUNDING.md](../FUNDING.md) | ready, updated every quarter |
+| Business model: free for people, paid optional services | [README](../README.md), [overview](https://zkguardian.github.io/zk-guardian/overview.html#business), [ROADMAP.md](../ROADMAP.md) | ready |
+| "Is your bitcoin recoverable?" 2-minute check (free, nothing leaves the device) | [quiz.html](https://zkguardian.github.io/zk-guardian/quiz.html) | ready |
+| Interviews with bitcoin holders (what they fear, what they'd pay for) | summarized here once done | not yet (Phase 1 and 2) |
 | 2027 plan in five phases, with checkable milestones | [ROADMAP.md](../ROADMAP.md) | ready |
 | 4-page review brief and exact-source archive | latest [GitHub release](https://github.com/zkguardian/zk-guardian/releases) | ready (v0.12.0); refreshed at v0.13 |
 | Short demo video | latest release | ready |
@@ -41,6 +44,7 @@ Size today: about 350 lines for the v2 core (`toprf.js` and `rotation.js`) plus 
 
 ## What we promise
 - The code stays open source (Apache-2.0).
+- Protecting and recovering your own wallet stays free, forever. The company earns from optional services.
 - We never hold anyone's keys. There is no token.
 - We report every grant and every dollar spent in [FUNDING.md](../FUNDING.md).
 - We stay below version 1.0, and on test networks, until an independent audit is done and its findings are fixed.

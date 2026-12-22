@@ -16,6 +16,17 @@ Related research: this belongs to the password-protected secret sharing family (
 
 Same honest limit as any 3-of-5 scheme: 3 colluding guardians can rebuild the secret. Prototype, test networks only, not audited.
 
+**How ZK-Guardian works as a business.** ZK-Guardian is being built as a company, with one promise at its center: **protecting and recovering your own wallet is free, forever.** The app, the code (Apache-2.0) and every security fix stay free; we never hold anyone's keys, never charge anyone to get their own money back, and will never issue a token. The company earns money from things people and businesses choose to pay for:
+- **Wallet companies:** integration help, support contracts and compatibility testing for the free, open SDK, so their users get guardian recovery built in.
+- **Backup guardian (optional):** for people with fewer than 5 trusted contacts, ZK-Guardian can be one of the 5. It holds at most 1 piece and can never recover anything alone.
+- **Guided family and inheritance setup:** one-time help for households, and training for estate planners and advisors who set it up for their clients.
+- **Small businesses that hold bitcoin:** employees as guardians, guardian replacement when someone leaves, an activity log and support.
+- **Grants and donations** fund the open core and the security audits ([FUNDING.md](FUNDING.md)).
+
+Every person who sets it up invites up to 5 guardians, who see how it works first-hand, so the free product spreads itself while the paid services pay for the work. More in the [overview](https://zkguardian.github.io/zk-guardian/overview.html#business).
+
+**Check your own setup in 2 minutes:** [Is your bitcoin recoverable?](https://zkguardian.github.io/zk-guardian/quiz.html) (8 questions, a score out of 100 and the first thing to fix; no wallet needed and nothing leaves your device).
+
 **Overview for funders, partners and reviewers:** https://zkguardian.github.io/zk-guardian/overview.html
 
 **Hardening design (worst-case review, 2027):** [docs/DESIGN_HARDENING.md](docs/DESIGN_HARDENING.md) · **Roadmap:** [ROADMAP.md](ROADMAP.md) · **Security log:** [SECURITY-LOG.md](SECURITY-LOG.md) · **Verify the live app is this code:** `tools/verify_build.sh` · **Auditors and funders:** [docs/AUDITOR_AND_FUNDER_KIT.md](docs/AUDITOR_AND_FUNDER_KIT.md)

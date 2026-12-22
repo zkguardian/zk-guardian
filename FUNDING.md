@@ -9,6 +9,15 @@ What they get is public work. All code, the [specification](docs/SPEC.md), the
 [threat model](docs/THREAT_MODEL.md) and the tests stay in this repository for
 anyone to read, run and audit.
 
+## How the project pays for itself over time
+
+Grants fund the open core and the audits now. Over time a company will pay for the work through optional services, while the core stays free:
+
+- **Free forever:** setting up, being a guardian, recovering your own wallet, the app, the code and every security fix. No token, and we never hold keys.
+- **Paid, optional:** integration and support for wallet companies; a backup guardian for people with fewer than 5 trusted contacts (holds at most 1 of 5 pieces); guided family and inheritance setup, and training for estate planners; tools and support for small businesses that hold bitcoin.
+
+Any company revenue will be reported here once there is some, separately from grants.
+
 ## Applications
 
 | Funder | Asked for | Status | Date |
