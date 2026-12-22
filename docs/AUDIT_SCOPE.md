@@ -17,7 +17,8 @@ The v2 recovery core: a 2HashDH threshold OPRF over ristretto255 that gates an e
 | Envelope (XChaCha20-Poly1305, AD = account, epoch, H(K)) | `app/src/toprf.js` | exists (draft) |
 | Per-guardian limiter (pure function), fake keys for unknown accounts, restore cooldown | `app/src/toprf.js` | exists (draft) |
 | Epoch rotation state machine (pure function): epoch links, min_epoch, commit after 4 of 5 + owner finalization after 72h, signed deletion receipts, sweep advice | `app/src/rotation.js` | exists (draft) |
-| Signed message encodings (Ed25519) | `app/src/pilot.js` (to be extracted) | partly exists |
+| Canonical message encodings for v2 and guardian replacement, padding (4/16 KiB), abstract transport interface | `app/src/messages.js` | exists (draft), 35 checks |
+| Deterministic test vectors for every step above | [test-vectors/v2.json](test-vectors/v2.json) | exists, replayed by `app/test/vectors.mjs` |
 | Several owner factors with one shared per-account guess budget; fake answers for unenrolled factors | `app/src/toprf.js` (`setupFactors`, `evaluateFactor`) | exists (draft); passkey PRF derivation itself waits for a permanent domain |
 
 Out of scope: user interface, relay and its hosting, chain and address code (Ethereum and Solana adapters are being removed from the core), the v1 DLEQ identity path (to be retired), browser storage.
@@ -41,7 +42,7 @@ Non-goals: protection against 3 colluding guardians who also hold an owner facto
 ```bash
 git clone https://github.com/zkguardian/zk-guardian && cd zk-guardian
 git checkout <frozen commit>
-cd app && npm ci && npm run build && node test/toprf.mjs   # v2 core tests
+cd app && npm ci && npm run build && node test/toprf.mjs && node test/rotation.mjs && node test/messages.mjs && node test/vectors.mjs   # v2 core tests and vectors
 cd .. && cmake -B build && cmake --build build -j && (cd build && ctest)   # C++ oracle
 tools/verify_build.sh   # the published app is byte-identical to this source
 ```

@@ -35,6 +35,9 @@ const sSub = (a, b) => S.crypto_core_ristretto255_scalar_sub(a, b);
 const sMul = (a, b) => S.crypto_core_ristretto255_scalar_mul(a, b);
 const sInv = (a) => S.crypto_core_ristretto255_scalar_invert(a);
 const sRand = () => S.crypto_core_ristretto255_scalar_random();
+// Randomness source. Production always uses libsodium's CSPRNG. Tests pass a seeded source only to
+// reproduce the published test vectors (docs/test-vectors/); nothing in the app ever passes one.
+export const SYSTEM_RNG = Object.freeze({ scalar: sRand, bytes: (n) => S.randombytes_buf(n) });
 const mulG = (s) => S.crypto_scalarmult_ristretto255_base(s);
 const mul = (s, P) => S.crypto_scalarmult_ristretto255(s, P);
 const add = (P, Q) => S.crypto_core_ristretto255_add(P, Q);
@@ -42,8 +45,8 @@ const sub = (P, Q) => S.crypto_core_ristretto255_sub(P, Q);
 const eq = (a, b) => a.length === b.length && S.memcmp(a, b);
 
 // Shamir over the ristretto255 scalar field: t-of-n shares of k at x = 1..n.
-export function splitScalar(k, t, n) {
-  const coeffs = [k, ...Array.from({ length: t - 1 }, sRand)];
+export function splitScalar(k, t, n, rng = SYSTEM_RNG) {
+  const coeffs = [k, ...Array.from({ length: t - 1 }, () => rng.scalar())];
   return Array.from({ length: n }, (_, j) => {
     const x = scalarOf(j + 1); let y = new Uint8Array(32), xp = scalarOf(1);
     for (const c of coeffs) { y = sAdd(y, sMul(c, xp)); xp = sMul(xp, x); }
@@ -72,11 +75,11 @@ export const evalContext = ({ account, epoch, i, sessionPk, nonce }) => T(32, TA
 export const fakeGuardian = (guardianSecret, account, i = 1) => ({ i, k: S.crypto_core_ristretto255_scalar_reduce(T(64, TAG.fake, guardianSecret, account)) });
 
 // Setup on the owner's phone. Returns one package per guardian plus public values; k and rwd are wiped.
-export function setup({ pwPrime, entropy, account, epoch, t = 3, n = 5 }) {
-  const k = sRand();
-  const shares = splitScalar(k, t, n);
+export function setup({ pwPrime, entropy, account, epoch, t = 3, n = 5, rng = SYSTEM_RNG }) {
+  const k = rng.scalar();
+  const shares = splitScalar(k, t, n, rng);
   const rwd = H2(pwPrime, mul(k, H1(pwPrime)));
-  const nonce = S.randombytes_buf(24);
+  const nonce = rng.bytes(24);
   const K = shares.map((s) => mulG(s.k));
   const ct = S.crypto_aead_xchacha20poly1305_ietf_encrypt(entropy, envAd(account, epoch, K), null, nonce, envKey(rwd));
   S.memzero(k); S.memzero(rwd);
@@ -85,14 +88,14 @@ export function setup({ pwPrime, entropy, account, epoch, t = 3, n = 5 }) {
 }
 
 // Recovering phone, step 1: blind.
-export function blind(pwPrime) { const r = sRand(); return { r, B: mul(r, H1(pwPrime)) }; }
+export function blind(pwPrime, rng = SYSTEM_RNG) { const r = rng.scalar(); return { r, B: mul(r, H1(pwPrime)) }; }
 
 // Guardian: evaluate on a blinded element, with a DLEQ proof bound to the request context.
 // (Rate limits, the 72-hour delay, veto checks and reply signing wrap this, as in v1.)
-export function evaluate(g, Ki, B, ctx) {
+export function evaluate(g, Ki, B, ctx, rng = SYSTEM_RNG) {
   if (!S.crypto_core_ristretto255_is_valid_point(B)) throw new Error('bad blinded element');
   const Z = mul(g.k, B);
-  const w = sRand(), A1 = mulG(w), A2 = mul(w, B);
+  const w = rng.scalar(), A1 = mulG(w), A2 = mul(w, B);
   const c = S.crypto_core_ristretto255_scalar_reduce(T(64, TAG.dleq, Ki, B, Z, A1, A2, ctx));
   const s = sAdd(w, sMul(c, g.k));
   return { i: g.i, Z, c, s };
@@ -108,8 +111,11 @@ export function verifyEval(e, Ki, B, ctx) {
 
 // Recovering phone, step 2: verify, combine any t valid answers, unblind, open the envelope.
 // Returns the entropy, or null if the passphrase is wrong. Throws if fewer than t answers verify.
+// ctx is either one context for all answers, or a function i -> context. Since fix 2.2 each guardian's
+// context includes its own index i, so real recoveries pass the function (see evalContext).
 export function finish({ pub, pwPrime, r, B, ctx, evals }) {
-  const good = evals.filter((e) => e.i >= 1 && e.i <= pub.n && verifyEval(e, pub.K[e.i - 1], B, ctx));
+  const ctxOf = typeof ctx === 'function' ? ctx : () => ctx;
+  const good = evals.filter((e) => Number.isInteger(e.i) && e.i >= 1 && e.i <= pub.n && verifyEval(e, pub.K[e.i - 1], B, ctxOf(e.i)));
   const uniq = [...new Map(good.map((e) => [e.i, e])).values()].slice(0, pub.t);
   if (uniq.length < pub.t) throw new Error(`only ${uniq.length} valid guardian answers, need ${pub.t}`);
   const lam = lagrangeAtZero(uniq.map((e) => e.i));
@@ -167,13 +173,13 @@ export function liftCooldown(state) { delete state.__cooldownUntil; }
 // factors never adds guesses. Asking about a factor that isn't enrolled gets a stable fake answer that looks
 // the same as a real one, so a guardian's answers don't reveal which factors exist.
 export const FACTORS = ['words', 'passkey', 'hwkey'];
-export function setupFactors({ factors, entropy, account, epoch, t = 3, n = 5 }) {
+export function setupFactors({ factors, entropy, account, epoch, t = 3, n = 5, rng = SYSTEM_RNG }) {
   const names = Object.keys(factors);
   if (!names.length || names.some((f) => !FACTORS.includes(f))) throw new Error('unknown factor');
   const pub = { account, epoch, t, n, factors: {} };
   const guardians = Array.from({ length: n }, (_, j) => ({ i: j + 1, keys: {} }));
   for (const f of names) {
-    const r = setup({ pwPrime: factors[f], entropy, account: factorAccount(account, f), epoch, t, n });
+    const r = setup({ pwPrime: factors[f], entropy, account: factorAccount(account, f), epoch, t, n, rng });
     pub.factors[f] = r.pub;
     r.guardians.forEach((g, j) => { guardians[j].keys[f] = g.k; });
   }

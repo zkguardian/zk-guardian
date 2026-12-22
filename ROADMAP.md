@@ -13,7 +13,7 @@ Each phase has one main goal. Within a phase we keep to about one build task, on
 - [x] Guardian replacement as a pure state machine: commit after 4 of 5 and owner finalization after the 72-hour window, min_epoch, signed deletion receipts, sweep advice
 - [x] One shared guess budget per account across owner factors; uniformity tests for unknown accounts and unenrolled factors
 - [x] Printable guardian cards, heir letter, readiness score, yearly drill reminder, larger-text mode, guardians of several wallets
-- [ ] One message layer behind an abstract transport interface, plus published test vectors (docs/test-vectors/)
+- [x] One message layer behind an abstract transport interface, plus published test vectors (docs/test-vectors/)
 - [ ] First real family test on test networks; measure setup time (goal: under 10 minutes)
 - [ ] Trademark check for the name, then a permanent domain (zkguardian.org or .app)
 

@@ -53,7 +53,7 @@ What each quarter of 2027 delivers, so funders can check progress (details in [R
 3. **July to September (pilot):** every audit finding fixed and published, a small bug bounty, and a 20-family pilot on signet with a written report.
 4. **October to December (standard and v1.0):** a BIP-style standard with test vectors, conversations with open-source wallets, and v1.0 on test networks.
 
-Already done before any funding (December 2026): draft v2 recovery with per-guardian guess limits and five hardening fixes, guardian replacement with signed deletion receipts, one shared guess budget across sign-in methods, a reproducible-build check, a public security log, and 245 browser checks plus 264 C++ checks.
+Already done before any funding (December 2026): draft v2 recovery with per-guardian guess limits and five hardening fixes, guardian replacement with signed deletion receipts, one shared guess budget across sign-in methods, a reproducible-build check, a public security log, and 297 JavaScript checks plus 264 C++ checks.
 
 Everything a funder or reviewer needs is listed in one place: [docs/AUDITOR_AND_FUNDER_KIT.md](docs/AUDITOR_AND_FUNDER_KIT.md).
 

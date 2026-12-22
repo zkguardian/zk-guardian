@@ -137,7 +137,7 @@ footer{padding:40px 0 60px;color:var(--dim);font-size:14.5px;border-top:1px soli
   <p class="sub">Two independent implementations that agree byte for byte, tested in the open.</p>
   <div class="grid">
     <div class="card"><div class="num">264</div><p>automated checks in the C++ reference implementation, plus fuzzing and memory/thread sanitizers</p></div>
-    <div class="card"><div class="num">245</div><p>checks in the independent JavaScript implementation, cross-checked against the C++ one</p></div>
+    <div class="card"><div class="num">297</div><p>checks in the independent JavaScript implementation, cross-checked against the C++ one</p></div>
     <div class="card"><div class="num">7</div><p>browser tests of full real-phone stories: setup, recovery, QR camera scan, invite links, backups, inheritance, one guardian for two wallets</p></div>
     <div class="card"><div class="num">✓</div><p>a recovered wallet spent on a live Bitcoin Core test node</p></div>
   </div>
@@ -152,7 +152,7 @@ footer{padding:40px 0 60px;color:var(--dim);font-size:14.5px;border-top:1px soli
   <p class="sub">Versions stay below 1.0 until an independent audit. 1.0 will mean "reviewed and safe for real money," not "has more features."</p>
   <div class="time">
     <div class="t done"><b>Dec 2026: working prototype (v0.7 to v0.12)</b><span>Real-phone pilot, encryption, signing, QR and links, practice and backups, family mode, guardian families, readiness score, draft v2 recovery with a published worst-case hardening review.</span></div>
-    <div class="t done"><b>Dec 2026: the core comes together</b><span>Draft v2 recovery with guess limits and hardening fixes, guardian replacement with deletion receipts and sweep advice, and one shared guess budget across sign-in methods. 245 checks.</span></div>
+    <div class="t done"><b>Dec 2026: the core comes together</b><span>Draft v2 recovery with guess limits and hardening fixes, guardian replacement with deletion receipts and sweep advice, and one shared guess budget across sign-in methods, one strict message format and published test vectors. 297 checks.</span></div>
     <div class="t next"><b>Jan to Mar 2027: outside review, then freeze</b><span>Expert feedback, a permanent domain, passkeys (Face ID) with printed words as the fallback, family tests, then the audit core frozen with published test vectors.</span></div>
     <div class="t"><b>Apr to Jun 2027: independent audit of the v2 core</b><span>Fixed-quote scope already published. While auditors work, we build around the core: a minimal blind relay (no more copy-paste), a 2-of-3 starter mode and Spanish.</span></div>
     <div class="t"><b>Jul to Sep 2027: fixes, bug bounty, and a pilot with real families</b><span>Every finding fixed and logged publicly, then a 20-family pilot on test networks with a written report.</span></div>

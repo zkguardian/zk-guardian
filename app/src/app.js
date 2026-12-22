@@ -674,9 +674,11 @@ function v2Run(kind) {
   const tryPw = kind === 'wrong' ? harden(pw + ' extra') : pwP;
   if (kind === 'wrong') lines.push('… Recovering with the wrong words.');
   const { r, B } = V2.blind(tryPw);
-  const ctx = Z.S.randombytes_buf(32);
+  // Each guardian derives its own context from the session key, a fresh nonce and its own number (fix 2.2).
+  const sessionPk = Z.S.randombytes_buf(32), nonce = Z.S.randombytes_buf(32);
+  const ctx = (i) => V2.evalContext({ account: 'acct-preview', epoch: 1, i, sessionPk, nonce });
   const ids = kind === 'two' ? [1, 2] : kind === 'liar' ? [1, 2, 3, 4] : [1, 3, 5];
-  const evals = ids.map((i) => V2.evaluate(guardians[i - 1], pub.K[i - 1], B, ctx));
+  const evals = ids.map((i) => V2.evaluate(guardians[i - 1], pub.K[i - 1], B, ctx(i)));
   lines.push(`✓ Guardians ${ids.join(', ')} answered a blinded request (they can't see your words).`);
   if (kind === 'liar') { evals[0].Z = Z.S.crypto_core_ristretto255_random(); lines.push('⚠ Guardian 1 sent a fake answer.'); }
   let res;

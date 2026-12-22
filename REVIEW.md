@@ -67,7 +67,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
 cd build && ctest            # 8 suites, 264 checks, plus CLI and theft demos
 
 # JavaScript app
-cd app && npm install && npm run build && npm test   # 245 checks (xcheck needs the C++ build)
+cd app && npm install && npm run build && npm test   # 297 checks (xcheck needs the C++ build)
 ```
 
 Live demo with no install: https://zkguardian.github.io/zk-guardian/ (the "Real phones" tab is the pilot; the attack lab runs 9 attacks).
