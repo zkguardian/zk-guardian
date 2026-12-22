@@ -46,6 +46,7 @@ const eq = (a, b) => a.length === b.length && S.memcmp(a, b);
 
 // Shamir over the ristretto255 scalar field: t-of-n shares of k at x = 1..n.
 export function splitScalar(k, t, n, rng = SYSTEM_RNG) {
+  checkTN(t, n);
   const coeffs = [k, ...Array.from({ length: t - 1 }, () => rng.scalar())];
   return Array.from({ length: n }, (_, j) => {
     const x = scalarOf(j + 1); let y = new Uint8Array(32), xp = scalarOf(1);
@@ -67,15 +68,29 @@ export function hardenPassphrase(phrase, salt, ops, memBytes) {
 export const H1 = (pwPrime) => S.crypto_core_ristretto255_from_hash(T(64, TAG.h1, pwPrime));
 const H2 = (pwPrime, y) => T(32, TAG.h2, pwPrime, y);
 const envKey = (rwd) => T(32, TAG.env, rwd);
+// Input checks (review Dec 22): thresholds, indices, points and scalars must be exactly what the protocol expects.
+function checkTN(t, n) { if (!Number.isInteger(t) || !Number.isInteger(n) || t < 2 || t > n || n > 255) throw new Error('need integers 2 <= t <= n <= 255'); }
+const isBytes = (x, n) => x instanceof Uint8Array && x.length === n;
+// A valid, non-identity ristretto255 point. (is_valid_point alone accepts the all-zero identity encoding.)
+export const goodPoint = (P) => isBytes(P, 32) && S.crypto_core_ristretto255_is_valid_point(P) && P.some((b) => b !== 0);
+// A canonical scalar (< group order L), so each proof has exactly one encoding.
+export const canonicalScalar = (x) => { if (!isBytes(x, 32)) return false; const w = new Uint8Array(64); w.set(x); return eq(S.crypto_core_ristretto255_scalar_reduce(w), x); };
 export const keysetHash = (K) => T(32, TAG.keys, ...K);
 const envAd = (account, epoch, K) => T(32, TAG.ad, account, u64be(epoch), keysetHash(K)); // 2.1/2.8: envelope bound to the key set
 // 2.2: guardians derive the evaluation context themselves from known values, never from a client-chosen blob.
-export const evalContext = ({ account, epoch, i, sessionPk, nonce }) => T(32, TAG.ctx, account, u64be(epoch), Uint8Array.of(i), sessionPk, nonce);
+export function evalContext({ account, epoch, i, sessionPk, nonce }) {
+  if (typeof account !== 'string' || !account) throw new Error('bad account');
+  if (!Number.isSafeInteger(epoch) || epoch < 0) throw new Error('bad epoch');
+  if (!Number.isInteger(i) || i < 1 || i > 255) throw new Error('bad guardian index');
+  if (!isBytes(sessionPk, 32) || !isBytes(nonce, 32)) throw new Error('bad session key or nonce');
+  return T(32, TAG.ctx, account, u64be(epoch), Uint8Array.of(i), sessionPk, nonce);
+}
 // 2.3: unknown accounts get a stable fake key so answers look the same and leak nothing about enrollment.
 export const fakeGuardian = (guardianSecret, account, i = 1) => ({ i, k: S.crypto_core_ristretto255_scalar_reduce(T(64, TAG.fake, guardianSecret, account)) });
 
 // Setup on the owner's phone. Returns one package per guardian plus public values; k and rwd are wiped.
 export function setup({ pwPrime, entropy, account, epoch, t = 3, n = 5, rng = SYSTEM_RNG }) {
+  checkTN(t, n);
   const k = rng.scalar();
   const shares = splitScalar(k, t, n, rng);
   const rwd = H2(pwPrime, mul(k, H1(pwPrime)));
@@ -93,7 +108,7 @@ export function blind(pwPrime, rng = SYSTEM_RNG) { const r = rng.scalar(); retur
 // Guardian: evaluate on a blinded element, with a DLEQ proof bound to the request context.
 // (Rate limits, the 72-hour delay, veto checks and reply signing wrap this, as in v1.)
 export function evaluate(g, Ki, B, ctx, rng = SYSTEM_RNG) {
-  if (!S.crypto_core_ristretto255_is_valid_point(B)) throw new Error('bad blinded element');
+  if (!goodPoint(B)) throw new Error('bad blinded element');
   const Z = mul(g.k, B);
   const w = rng.scalar(), A1 = mulG(w), A2 = mul(w, B);
   const c = S.crypto_core_ristretto255_scalar_reduce(T(64, TAG.dleq, Ki, B, Z, A1, A2, ctx));
@@ -102,7 +117,7 @@ export function evaluate(g, Ki, B, ctx, rng = SYSTEM_RNG) {
 }
 export function verifyEval(e, Ki, B, ctx) {
   try {
-    if (!S.crypto_core_ristretto255_is_valid_point(e.Z)) return false;
+    if (!goodPoint(e.Z) || !goodPoint(B) || !goodPoint(Ki) || !canonicalScalar(e.s) || !canonicalScalar(e.c)) return false;
     const A1 = sub(mulG(e.s), mul(e.c, Ki));
     const A2 = sub(mul(e.s, B), mul(e.c, e.Z));
     return eq(e.c, S.crypto_core_ristretto255_scalar_reduce(T(64, TAG.dleq, Ki, B, e.Z, A1, A2, ctx)));
@@ -111,10 +126,13 @@ export function verifyEval(e, Ki, B, ctx) {
 
 // Recovering phone, step 2: verify, combine any t valid answers, unblind, open the envelope.
 // Returns the entropy, or null if the passphrase is wrong. Throws if fewer than t answers verify.
-// ctx is either one context for all answers, or a function i -> context. Since fix 2.2 each guardian's
-// context includes its own index i, so real recoveries pass the function (see evalContext).
+// ctx must be a function i -> context: since fix 2.2 each guardian's context names that guardian (see evalContext),
+// so one shared context is refused rather than silently accepted.
 export function finish({ pub, pwPrime, r, B, ctx, evals }) {
-  const ctxOf = typeof ctx === 'function' ? ctx : () => ctx;
+  if (typeof ctx !== 'function') throw new Error('ctx must be a function i -> context (each guardian context names the guardian)');
+  checkTN(pub.t, pub.n);
+  if (!goodPoint(B) || !Array.isArray(evals)) throw new Error('bad recovery input');
+  const ctxOf = ctx;
   const good = evals.filter((e) => Number.isInteger(e.i) && e.i >= 1 && e.i <= pub.n && verifyEval(e, pub.K[e.i - 1], B, ctxOf(e.i)));
   const uniq = [...new Map(good.map((e) => [e.i, e])).values()].slice(0, pub.t);
   if (uniq.length < pub.t) throw new Error(`only ${uniq.length} valid guardian answers, need ${pub.t}`);
@@ -138,11 +156,16 @@ export function finish({ pub, pwPrime, r, B, ctx, evals }) {
 // With 5 guardians each enforcing this, 3 colluding guardians are still the only way past the limit,
 // and they still need the passphrase (they would only remove their own limits).
 export const LIMITS = { FREE: 3, DAY: 86400, WEEK: 7 * 86400, BASE_WAIT: 3600, WEEK_CAP: 10 };
+// Attempts are stored under 'a:' + account, so an account name can never collide with the limiter's own fields
+// (__last, __cooldownUntil) or with object built-ins such as __proto__ (review Dec 22).
+const akey = (account) => 'a:' + String(account);
+export const attempts = (state, account) => (Object.hasOwn(state, akey(account)) ? state[akey(account)] : []);
 export function limitCheck(state, account, now, L = LIMITS) {
   now = Math.max(now, state.__last || 0); // 2.4: time never goes backwards for the limiter
   if (state.__cooldownUntil && now < state.__cooldownUntil) return { ok: false, waitSec: state.__cooldownUntil - now, reason: 'restored from backup: 7-day cooldown' };
-  const log = (state[account] ||= []).filter((t) => now - t < L.WEEK);
-  state[account] = log;
+  const k = akey(account);
+  const log = (Object.hasOwn(state, k) ? state[k] : []).filter((t) => now - t < L.WEEK);
+  state[k] = log;
   if (log.length >= L.WEEK_CAP) return { ok: false, waitSec: L.WEEK - (now - log[0]), reason: 'weekly cap' };
   const day = log.filter((t) => now - t < L.DAY).length;
   if (day < L.FREE && log.length < L.FREE) return { ok: true, waitSec: 0 };
@@ -156,9 +179,9 @@ export function evaluateLimited(g, Ki, B, ctx, state, account, now, L = LIMITS) 
   const c = limitCheck(state, account, now, L);
   if (!c.ok) return { refused: true, waitSec: c.waitSec, reason: c.reason };
   now = Math.max(now, state.__last || 0); state.__last = now;
-  state[account].push(now);
+  state[akey(account)].push(now);
   const ev = evaluate(g, Ki, B, ctx);
-  return { refused: false, eval: ev, alert: { account, guardian: g.i, at: now, attemptsThisWeek: state[account].length } };
+  return { refused: false, eval: ev, alert: { account, guardian: g.i, at: now, attemptsThisWeek: state[akey(account)].length } };
 }
 
 // 2.5: a guardian restored from a backup can't answer evaluations for 7 days (unless the owner signs a fresh allowance),

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZK-Guardian: overview</title>
-<meta name="description" content="Your friends can help you recover your Bitcoin, but they can never take it. Open-source, server-less wallet recovery. Prototype on test networks, not audited.">
+<meta name="description" content="Your friends can help you recover your Bitcoin, and no single friend can take it. Open-source, server-less wallet recovery. Prototype on test networks, not audited.">
 <link rel="icon" href="icon-192.png">
 <style>
 :root{--bg:#070d18;--bg2:#0c1626;--card:#0f1c30;--line:#1f3150;--ink:#e8eef8;--dim:#9db0cc;--acc:#38bdf8;--ok:#34d399;--warn:#fbbf24}
@@ -58,7 +58,7 @@ footer{padding:40px 0 60px;color:var(--dim);font-size:14.5px;border-top:1px soli
 <div class="wrap">
 <header>
   <span class="tag">Open source · Apache-2.0 · Prototype v0.12 · test networks only · not audited</span>
-  <h1>Your friends can help you recover your Bitcoin, <em>but they can never take it.</em></h1>
+  <h1>Your friends can help you recover your Bitcoin, <em>and no single friend can take it.</em></h1>
   <p class="lead" style="color:var(--ink);font-weight:600">Our mission: stop bitcoin from being lost forever, by helping as many people as possible keep their savings recoverable, without handing them to a company.</p>
   <p class="lead">People lose bitcoin because one backup fails: a lost phone, a burned paper, forgotten words, an owner who passes away. ZK-Guardian spreads recovery across 5 people you trust, with no company and no server in the middle, and works with any normal Bitcoin wallet.</p>
   <blockquote class="founder" style="margin:18px 0;padding:14px 18px;border-left:3px solid var(--acc,#38bdf8);background:rgba(255,255,255,.03);border-radius:8px"><b>Why I started this.</b> I'm intrigued by blockchain and Bitcoin. I think Bitcoin could be the future, or at least act like a gold standard for investing. If that's right, one of the worst things that can happen to someone's savings is losing the keys, and nobody should need a company to prevent that. I build this anonymously, as P. Rotter, so the work can speak for itself.</blockquote>
@@ -137,8 +137,8 @@ footer{padding:40px 0 60px;color:var(--dim);font-size:14.5px;border-top:1px soli
   <p class="sub">Two independent implementations that agree byte for byte, tested in the open.</p>
   <div class="grid">
     <div class="card"><div class="num">264</div><p>automated checks in the C++ reference implementation, plus fuzzing and memory/thread sanitizers</p></div>
-    <div class="card"><div class="num">297</div><p>checks in the independent JavaScript implementation, cross-checked against the C++ one</p></div>
-    <div class="card"><div class="num">7</div><p>browser tests of full real-phone stories: setup, recovery, QR camera scan, invite links, backups, inheritance, one guardian for two wallets</p></div>
+    <div class="card"><div class="num">352</div><p>checks in the independent JavaScript implementation, cross-checked against the C++ one</p></div>
+    <div class="card"><div class="num">7</div><p>browser test files: real-phone stories (setup, recovery, QR camera scan, invite links, backups, inheritance, one guardian for two wallets) and the v2 preview</p></div>
     <div class="card"><div class="num">✓</div><p>a recovered wallet spent on a live Bitcoin Core test node</p></div>
   </div>
   <div class="grid" style="margin-top:16px">
@@ -149,10 +149,10 @@ footer{padding:40px 0 60px;color:var(--dim);font-size:14.5px;border-top:1px soli
 
 <section id="roadmap">
   <h2>Roadmap</h2>
-  <p class="sub">Versions stay below 1.0 until an independent audit. 1.0 will mean "reviewed and safe for real money," not "has more features."</p>
+  <p class="sub">Versions stay below 1.0 until an independent audit. 1.0 will mean "independently reviewed, with every finding fixed and published," not "has more features." Even then, no security system is risk-free.</p>
   <div class="time">
     <div class="t done"><b>Dec 2026: working prototype (v0.7 to v0.12)</b><span>Real-phone pilot, encryption, signing, QR and links, practice and backups, family mode, guardian families, readiness score, draft v2 recovery with a published worst-case hardening review.</span></div>
-    <div class="t done"><b>Dec 2026: the core comes together</b><span>Draft v2 recovery with guess limits and hardening fixes, guardian replacement with deletion receipts and sweep advice, and one shared guess budget across sign-in methods, one strict message format and published test vectors. 297 checks.</span></div>
+    <div class="t done"><b>Dec 2026: the core comes together</b><span>Draft v2 recovery with guess limits and hardening fixes, guardian replacement with deletion receipts and sweep advice, and one shared guess budget across sign-in methods, one strict message format and published test vectors. 352 checks.</span></div>
     <div class="t next"><b>Jan to Mar 2027: outside review, then freeze</b><span>Expert feedback, a permanent domain, passkeys (Face ID) with printed words as the fallback, family tests, then the audit core frozen with published test vectors.</span></div>
     <div class="t"><b>Apr to Jun 2027: independent audit of the v2 core</b><span>Fixed-quote scope already published. While auditors work, we build around the core: a minimal blind relay (no more copy-paste), a 2-of-3 starter mode and Spanish.</span></div>
     <div class="t"><b>Jul to Sep 2027: fixes, bug bounty, and a pilot with real families</b><span>Every finding fixed and logged publicly, then a 20-family pilot on test networks with a written report.</span></div>
@@ -162,11 +162,11 @@ footer{padding:40px 0 60px;color:var(--dim);font-size:14.5px;border-top:1px soli
 
 <section id="business">
   <h2>The business: free for people, paid for by services</h2>
-  <p class="sub">ZK-Guardian is being built as a company with one promise at its center: <b>protecting and recovering your own wallet is free, forever.</b> No token, no custody, and never a charge to get your own money back. The company earns from what people and businesses choose to pay for, the model that worked for open standards like SLIP-39 and its makers: write the standard, keep it free, be the most trusted company building on it.</p>
+  <p class="sub">ZK-Guardian is being built as a company with one promise at its center: <b>protecting and recovering your own wallet is free, forever.</b> No token, no custody, and never a charge to get your own money back. The company plans to earn from what people and businesses choose to pay for: write an open standard, keep it free, and be the most trusted company building on it. These are our intentions for a project that is still a prototype; paid services start only after the audit, and after legal and regulatory review.</p>
   <div class="grid">
     <div class="card"><h3>Free forever</h3><p>Setup, being a guardian, recovery, the app, the code (Apache-2.0) and every security fix. The free product spreads itself: each owner invites up to 5 guardians who see how it works first-hand.</p></div>
     <div class="card"><h3>Wallet integrations</h3><p>The SDK is free and open. Wallet companies pay for integration help, support contracts and compatibility testing, so their users get guardian recovery built in.</p></div>
-    <div class="card"><h3>Backup guardian</h3><p>Optional, for people with fewer than 5 trusted contacts: ZK-Guardian is one of the 5. It holds at most 1 piece, can never recover alone, and the owner can replace it any time.</p></div>
+    <div class="card"><h3>Backup guardian</h3><p>Optional, for people with fewer than 5 trusted contacts: ZK-Guardian is one of the 5. It holds at most 1 piece, can never recover alone, and the owner can replace it any time. If a subscription ends, it still answers that owner's recovery request; recovery help never depends on payment.</p></div>
     <div class="card"><h3>Family and inheritance setup</h3><p>Guided one-time setup for households, and training for estate planners and advisors who set it up for their clients.</p></div>
     <div class="card"><h3>Small businesses</h3><p>Employees as guardians, guardian replacement when someone leaves, an activity log and support for companies that hold bitcoin.</p></div>
     <div class="card"><h3>Why it lasts</h3><p>Trust you can check (open code, reproducible builds, a public security log, an independent audit), an open standard wallets can adopt, and a growing network of families protecting each other.</p></div>

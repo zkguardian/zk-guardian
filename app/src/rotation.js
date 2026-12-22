@@ -14,7 +14,7 @@ export const ROTATION = {
   YEAR: 365 * 86400,
 };
 const TAG = {
-  link: 'zk-guardian:epoch-link:v1', roster: 'zk-guardian:roster:v1',
+  link: 'zk-guardian:epoch-link:v1', roster: 'zk-guardian:roster:v1', invite: 'zk-guardian:rotation:invite:v1',
   accepted: 'zk-guardian:rotation:accepted:v1', commit: 'zk-guardian:rotation:commit:v1', deleted: 'zk-guardian:rotation:deleted:v1',
 };
 const u64be = (n) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(n)); return b; };
@@ -34,10 +34,18 @@ export const rosterHash = (roster) => T(TAG.roster, ...roster);
 export const epochLink = (account, epoch, rHash) => T(TAG.link, account, u64be(epoch), rHash);
 
 // ---------------------------------------------------------------- signed messages
+const inviteMsg = (v) => T(TAG.invite, v.account, u64be(v.epoch), v.prev, rosterHash(v.roster), v.shareHash);
 const acceptedMsg = (a) => T(TAG.accepted, a.account, u64be(a.epoch), a.rosterHash);
 const commitMsg = (c) => T(TAG.commit, c.account, u64be(c.epoch), c.rosterHash, u64be(c.startedAt), u64be(c.ts), ...c.accepted.map((a) => a.sig));
 const deletedMsg = (d) => T(TAG.deleted, d.account, u64be(d.epoch), d.shareHash, u64be(d.ts));
 
+// The owner signs every INVITE with the veto key, so only the owner can start or change a pending rotation
+// (review Dec 22: an unsigned INVITE that links to the current epoch could otherwise overwrite the pending state).
+// The sealed piece itself travels sealed to the guardian; shareHash lets the guardian check it after opening.
+export function signInvite(vetoSk, { account, epoch, prev, roster, shareHash }) {
+  const v = { account, epoch, prev, roster, shareHash };
+  return { ...v, sig: sign(inviteMsg(v), vetoSk) };
+}
 // A new guardian confirms it holds its piece of epoch e+1.
 export function signAccepted(guardianSk, guardianPk, { account, epoch, rosterHash: rh }) {
   const a = { account, epoch, rosterHash: rh, guardianPk };
@@ -84,6 +92,8 @@ export function guardianOnInvite(st, inv) {
   if (inv.account !== st.account) return { ok: false, reason: 'wrong account' };
   if (inv.epoch !== st.epoch + 1) return { ok: false, reason: inv.epoch <= st.epoch ? 'old epoch (rollback refused)' : 'skips an epoch' };
   if (!eq(inv.prev, st.link)) return { ok: false, reason: 'does not link to the current epoch' };
+  if (!Array.isArray(inv.roster) || inv.roster.length !== 5) return { ok: false, reason: 'malformed guardian set' };
+  if (!(inv.sig instanceof Uint8Array) || !verify(inv.sig, inviteMsg(inv), st.vetoPk)) return { ok: false, reason: 'invite not signed by the owner' };
   st.pending = { epoch: inv.epoch, roster: inv.roster, rosterHash: rosterHash(inv.roster), shareHash: inv.shareHash };
   return { ok: true };
 }

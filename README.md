@@ -1,6 +1,6 @@
 # ZK-Guardian (prototype v0.12)
 
-> **Your friends can help you recover your Bitcoin, but they can never take it.**
+> **Your friends can help you recover your Bitcoin, and no single friend can take it.**
 
 **Mission:** stop bitcoin from being lost forever, by helping as many people as possible keep their savings recoverable, without handing them to a company. (Coins that are already lost cannot be brought back; this is about protecting the coins people still have.)
 
@@ -16,9 +16,9 @@ Related research: this belongs to the password-protected secret sharing family (
 
 Same honest limit as any 3-of-5 scheme: 3 colluding guardians can rebuild the secret. Prototype, test networks only, not audited.
 
-**How ZK-Guardian works as a business.** ZK-Guardian is being built as a company, with one promise at its center: **protecting and recovering your own wallet is free, forever.** The app, the code (Apache-2.0) and every security fix stay free; we never hold anyone's keys, never charge anyone to get their own money back, and will never issue a token. The company earns money from things people and businesses choose to pay for:
+**How ZK-Guardian works as a business.** ZK-Guardian is being built as a company, with one promise at its center: **protecting and recovering your own wallet is free, forever.** The app, the code (Apache-2.0) and every security fix stay free; we never hold anyone's wallet (an optional backup guardian holds at most 1 of 5 pieces, which can't do anything alone), never charge anyone to get their own money back, and will never issue a token. These are our intentions for a prototype: paid services start only after an independent audit and legal review. The company earns money from things people and businesses choose to pay for:
 - **Wallet companies:** integration help, support contracts and compatibility testing for the free, open SDK, so their users get guardian recovery built in.
-- **Backup guardian (optional):** for people with fewer than 5 trusted contacts, ZK-Guardian can be one of the 5. It holds at most 1 piece and can never recover anything alone.
+- **Backup guardian (optional):** for people with fewer than 5 trusted contacts, ZK-Guardian can be one of the 5. It holds at most 1 piece and can never recover anything alone, and it still helps with recovery if a subscription ends.
 - **Guided family and inheritance setup:** one-time help for households, and training for estate planners and advisors who set it up for their clients.
 - **Small businesses that hold bitcoin:** employees as guardians, guardian replacement when someone leaves, an activity log and support.
 - **Grants and donations** fund the open core and the security audits ([FUNDING.md](FUNDING.md)).
@@ -189,7 +189,7 @@ ctest --test-dir build-btc
 
 The Ethereum and Solana sources are left out of the build entirely, and the demo and tests run Bitcoin-only.
 
-## Tests (264 checks)
+## Tests (264 checks, plus 7 on a live regtest node)
 
 | Suite | Checks | Covers |
 |---|---|---|
@@ -206,7 +206,7 @@ The Ethereum and Solana sources are left out of the build entirely, and the demo
 `ctest` also runs `zkg_cli --auto`, which fails if any demo step or attack misbehaves.
 All suites pass with zero warnings and under ASan/UBSan and TSan (re-checked Dec 16, 2026).
 The wire protocol is fuzzed with libFuzzer (`fuzz/fuzz_protocol.cpp`): 3.5 million inputs, 0 crashes, every decoder round-trips.
-The browser app has its own 297 checks: 20 cross-checks against this C++ build (including the passphrase derivation), 39 protocol and attack-lab checks, 87 real-phone pilot checks (signed codes, check-ins, practice, backups, family mode, readiness and guardians of several wallets), 51 checks for the draft v2 recovery, its guardian request limits, hardening fixes and shared guess budget across owner factors, 48 checks for the draft guardian-replacement state machine, 35 checks for the message format, padding and transport (including a full recovery carried as bytes), and 17 checks that replay the published test vectors, where every device is saved and reloaded between steps. Seven browser test files run the full pilot across separate browser profiles, including QR scanning, invite links, family mode and one guardian protecting two wallets, plus the v2 preview (a correct recovery, wrong words, a lying guardian and too few guardians).
+The browser app has its own 352 checks: 20 cross-checks against this C++ build (including the passphrase derivation), 39 protocol and attack-lab checks, 87 real-phone pilot checks where every device is saved and reloaded between steps (signed codes, check-ins, practice, backups, family mode, readiness and guardians of several wallets), 71 checks for the draft v2 recovery, its guardian request limits, hardening fixes, strict input checks and shared guess budget across owner factors, 52 checks for the draft guardian-replacement state machine, 65 checks for the message format, padding, sealing and transport (including a full recovery carried as sealed bytes, and one negative test per decoding rule), and 18 checks that replay the published test vectors byte for byte. Seven browser test files: six run the full pilot across separate browser profiles (QR scanning, invite links, family mode and one guardian protecting two wallets), and one runs the v2 preview (a correct recovery, wrong words, a lying guardian and too few guardians).
 
 ## Directory tree
 
@@ -233,7 +233,7 @@ zk-guardian/
 │   ├── zkg_cli.cpp         # interactive simulator
 │   ├── zkg_theft_demo.cpp  # what a thief gets from 2 stolen shards
 │   └── zkg_xcheck.cpp      # cross-check helper for the browser demo
-├── tests/                  # 7 suites + data/ (official and reference vectors)
+├── tests/                  # 8 suites + a live regtest test + data/ (official and reference vectors)
 └── app/                    # browser demo (JavaScript port + attack lab)
 ```
 

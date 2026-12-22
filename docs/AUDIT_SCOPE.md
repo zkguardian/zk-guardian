@@ -17,7 +17,7 @@ The v2 recovery core: a 2HashDH threshold OPRF over ristretto255 that gates an e
 | Envelope (XChaCha20-Poly1305, AD = account, epoch, H(K)) | `app/src/toprf.js` | exists (draft) |
 | Per-guardian limiter (pure function), fake keys for unknown accounts, restore cooldown | `app/src/toprf.js` | exists (draft) |
 | Epoch rotation state machine (pure function): epoch links, min_epoch, commit after 4 of 5 + owner finalization after 72h, signed deletion receipts, sweep advice | `app/src/rotation.js` | exists (draft) |
-| Canonical message encodings for v2 and guardian replacement, padding (4/16 KiB), abstract transport interface | `app/src/messages.js` | exists (draft), 35 checks |
+| Canonical message encodings for v2 and guardian replacement, padding (4/16 KiB), abstract transport interface | `app/src/messages.js` | exists (draft), 65 checks |
 | Deterministic test vectors for every step above | [test-vectors/v2.json](test-vectors/v2.json) | exists, replayed by `app/test/vectors.mjs` |
 | Several owner factors with one shared per-account guess budget; fake answers for unenrolled factors | `app/src/toprf.js` (`setupFactors`, `evaluateFactor`) | exists (draft); passkey PRF derivation itself waits for a permanent domain |
 
@@ -36,7 +36,7 @@ Non-goals: protection against 3 colluding guardians who also hold an owner facto
 5. Answers for unknown accounts are indistinguishable from answers for enrolled accounts in format, error shape, timing class and limiter behavior, per guardian and across guardians.
 6. One shared limiter budget per account covers every owner factor; the limiter never moves backwards in time; a restored guardian starts in cooldown.
 7. Epochs only move forward: no message for an epoch below `min_epoch` is accepted; a COMMIT is valid only after the 72-hour window and with the owner's signature; the new epoch activates only after 4 of 5 acceptances.
-8. Every byte format has exactly one encoding, and every signature covers a domain tag, the message type, and a hash of what it answers.
+8. Every message type has exactly one byte encoding (strict decoding, canonical UTF-8, canonical scalars in proofs), and every signature covers a domain-separated transcript of the fields it vouches for. Open item: acceptances and deletion receipts do not yet bind a hash of the exact invite or commit they answer, and evaluation answers are protected by their proof and the sealed channel rather than a signature.
 
 ## 4. How to build and test (under 10 minutes)
 ```bash

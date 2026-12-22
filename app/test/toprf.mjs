@@ -21,7 +21,7 @@ const run = (pw, ids, tamper) => {
   const { r, B } = V2.blind(pw);
   const evals = ids.map((i) => V2.evaluate(guardians[i - 1], pub.K[i - 1], B, ctx));
   if (tamper) tamper(evals, B);
-  return V2.finish({ pub, pwPrime: pw, r, B, ctx, evals });
+  return V2.finish({ pub, pwPrime: pw, r, B, ctx: () => ctx, evals });
 };
 
 // Every 3-of-5 subset recovers with the right passphrase.
@@ -77,7 +77,7 @@ check('bad answer with only 3 guardians -> refused, not wrong output', threw);
   const pub2 = { ...pub, epoch: 2 };
   const { r, B } = V2.blind(pwP);
   const evals = [1, 2, 3].map((i) => V2.evaluate(guardians[i - 1], pub.K[i - 1], B, ctx));
-  check('envelope refuses another epoch', V2.finish({ pub: pub2, pwPrime: pwP, r, B, ctx, evals }) === null);
+  check('envelope refuses another epoch', V2.finish({ pub: pub2, pwPrime: pwP, r, B, ctx: () => ctx, evals }) === null);
 }
 
 // Duplicate answers from one guardian do not count twice.
@@ -116,7 +116,7 @@ check('public values hold no secret scalars', Object.keys(pub).join(',') === 'ac
   const { r, B } = V2.blind(pwP);
   const evals = [1, 2, 3].map((i) => V2.evaluate(guardians[i - 1], pub.K[i - 1], B, ctx));
   const swapped = { ...pub, K: [...pub.K.slice(0, 4), S.crypto_core_ristretto255_random()] };
-  let threwOrNull = false; try { threwOrNull = V2.finish({ pub: swapped, pwPrime: pwP, r, B, ctx, evals }) === null; } catch { threwOrNull = true; }
+  let threwOrNull = false; try { threwOrNull = V2.finish({ pub: swapped, pwPrime: pwP, r, B, ctx: () => ctx, evals }) === null; } catch { threwOrNull = true; }
   check('envelope refuses a swapped key set', threwOrNull);
   check('key-set hash is stable and order-sensitive', S.memcmp(V2.keysetHash(pub.K), V2.keysetHash([...pub.K])) && !S.memcmp(V2.keysetHash(pub.K), V2.keysetHash([...pub.K].reverse())));
   // 2.2: guardian-derived context differs per guardian, epoch and session.
@@ -166,7 +166,7 @@ check('public values hold no secret scalars', Object.keys(pub).join(',') === 'ac
       if (res.refused) return { refused: true, res };
       evals.push(res.eval);
     }
-    return { out: V2.finishFactor({ pub: mp, factor, pwPrime: secret, r, B, ctx: ctxF, evals }), evals, B, ctxF };
+    return { out: V2.finishFactor({ pub: mp, factor, pwPrime: secret, r, B, ctx: () => ctxF, evals }), evals, B, ctxF };
   };
   const w = tryFactor('words', pwP, t0);
   check('factor: words open the wallet', w.out && same(w.out, entropy));
@@ -176,7 +176,7 @@ check('public values hold no secret scalars', Object.keys(pub).join(',') === 'ac
   check('factor: words used as passkey fail', cross.out === null);
   const fourth = tryFactor('words', pwP, t0 + 30);
   check('factor: budget is shared (4th try across factors must wait)', fourth.refused && fourth.res.waitSec > 0);
-  check('factor: limiter keyed by account, not factor', states[0]['acct-mf'].length === 3 && !states[0]['acct-mf#words']);
+  check('factor: limiter keyed by account, not factor', V2.attempts(states[0], 'acct-mf').length === 3 && V2.attempts(states[0], 'acct-mf#words').length === 0);
   // hardware key not enrolled: guardian still answers with a valid-looking proof, and it still costs a guess
   const st2 = {};
   const { B } = V2.blind(S.randombytes_buf(32));
@@ -186,7 +186,7 @@ check('public values hold no secret scalars', Object.keys(pub).join(',') === 'ac
   const real = V2.evaluateFactor(mg[0], 'words', B, ctxH, {}, 'acct-mf', t0, gsec);
   check('factor: unenrolled factor gets an answer of the same shape', !fake1.refused && Object.keys(fake1.eval).join() === Object.keys(real.eval).join() && fake1.eval.Z.length === real.eval.Z.length);
   check('factor: fake answer is stable for the same input', same(fake1.eval.Z, fake2.eval.Z));
-  check('factor: unenrolled factor still counts against the budget', st2['acct-mf'].length === 1);
+  check('factor: unenrolled factor still counts against the budget', V2.attempts(st2, 'acct-mf').length === 1);
   check('factor: alert names the factor', fake1.alert.factor === 'hwkey');
   check('factor: unknown factor name refused', V2.evaluateFactor(mg[0], 'sms', B, ctxH, {}, 'acct-mf', t0, gsec).refused);
   let bad = false; try { V2.setupFactors({ factors: { sms: pwP }, entropy, account: 'x', epoch: 1 }); } catch { bad = true; }
@@ -194,7 +194,49 @@ check('public values hold no secret scalars', Object.keys(pub).join(',') === 'ac
   // the words envelope can't be opened as if it belonged to the passkey factor (AD binds account#factor)
   const { r: r2, B: B2 } = V2.blind(pwP); const c2 = S.randombytes_buf(32);
   const ev2 = mg.slice(0, 3).map((g) => V2.evaluate({ i: g.i, k: g.keys.words }, mp.factors.words.K[g.i - 1], B2, c2));
-  check('factor: envelopes are bound to their factor', V2.finish({ pub: { ...mp.factors.words, account: 'acct-mf#passkey' }, pwPrime: pwP, r: r2, B: B2, ctx: c2, evals: ev2 }) === null);
+  check('factor: envelopes are bound to their factor', V2.finish({ pub: { ...mp.factors.words, account: 'acct-mf#passkey' }, pwPrime: pwP, r: r2, B: B2, ctx: () => c2, evals: ev2 }) === null);
+}
+
+// ---- review Dec 22: strict inputs, canonical proofs, identity points, safe limiter keys, fresh nonces
+{
+  const salt = S.randombytes_buf(16), pw = V2.hardenPassphrase('maya review words', salt, 2, 8 * 1024 * 1024);
+  const ent = S.randombytes_buf(32);
+  const { pub: p5, guardians: g5 } = V2.setup({ pwPrime: pw, entropy: ent, account: 'acct-rv', epoch: 1 });
+  const spk = S.randombytes_buf(32), non = S.randombytes_buf(32);
+  const cf = (i) => V2.evalContext({ account: 'acct-rv', epoch: 1, i, sessionPk: spk, nonce: non });
+  const { r, B } = V2.blind(pw);
+  const ev = [1, 2, 3].map((i) => V2.evaluate(g5[i - 1], p5.K[i - 1], B, cf(i)));
+  const thr = (f, re) => { try { f(); return false; } catch (e) { return re ? re.test(e.message) : true; } };
+  check('review: one shared context is refused by finish', thr(() => V2.finish({ pub: p5, pwPrime: pw, r, B, ctx: cf(1), evals: ev }), /function/));
+  check('review: duplicate answers are ignored, not fatal', same(V2.finish({ pub: p5, pwPrime: pw, r, B, ctx: cf, evals: [ev[0], ev[0], ev[1], ev[2]] }), ent));
+  // s + L: same proof, non-canonical scalar
+  const Lle = 2n ** 252n + 27742317777372353535851937790883648493n;
+  const toBig = (b) => b.reduceRight((a, x) => (a << 8n) + BigInt(x), 0n);
+  const toBytes = (n) => Uint8Array.from({ length: 32 }, (_, j) => Number((n >> (8n * BigInt(j))) & 255n));
+  const sPlusL = toBig(ev[1].s) + Lle;
+  if (sPlusL < 2n ** 256n) check('review: proof with s + L (non-canonical) is rejected', !V2.verifyEval({ ...ev[1], s: toBytes(sPlusL) }, p5.K[1], B, cf(2)));
+  else check('review: proof with s + L (non-canonical) is rejected', true);
+  check('review: canonical proof still verifies', V2.verifyEval(ev[1], p5.K[1], B, cf(2)));
+  const ID = new Uint8Array(32);
+  check('review: identity blinded element is refused', thr(() => V2.evaluate(g5[0], p5.K[0], ID, cf(1)), /blinded/));
+  check('review: identity answer is rejected', !V2.verifyEval({ ...ev[0], Z: ID }, p5.K[0], B, cf(1)));
+  check('review: non-point answer is rejected', !V2.verifyEval({ ...ev[0], Z: S.randombytes_buf(32).fill(255) }, p5.K[0], B, cf(1)));
+  check('review: non-point blinded element is refused', thr(() => V2.evaluate(g5[0], p5.K[0], new Uint8Array(32).fill(255), cf(1))));
+  check('review: t below 2 or above n is refused', thr(() => V2.setup({ pwPrime: pw, entropy: ent, account: 'a', epoch: 1, t: 1 })) && thr(() => V2.setup({ pwPrime: pw, entropy: ent, account: 'a', epoch: 1, t: 6, n: 5 })) && thr(() => V2.splitScalar(V2.SYSTEM_RNG.scalar(), 3, 256)));
+  check('review: tampered pub.t is refused', thr(() => V2.finish({ pub: { ...p5, t: 1 }, pwPrime: pw, r, B, ctx: cf, evals: ev })) && thr(() => V2.finish({ pub: { ...p5, t: 0 }, pwPrime: pw, r, B, ctx: cf, evals: ev })));
+  check('review: guardian index outside 1..255 refused in context', thr(() => cf(0)) && thr(() => cf(256)) && thr(() => cf(1.5)));
+  check('review: negative or huge epoch refused in context', thr(() => V2.evalContext({ account: 'a', epoch: -1, i: 1, sessionPk: spk, nonce: non })) && thr(() => V2.evalContext({ account: 'a', epoch: 2 ** 60, i: 1, sessionPk: spk, nonce: non })));
+  check('review: empty account refused in context', thr(() => V2.evalContext({ account: '', epoch: 1, i: 1, sessionPk: spk, nonce: non })));
+  // production evaluations draw a fresh proof nonce every time
+  const e1 = V2.evaluate(g5[0], p5.K[0], B, cf(1)), e2 = V2.evaluate(g5[0], p5.K[0], B, cf(1));
+  check('review: two evaluations use fresh nonces (same Z, different proof)', same(e1.Z, e2.Z) && !same(e1.s, e2.s) && !same(e1.c, e2.c));
+  const ls = {}, l1 = V2.evaluateLimited(g5[0], p5.K[0], B, cf(1), ls, 'acct-rv', 1000), l2 = V2.evaluateLimited(g5[0], p5.K[0], B, cf(1), ls, 'acct-rv', 1001);
+  check('review: limited evaluations use fresh nonces too', !same(l1.eval.s, l2.eval.s));
+  // account names that used to collide with object built-ins or limiter fields
+  for (const name of ['__proto__', 'constructor', '__last', '__cooldownUntil', 'hasOwnProperty']) {
+    const st = {}; const res = V2.evaluateLimited(g5[0], p5.K[0], B, cf(1), st, name, 5000);
+    check(`review: account named "${name}" is limited like any other`, !res.refused && V2.attempts(st, name).length === 1 && st.__last === 5000);
+  }
 }
 
 console.log(`${pass} passed, ${fail} failed`);

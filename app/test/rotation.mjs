@@ -24,13 +24,20 @@ check('epoch link depends on account', !S.memcmp(R.epochLink(account, 1, R.roste
 
 // ---- invites
 const t0 = 1_800_000_000;
-const inv = (prev = st[0].link, epoch = 2) => ({ account, epoch, prev, roster: newRoster, shareHash: null });
-check('invite for e+1 linking to current epoch accepted', R.guardianOnInvite(st[0], { ...inv(), shareHash: H('new0') }).ok);
+const inv = (prev = st[0].link, epoch = 2, shareHash = H('x')) => R.signInvite(veto.privateKey, { account, epoch, prev, roster: newRoster, shareHash });
+check('invite for e+1 linking to current epoch accepted', R.guardianOnInvite(st[0], inv(st[0].link, 2, H('new0'))).ok);
 check('invite with wrong link refused', !R.guardianOnInvite(mk(1), inv(S.randombytes_buf(32))).ok);
 check('invite skipping an epoch refused', !R.guardianOnInvite(mk(1), inv(st[1].link, 3)).ok);
 check('invite for an old epoch refused', /rollback/.test(R.guardianOnInvite(mk(1), inv(st[1].link, 1)).reason));
 check('invite for another account refused', !R.guardianOnInvite(mk(1), { ...inv(st[1].link), account: 'x' }).ok);
-for (let i = 1; i < 4; i++) R.guardianOnInvite(st[i], { ...inv(st[i].link), shareHash: H('new' + i) });
+{ const t1 = mk(1); const u = { ...inv(t1.link) }; delete u.sig;
+  check('unsigned invite refused', /not signed/.test(R.guardianOnInvite(t1, u).reason));
+  const forged = R.signInvite(kp().privateKey, { account, epoch: 2, prev: t1.link, roster: newRoster, shareHash: H('evil') });
+  check('invite signed by someone else refused', /not signed/.test(R.guardianOnInvite(t1, forged).reason));
+  const good = inv(t1.link, 2, H('good')); R.guardianOnInvite(t1, good);
+  check('signed pending invite cannot be swapped by an unsigned one', !R.guardianOnInvite(t1, { ...good, shareHash: H('evil'), sig: good.sig }).ok && S.memcmp(t1.pending.shareHash, H('good')));
+  check('invite with a changed roster but old signature refused', !R.guardianOnInvite(mk(1), { ...inv(mk(1).link), roster: oldRoster }).ok); }
+for (let i = 1; i < 4; i++) R.guardianOnInvite(st[i], inv(st[i].link, 2, H('new' + i)));
 const g5 = R.guardianEnroll({ account, epoch: 2, roster: newRoster, shareHash: H('new4'), vetoPk: veto.publicKey }); // brand-new guardian starts at epoch 2
 
 // ---- owner side: acceptances
@@ -54,14 +61,14 @@ const tC = t0 + H72 + 5;
 const commit = R.ownerCommit(rot, veto.privateKey, tC);
 
 // ---- guardian side: commit checks
-const fresh = () => { const s = mk(0); R.guardianOnInvite(s, { ...inv(s.link), shareHash: H('new0') }); R.guardianRotationStarted(s, t0); return s; };
+const fresh = () => { const s = mk(0); R.guardianOnInvite(s, inv(s.link, 2, H('new0'))); R.guardianRotationStarted(s, t0); return s; };
 check('commit not signed by veto key refused', /owner/.test(R.guardianOnCommit(fresh(), { ...commit, sig: S.crypto_sign_detached(Z.utf8('x'), kp().privateKey) }, g[0].privateKey, g[0].publicKey, tC).reason));
 const early = R.signCommit(veto.privateKey, { account, epoch: 2, roster: newRoster, startedAt: t0, ts: t0 + 100, accepted: rot.accepted });
 check('commit dated inside the window refused', /72-hour/.test(R.guardianOnCommit(fresh(), early, g[0].privateKey, g[0].publicKey, tC).reason));
 check('commit received inside the window refused', /72-hour/.test(R.guardianOnCommit(fresh(), commit, g[0].privateKey, g[0].publicKey, t0 + 50).reason));
 const thin = R.signCommit(veto.privateKey, { account, epoch: 2, roster: newRoster, startedAt: t0, ts: tC, accepted: rot.accepted.slice(0, 3) });
 check('commit with only 3 acceptances refused', /4 of 5/.test(R.guardianOnCommit(fresh(), thin, g[0].privateKey, g[0].publicKey, tC).reason));
-const noReq = mk(0); R.guardianOnInvite(noReq, { ...inv(noReq.link), shareHash: H('new0') });
+const noReq = mk(0); R.guardianOnInvite(noReq, inv(noReq.link, 2, H('new0')));
 check('commit without a matching rotation request refused', /request/.test(R.guardianOnCommit(noReq, commit, g[0].privateKey, g[0].publicKey, tC).reason));
 const swapped = { ...commit, roster: [...newRoster].reverse() };
 check('commit with tampered roster refused', !R.guardianOnCommit(fresh(), swapped, g[0].privateKey, g[0].publicKey, tC).ok);
@@ -107,7 +114,7 @@ check('offline removed guardian retires from the commit alone', r4.ok && r4.reti
 // ---- second rotation chains from epoch 2
 const rot2 = R.ownerRotation({ account, fromEpoch: 2, oldRoster: newRoster, newRoster: oldRoster, startedAt: tC + 30 * DAY });
 check('second rotation targets epoch 3', rot2.toEpoch === 3);
-check('epoch-3 invite must link to epoch 2', R.guardianOnInvite(st[0], { account, epoch: 3, prev: st[0].link, roster: oldRoster, shareHash: H('e3') }).ok);
+check('epoch-3 invite must link to epoch 2', R.guardianOnInvite(st[0], R.signInvite(veto.privateKey, { account, epoch: 3, prev: st[0].link, roster: oldRoster, shareHash: H('e3') })).ok);
 
 console.log(`rotation: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

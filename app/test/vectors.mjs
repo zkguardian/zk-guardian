@@ -76,11 +76,11 @@ function build() {
     EVAL_REQUEST: enc('EVAL_REQUEST', { account, epoch, i: 3, sessionPk, nonce, B }),
     EVAL_RESPONSE: enc('EVAL_RESPONSE', evals[1]),
     REFUSAL: enc('REFUSAL', { reason: M.REFUSAL_REASON.SLOW_DOWN, waitSec: 3600 }),
-    INVITE: enc('INVITE', { account, epoch: 2, prev: R.epochLink(account, 1, R.rosterHash(oldRoster)), roster: newRoster, shareHash: rng.bytes(32), sealedPiece: rng.bytes(48) }),
+    INVITE: enc('INVITE', { ...R.signInvite(veto.privateKey, { account, epoch: 2, prev: R.epochLink(account, 1, R.rosterHash(oldRoster)), roster: newRoster, shareHash: rng.bytes(32) }), sealedPiece: rng.bytes(48) }),
     ACCEPTED: enc('ACCEPTED', accepted[0]),
     COMMIT: enc('COMMIT', commit),
     DELETED: enc('DELETED', deleted),
-    paddedSizes: { EVAL_REQUEST: M.pad(M.encode('EVAL_REQUEST', { account, epoch, i: 3, sessionPk, nonce, B })).length, COMMIT: M.pad(M.encode('COMMIT', commit)).length },
+    paddedSizes: { EVAL_REQUEST: M.pad(M.encode('EVAL_REQUEST', { account, epoch, i: 3, sessionPk, nonce, B }), M.SEAL_OVERHEAD).length + M.SEAL_OVERHEAD, COMMIT: M.pad(M.encode('COMMIT', commit), M.SEAL_OVERHEAD).length + M.SEAL_OVERHEAD },
   };
   return out;
 }
@@ -90,9 +90,13 @@ if (process.argv.includes('--write')) { writeFileSync(FILE, got); console.log('w
 let pass = 0, fail = 0;
 const check = (name, ok) => { ok ? pass++ : (fail++, console.log('FAIL', name)); };
 const want = readFileSync(FILE, 'utf8');
-const a = JSON.parse(got), b = JSON.parse(want);
+const b = JSON.parse(want), a = JSON.parse(got);
 for (const k of Object.keys(b)) { if (k === 'libsodium') continue; check(`vector section "${k}" matches`, JSON.stringify(a[k]) === JSON.stringify(b[k])); }
 check('no unexpected sections', Object.keys(a).length === Object.keys(b).length);
+// Whole-file check (review Dec 22): byte for byte, so duplicate keys, reordering or stray edits can't hide.
+// Only the libsodium version line may differ between machines.
+const sameLib = got.replace(/"libsodium": "[^"]*"/, `"libsodium": ${JSON.stringify(b.libsodium)}`);
+check('whole vector file matches byte for byte (apart from the libsodium version)', sameLib === want);
 check('recovered entropy equals the enrolled entropy', b.recovery.recoveredEntropy === b.setup.entropy);
 check('wrong passphrase keeps the envelope shut', b.wrongPassphrase.result.startsWith('null'));
 check('limiter answers 3 at once, then slows down', b.limiter.decisions.slice(0, 3).every((d) => d.answered) && !b.limiter.decisions[3].answered);
@@ -100,6 +104,7 @@ check('every vector message decodes and re-encodes identically', Object.entries(
 // independent check of one DLEQ proof straight from the published hex
 const e = b.recovery.evaluations[1];
 check('published DLEQ proof verifies from hex alone', V2.verifyEval({ i: e.i, Z: S.from_hex(e.Z), c: S.from_hex(e.c), s: S.from_hex(e.s) }, S.from_hex(b.setup.K[e.i - 1]), S.from_hex(b.recovery.B), S.from_hex(b.recovery.contexts[e.i])));
-if (existsSync(DOCS)) check('published copy in docs/test-vectors is identical', readFileSync(DOCS, 'utf8') === want);
+// Inside the repository the published copy must exist and be identical.
+if (existsSync(join(here, '..', '..', 'docs'))) check('published copy in docs/test-vectors exists and is identical', existsSync(DOCS) && readFileSync(DOCS, 'utf8') === want);
 console.log(`vectors: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

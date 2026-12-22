@@ -13,9 +13,9 @@ Contact: rotterpenny@gmail.com (P. Rotter), or GitHub private vulnerability repo
 | Design and its worst-case review, including round 2 changes | [DESIGN_HARDENING.md](DESIGN_HARDENING.md), [DESIGN_TOPRF.md](DESIGN_TOPRF.md) | ready |
 | Protocol specification | [SPEC.md](SPEC.md) | ready for v1; v2 sections in progress |
 | Threat model and non-goals | [THREAT_MODEL.md](THREAT_MODEL.md) | ready |
-| v2 core source: threshold OPRF, limits, owner factors | `app/src/toprf.js` | draft, 51 checks, plus a browser test of the in-app preview |
-| Guardian replacement state machine | `app/src/rotation.js` | draft, 48 checks |
-| One message layer behind an abstract transport interface | `app/src/messages.js` | draft, 35 checks |
+| v2 core source: threshold OPRF, limits, owner factors | `app/src/toprf.js` | draft, 71 checks, plus a browser test of the in-app preview |
+| Guardian replacement state machine (owner-signed invites) | `app/src/rotation.js` | draft, 52 checks |
+| One message layer behind an abstract transport interface, pad-then-seal to exact bucket sizes | `app/src/messages.js` | draft, 65 checks |
 | Deterministic test vectors | [test-vectors/](test-vectors/README.md) | ready (draft core) |
 | C++ reference build used as a test-vector oracle | `src/`, `tools/zkg_xcheck.cpp` | ready, 264 checks; 20 cross-checks |
 | Reproducible build: the live app is byte-identical to the source | `tools/verify_build.sh` | ready |
@@ -23,7 +23,7 @@ Contact: rotterpenny@gmail.com (P. Rotter), or GitHub private vulnerability repo
 | Known open issues | [REVIEW.md](../REVIEW.md), section 6 | ready |
 | Frozen commit hash for the quote | filled in at the freeze (Phase 2, March) | not yet |
 
-Size today: about 480 lines for the v2 core (`toprf.js`, `rotation.js`, `messages.js`) plus a few shared helpers in `core.js`. We expect under 1,000 lines at the freeze.
+Size today: about 550 lines for the v2 core (`toprf.js`, `rotation.js`, `messages.js`) plus a few shared helpers in `core.js`. We expect 1,000 to 1,500 lines at the freeze, matching [AUDIT_SCOPE.md](AUDIT_SCOPE.md).
 
 ## For funders
 
@@ -45,6 +45,6 @@ Size today: about 480 lines for the v2 core (`toprf.js`, `rotation.js`, `message
 ## What we promise
 - The code stays open source (Apache-2.0).
 - Protecting and recovering your own wallet stays free, forever. The company earns from optional services.
-- We never hold anyone's keys. There is no token.
+- We never hold anyone's wallet (an optional backup guardian would hold at most 1 of 5 pieces), and recovery help never depends on payment. There is no token.
 - We report every grant and every dollar spent in [FUNDING.md](../FUNDING.md).
 - We stay below version 1.0, and on test networks, until an independent audit is done and its findings are fixed.

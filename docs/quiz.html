@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Is your bitcoin recoverable? A 2-minute check · ZK-Guardian</title>
-<meta name="description" content="8 quick questions, a score out of 100, and the one thing to fix first. No wallet needed, and nothing you tap leaves your device.">
+<meta name="description" content="8 quick questions, a score out of 100, and the first things to fix. No wallet needed, and nothing you tap leaves your device.">
 <meta property="og:title" content="Is your bitcoin recoverable? A 2-minute check">
-<meta property="og:description" content="8 quick questions, a score out of 100, and the one thing to fix first. Nothing leaves your device.">
+<meta property="og:description" content="8 quick questions, a score out of 100, and the first things to fix. Nothing leaves your device.">
 <meta property="og:image" content="https://zkguardian.github.io/zk-guardian/icon-512.png">
 <meta name="theme-color" content="#070d18">
 <link rel="icon" href="icon-192.png">
@@ -83,14 +83,14 @@ footer{color:var(--dim);font-size:13.5px;border-top:1px solid var(--line);margin
   <!-- Start -->
   <section id="start">
     <h1>Is your bitcoin <em>recoverable?</em></h1>
-    <p class="lead">8 quick questions. You get a score out of 100 and the one thing to fix first. No wallet, no sign-up, no email.</p>
+    <p class="lead">8 quick questions. You get a score out of 100 and the first things to fix, in order. No wallet, no sign-up, no email.</p>
     <button class="go" id="begin" type="button">Start the 2-minute check</button>
     <div class="facts" aria-hidden="true">
       <div><b>8</b>questions</div>
       <div><b>2</b>minutes</div>
       <div><b>0</b>data sent</div>
     </div>
-    <p class="hint" style="margin-top:16px">Most lost bitcoin isn't stolen. It's a lost phone, one paper copy, or a password nobody else knew. This check looks for exactly those gaps.</p>
+    <p class="hint" style="margin-top:16px">A lot of lost bitcoin isn't stolen. It's a lost phone, one paper copy, or a password nobody else knew. This check looks for exactly those gaps. It's about wallets where you hold the keys yourself; coins kept on an exchange follow that company's own recovery process.</p>
   </section>
 
   <!-- Question -->
@@ -126,8 +126,8 @@ footer{color:var(--dim);font-size:13.5px;border-top:1px solid var(--line);margin
 
     <div class="fits">
       <h3>Where ZK-Guardian fits</h3>
-      <p>We're building a way for 3 of 5 people you trust to help you recover your wallet if your phone and backup are gone, without any of them being able to take it. A 72-hour window lets you cancel anything you didn't start.</p>
-      <p>ZK-Guardian is a company in the making with a simple deal: <b>protecting and recovering your own wallet is free, forever.</b> We plan to earn money from optional extras, like a backup guardian for people with fewer than 5 trusted contacts and guided family setup, and from wallet companies that build our recovery in. <a href="overview.html#business">How we make money</a></p>
+      <p>We're building a way for 3 of 5 people you trust to help you recover your wallet if your phone and backup are gone. No one or two of them can take it alone, and a 72-hour window lets you cancel a recovery you didn't start.</p>
+      <p>ZK-Guardian is a company in the making with a simple deal: <b>protecting and recovering your own wallet is free, forever.</b> We plan to earn money from optional extras, like a backup guardian for people with fewer than 5 trusted contacts and guided family setup, and from wallet companies that build our recovery in, only after an independent audit and legal review. <a href="overview.html#business">How we make money</a></p>
       <p class="warnline">⚠️ It's a prototype on test networks only and hasn't been audited. Don't use it with real money yet. The fixes above work with whatever wallet you have today.</p>
       <div class="row">
         <a class="ghost" href="./">Try the demo (test networks)</a>
@@ -147,17 +147,17 @@ const Q = [
     ['A screenshot, photo, or note on my phone or in the cloud', 0, 'digital'],
     ['One copy on paper or metal', 1, 'one'],
     ['Two or more copies, in different places', 2, 'two'],
-    ['Split so no single copy is enough (multisig, guardians or similar)', 3, 'split'] ] },
+    ['A proper split setup: multisig (with its wallet descriptor backed up), SLIP-39 shares, or guardians. Not words cut in half', 3, 'split'] ] },
   { id:'fire', t:'If a fire or flood destroyed your home tomorrow, would a backup survive?', h:'', o:[
     ['Yes, a copy is kept somewhere else', 3], ['Not sure', 1], ['No, everything is at home', 0] ] },
   { id:'phone', t:'If you lost your phone today, how fast could you get back into your wallet?', h:'', o:[
     ['Within a day', 3], ['Within a week', 2], ['I honestly don’t know', 0], ['Never: the phone is the only copy', 0] ] },
-  { id:'practice', t:'Have you ever practiced restoring your wallet from the backup?', h:'On a spare device or with a small test wallet counts.', o:[
-    ['Yes, in the last 12 months', 3], ['Yes, but more than a year ago', 2], ['Never', 0] ] },
+  { id:'practice', t:'Have you ever practiced restoring your wallet from its backup?', h:'Restoring your real backup on a spare device counts. A test wallet teaches the steps but doesn’t check your own backup.', o:[
+    ['Yes, my real backup, in the last 12 months', 3], ['Yes, but more than a year ago, or only with a test wallet', 2], ['Never', 0] ] },
   { id:'single', t:'Could one person take your coins by finding one thing?', h:'For example a paper in a drawer, or your unlocked phone.', o:[
     ['No, they would need more than one thing', 3], ['Not sure', 1], ['Yes', 0] ] },
-  { id:'pass', t:'Do you use an extra passphrase (sometimes called the 25th word) or a PIN only you know?', h:'', o:[
-    ['No extra passphrase', 2], ['Yes, and it’s backed up safely, apart from the words', 3], ['Yes, but it’s only in my head', 0], ['I’m not sure what that is', 2] ] },
+  { id:'pass', t:'Does your wallet use an extra passphrase on top of the recovery words (sometimes called the 25th word)?', h:'This is not your phone or device PIN. If you don’t know, you most likely don’t use one, and that’s fine.', o:[
+    ['No extra passphrase', 3], ['Yes, and it’s backed up safely, apart from the words', 3], ['Yes, but it’s only in my head', 0], ['I’m not sure what that is', 3] ] },
   { id:'heir', t:'If something happened to you, could someone you trust reach your bitcoin?', h:'', o:[
     ['Yes, and there are written instructions (with no secrets in them)', 3], ['They know it exists, but not how to reach it', 1], ['No one knows it exists', 0] ] },
   { id:'standard', t:'Could you still recover if your wallet app or company disappeared?', h:'', o:[
@@ -165,25 +165,25 @@ const Q = [
 ];
 const FIX = {
   backup: { none:['Make a backup today','Write your recovery words on paper (never a screenshot or cloud note), check every word, and keep it somewhere private. Without a backup, a lost or broken phone means the coins are gone.'],
-            digital:['Get your backup off your phone and cloud','Photos and notes get synced, hacked and leaked. Write the words on paper or metal, check them, then delete the digital copy.'],
-            one:['Add a second copy, in a different place','One copy is one fire, flood or house move away from gone. Keep a second copy somewhere else, or split the backup so no single copy is enough.'],
-            two:['Make sure no single copy is enough','Two full copies are safer from loss, but each one is also a way in for a thief. Consider a setup where one copy alone can’t move your coins, like multisig.'] },
+            digital:['Treat those words as exposed, and move to a fresh wallet','Photos and notes get synced to other devices, cloud backups and “recently deleted” folders, so deleting them doesn’t undo the exposure. Make a new wallet, write its words on paper or metal and check them, move your coins to it, then delete the old copies everywhere, including trash and backups.'],
+            one:['Add a second copy, in a different place','One copy is one fire, flood or house move away from gone. Keep a second full copy somewhere else. Never cut your words in half to “split” them: that makes losing coins more likely, not less.'],
+            two:['Keep each copy as safe as the coins','Two full copies are safer from loss, but each one is also a full way in for a thief. Store both where a visitor can’t find them. If you later move to multisig, back up its wallet descriptor too, not just the words.'] },
   fire:['Keep one copy outside your home','Somewhere you could still reach after a fire or flood: a trusted relative’s home, a safe deposit box, or a place only you know.'],
   phone:['Write down your “lost phone” plan','Today, note exactly what you’d do: which wallet app to install, where the backup is, and how long it takes. If the answer is “never”, start with a backup.'],
   practice:['Practice a restore this month','Restore on a spare device, or with a small test wallet, so you know the backup works before you need it. Most people find a mistake the first time.'],
   single:['Make sure one find isn’t enough','Store the words where a visitor can’t stumble on them, lock your phone, and consider a passphrase kept separately, or splitting the backup between places or people.'],
-  pass:['Back up the passphrase that’s only in your head','A password only one brain knows is a single point of failure: people forget, or can’t be asked. Keep it somewhere safe, apart from the recovery words.'],
+  pass:['Back up the passphrase that’s only in your head','Without that passphrase, the recovery words alone open a different, empty wallet. A passphrase only one brain knows is a single point of failure: people forget, or can’t be asked. Keep it somewhere safe, apart from the recovery words.'],
   heir:['Write a short letter for someone you trust','Say that you own bitcoin, which wallet you use, and who can help. Never put the recovery words in the letter. It’s for the day you can’t explain it yourself.'],
-  standard:['Check your wallet uses a standard backup','Most self-custody wallets give you 12 or 24 standard words (BIP39) that other wallets can restore. If yours doesn’t, find out how you’d recover without the company.'],
+  standard:['Check you could restore without your wallet’s company','Many wallets use the common BIP39 word standard, but some 12 or 24 word backups (Electrum, Lightning node seeds) are different. Write down your wallet’s name and version next to the backup, and check another wallet can restore it.'],
 };
 const ORDER = ['backup','phone','practice','fire','single','pass','heir','standard'];
 const TIERS = [
   [85,'Strong','#34d399','#0b2a20','You’ve covered the big ones. Keep practicing once a year and keep your plan up to date.'],
   [65,'Getting there','#38bdf8','#0b2236','A solid start, with a few gaps that could still cost you everything on a bad day.'],
   [40,'Fragile','#fbbf24','#2a2108','One unlucky day (a lost phone, a fire, a forgotten password) could lock you out.'],
-  [0,'At risk','#f87171','#2c1010','Right now your coins depend on one thing going right. The first fix below takes about 10 minutes.'],
+  [0,'At risk','#f87171','#2c1010','Right now your coins depend on one thing going right. Start with the first fix below.'],
 ];
-let i = 0; const ans = new Array(Q.length).fill(null);
+let i = 0, busy = false; const ans = new Array(Q.length).fill(null);
 const $ = (id) => document.getElementById(id);
 function show(id){ for (const s of ['start','quiz','result']) $(s).hidden = s !== id; window.scrollTo(0,0); }
 function render(){
@@ -195,20 +195,34 @@ function render(){
   $('opts').innerHTML = '';
   q.o.forEach((o, k) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'opt' + (ans[i] === k ? ' on' : ''); b.textContent = o[0];
-    b.addEventListener('click', () => { ans[i] = k; b.classList.add('on'); setTimeout(next, 140); });
+    b.addEventListener('click', () => choose(k, b));
     $('opts').appendChild(b);
   });
   $('back').style.visibility = 'visible';
   $('qtext').focus({ preventScroll: true });
 }
-function next(){ if (i < Q.length - 1) { i++; render(); } else result(); }
+// One answer per question: taps while the page is moving on are ignored (review Dec 22: a double-tap used to skip a question).
+function choose(k, btn){
+  if (busy) return; busy = true; const at = i; ans[at] = k; if (btn) btn.classList.add('on');
+  setTimeout(() => { busy = false; if (i === at) next(); }, 140);
+}
+function next(){
+  if (i < Q.length - 1) { i++; render(); return; }
+  const gap = ans.findIndex((a) => a === null);
+  if (gap !== -1) { i = gap; render(); return; } // never score with a question unanswered
+  result();
+}
 function result(){
   let got = 0, max = 0; const gaps = [];
   Q.forEach((q, k) => { const o = q.o[ans[k]]; const top = Math.max(...q.o.map((x) => x[1])); got += o[1]; max += top;
     if (o[1] < top) gaps.push({ id:q.id, loss:(top - o[1]) / top, opt:o[2] }); });
-  const score = Math.round(got / max * 100);
-  const t = TIERS.find((x) => score >= x[0]);
-  show('result');
+  let score = Math.round(got / max * 100);
+  // Some answers mean coins can be lost no matter how good the rest is (review Dec 22): no backup, a digital
+  // (exposed) backup, or "the phone is the only copy". Those always show as At risk.
+  const critical = ['none', 'digital'].includes(Q[0].o[ans[0]][2]) || ans[2] === 3;
+  if (critical) score = Math.min(score, 35);
+  const t = critical ? TIERS[TIERS.length - 1] : TIERS.find((x) => score >= x[0]);
+  show('result'); $('prog').style.width = '100%';
   $('ringbox').setAttribute('aria-label', 'Your score: ' + score + ' out of 100, ' + t[1]);
   $('tier').textContent = t[1]; $('tier').style.color = t[2]; $('tier').style.background = t[3];
   $('arc').style.stroke = t[2]; $('tsum').textContent = t[4];
@@ -243,7 +257,8 @@ $('bigbtn').addEventListener('click', () => { const on = document.body.classList
 document.addEventListener('keydown', (e) => {
   if ($('quiz').hidden) return;
   const k = parseInt(e.key, 10); const q = Q[i];
-  if (k >= 1 && k <= q.o.length) { ans[i] = k - 1; render(); setTimeout(next, 140); }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k >= 1 && k <= q.o.length) choose(k - 1, $('opts').children[k - 1]);
 });
 </script>
 </body>

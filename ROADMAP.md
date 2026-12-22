@@ -20,7 +20,7 @@ Each phase has one main goal. Within a phase we keep to about one build task, on
 ### Phase 2, review and freeze (January to March): outside eyes, then lock the core
 - [ ] January: expert follow-ups, one forum post, grant applications and follow-ups (OpenSats, OTF, Spiral, HRF)
 - [ ] January: app moves to the permanent domain; v0.13 release with the core-freeze candidate and test vectors
-- [ ] January: send [docs/AUDIT_SCOPE.md](docs/AUDIT_SCOPE.md) to the OTF Security Lab and three audit firms for fixed quotes
+- [ ] January: follow up with the OTF Security Lab (audit requested Dec 16) and send [docs/AUDIT_SCOPE.md](docs/AUDIT_SCOPE.md) to three audit firms for fixed quotes
 - [ ] February: passkey (Face ID / fingerprint) owner factor behind a switch, printed words as the fallback
 - [ ] February: guardian succession in the pilot (uses the replacement state machine), family circle view, per-wallet guardian keys
 - [ ] February: second family test; fuzzing and timing tests on the v2 core
@@ -53,7 +53,7 @@ The promise: protecting and recovering your own wallet is free, forever. No toke
 - [ ] Waitlist for guided family setup, to test whether people would pay for help (Phase 2)
 - [ ] Backup-guardian service design: holds at most 1 of 5, no signing, clear exit (after the audit)
 - [ ] First wallet-integration conversations, using the frozen core and the SDK (Phase 5)
-- [ ] Company formed with a trusted adult and a lawyer; later a foundation to hold the open standard and the free promise (Phase 5)
+- [ ] Company formed with legal advice; later a foundation to hold the open standard and the free promise (Phase 5)
 
 ## Guardian families
 The long-term picture: families where everyone protects someone, and children grow up knowing how recovery works.
@@ -66,7 +66,7 @@ The long-term picture: families where everyone protects someone, and children gr
 ## Later
 - FROST threshold signing, so the wallet key never exists whole on any device.
 - Post-quantum upgrade path for the owner proof.
-- Paid optional services (guided family setup, backup guardian, business tools). Non-custodial by design: we never hold anyone's keys.
+- Paid optional services (guided family setup, backup guardian, business tools), only after the audit and legal review. Non-custodial by design: we never hold anyone's wallet, and recovery help never depends on payment.
 
 ## What we measure
 Families set up · guardians still active after 6 and 12 months · successful practice drills · expert reviews · bugs found and fixed.
